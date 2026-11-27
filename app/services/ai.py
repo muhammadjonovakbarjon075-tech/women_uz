@@ -11,6 +11,7 @@ check the providers' current model lists, prices and free limits before launch.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 from collections.abc import Iterator
@@ -61,6 +62,9 @@ SENSITIVE_PATTERNS = {
 SENSITIVE_NOTE_KEYS = {"medical": "ai.note_medical", "legal": "ai.note_legal", "financial": "ai.note_financial"}
 
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+logger = logging.getLogger(__name__)
 
 
 class AIUnavailable(Exception):
@@ -182,11 +186,24 @@ def stream_with_fallback(providers: list[Provider], history: list[dict], system:
                 yield provider.name, chunk
             if started:
                 return
-        except Exception:  # noqa: BLE001 - any provider error -> try the next one
+        except Exception as exc:  # noqa: BLE001 - any provider error -> try the next one
+            logger.warning("AI provider %s failed: %s", provider.name, describe_error(exc))
             if started:
                 raise  # mid-answer failure: caller keeps the partial text
             continue
     raise AIUnavailable
+
+
+def describe_error(exc: Exception) -> str:
+    """Short, key-free description for the server log (status code and the API's own error message)."""
+    resp = getattr(exc, "response", None)
+    if resp is not None:
+        try:
+            body = resp.text
+        except Exception:  # noqa: BLE001
+            body = ""
+        return f"HTTP {resp.status_code}: {body[:300]}"
+    return f"{type(exc).__name__}: {str(exc)[:200]}"
 
 
 # ---------------------------------------------------------------- input, limits, history

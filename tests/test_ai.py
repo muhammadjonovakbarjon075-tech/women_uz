@@ -221,3 +221,20 @@ def test_stream_survives_closed_session(client, user, fake_ai):
     events = parse_sse(resp.get_data(as_text=True))
     assert events[-1][0] == "done"
     assert db.session.scalars(select(ChatMessage).where(ChatMessage.role == "assistant")).first() is not None
+
+
+def test_provider_failure_is_logged_without_key(caplog):
+    import requests
+
+    class HttpFail(svc.Provider):
+        name = "gemini"
+
+        def stream(self, history, system):
+            resp = requests.Response()
+            resp.status_code = 400
+            resp._content = b'{"error": {"message": "API key not valid"}}'
+            raise requests.HTTPError("400 Client Error", response=resp)
+
+    with caplog.at_level("WARNING"), pytest.raises(svc.AIUnavailable):
+        list(svc.stream_with_fallback([HttpFail()], [{"role": "user", "content": "x"}]))
+    assert "AI provider gemini failed: HTTP 400" in caplog.text and "API key not valid" in caplog.text
