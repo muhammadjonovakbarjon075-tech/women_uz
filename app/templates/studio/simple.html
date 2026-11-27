@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }} — {{ t('module.studio') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('studio.index') }}">← {{ t('module.studio') }}</a></p>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">{{ t('studio.home_title') if kind == 'uy' else t('studio.patterns_title') }}</p>
+    <h1>{{ item.name }}</h1>
+    <p class="lead">{{ item.desc }}</p>
+  </div>
+</header>
+
+<div class="studio-layout">
+  <form class="form-card form-card--flat studio-form" method="get" novalidate>
+    <h2>{{ t('studio.measurements') }}</h2>
+    {% if errors %}<div class="alert alert--error" role="alert">{{ t('err.form') }}</div>{% endif %}
+    <div class="measure-grid">
+      {% for f in item.fields %}
+        <div class="field{% if errors.get(f.key) %} field--invalid{% endif %}">
+          <label for="f-{{ f.key }}">{{ f.label }}{% if f.key not in ('fullness', 'panels', 'count') %}, sm{% endif %}</label>
+          {% if f.hint %}<p class="hint" id="h-{{ f.key }}">{{ f.hint }}</p>{% endif %}
+          <input id="f-{{ f.key }}" name="{{ f.key }}" inputmode="decimal" value="{{ form.get(f.key, '') }}"
+                 {% if f.hint %}aria-describedby="h-{{ f.key }}"{% endif %} {% if errors.get(f.key) %}aria-invalid="true"{% endif %}>
+          {% if errors.get(f.key) %}<p class="error">{{ t('studio.err_number', r=errors[f.key]) }}</p>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="field{% if errors.get('fabric_width') %} field--invalid{% endif %}">
+      <label for="f-fabric_width">{{ t('studio.fabric_width') }}</label>
+      <select id="f-fabric_width" name="fabric_width">
+        {% for w in widths %}<option value="{{ w }}" {% if form.get('fabric_width')|string == w|string %}selected{% endif %}>{{ w }} sm</option>{% endfor %}
+      </select>
+      {% if errors.get('fabric_width') %}<p class="error">{{ t('studio.err_width') }}</p>{% endif %}
+    </div>
+    <button class="btn btn--large btn--block" type="submit">{{ t('studio.calculate') }}</button>
+  </form>
+
+  <section class="studio-result" aria-live="polite">
+    <h2>{{ t('studio.result') }}</h2>
+    {% if result %}
+      <p class="stat-big">{{ t('studio.buy', m=result.meters, w=result.width) }}</p>
+      <p class="hint">{{ t('studio.buy_extra_simple', m=result.meters_extra) }}</p>
+      {% for name, k in result.joins %}<p class="notice notice--small">{{ t('studio.joined', piece=name, k=k) }}</p>{% endfor %}
+      <h3>{{ t('studio.cuts') }}</h3>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>№</th><th>{{ t('studio.piece') }}</th><th>{{ t('studio.cut_size') }}</th><th>{{ t('studio.pcs') }}</th></tr></thead>
+        <tbody>
+          {% for p in result.pieces %}
+            <tr><td>{{ names.index(p.name) + 1 if p.name in names else '' }}</td><td>{{ p.name }}</td><td>{{ p.w|round|int }} × {{ p.h|round|int }} sm</td><td>{{ p.count }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+      <h3>{{ t('studio.layout') }}</h3>
+      <div class="simple-layout">{{ layout|safe }}</div>
+      <p class="hint">{{ t('studio.simple_layout_hint', w=result.width) }}</p>
+    {% else %}
+      <p class="muted">{{ t('studio.simple_empty') }}</p>
+    {% endif %}
+    <p class="notice notice--small">{{ t('studio.simple_disclaimer') }}</p>
+  </section>
+</div>
+
+{% if item.tips %}
+  <h2>{{ t('studio.tips') }}</h2>
+  <ul class="steps-list">{% for tip in item.tips %}<li>{{ tip }}</li>{% endfor %}</ul>
+{% endif %}
+<h2>{{ t('studio.tools') }}</h2>
+<ul class="steps-list">{% for tool in item.tools %}<li>{{ tool }}</li>{% endfor %}</ul>
+<h2>{{ t('studio.how_to') }}</h2>
+<ol class="steps">{% for step in item.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+<p><a href="{{ url_for('studio.measure_guide') }}">{{ t('studio.measure_title') }} →</a></p>
+{% endblock %}

@@ -9,7 +9,8 @@ from ..extensions import db, limiter
 from ..i18n import t
 from ..models import MeasurementProfile
 from ..studio import garments as G
-from ..studio import render
+from ..studio import guides, render
+from ..studio import simple as S
 from ..studio.formulas import layout as L
 from ..studio.formulas import measurements as M
 from ..studio.formulas import dress, pants, skirt
@@ -59,7 +60,50 @@ def _profiles():
 
 @bp.get("/")
 def index():
-    return render_template("studio/index.html", garments=G.GARMENTS)
+    return render_template("studio/index.html", garments=G.GARMENTS, home_items=S.HOME_ITEMS, patterns=S.PATTERNS)
+
+
+def _simple_project(kind, slug):
+    catalog = S.HOME_ITEMS if kind == "uy" else S.PATTERNS
+    item = catalog.get(slug) or abort(404)
+    form, errors, result, layout = {}, {}, None, None
+    widths = sorted(set(S.HOME_WIDTHS) | {item["width"]})
+    if request.args:
+        form = request.args
+        values, errors = S.parse(item["fields"], request.args)
+        width = request.args.get("fabric_width", type=int)
+        if width not in widths:
+            errors["fabric_width"] = "err"
+        if not errors:
+            result = S.fabric_layout(item["cuts"](values), width)
+            layout = S.layout_svg(result)
+    else:
+        form = {f.key: f"{f.default:g}" for f in item["fields"]} | {"fabric_width": str(item["width"])}
+    names = list(dict.fromkeys(p[0] for p in result["placements"])) if result else []
+    return render_template("studio/simple.html", kind=kind, slug=slug, item=item, form=form, errors=errors,
+                           widths=widths, result=result, layout=layout, names=names), (400 if errors else 200)
+
+
+@bp.get("/uy-buyumlari/<slug>")
+def home_item(slug):
+    return _simple_project("uy", slug)
+
+
+@bp.get("/oddiy-andoza/<slug>")
+def simple_pattern(slug):
+    return _simple_project("andoza", slug)
+
+
+@bp.get("/olcham-olish")
+def measure_guide():
+    fields = M.FIELDS
+    steps = [(i + 1, fields[key][0], text) for i, (key, text) in enumerate(guides.MEASURE_STEPS)]
+    return render_template("studio/measure.html", steps=steps, tips=guides.MEASURE_TIPS)
+
+
+@bp.get("/tamirlash")
+def repairs():
+    return render_template("studio/repairs.html", repairs=guides.REPAIRS)
 
 
 @bp.get("/formulalar")

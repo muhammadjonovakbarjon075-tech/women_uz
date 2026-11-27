@@ -985,3 +985,27 @@ hr.stitch {
 @media (min-width: 760px) { .photo-admin { grid-template-columns: 300px 1fr; } }
 .photo-admin-preview { aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--radius-lg); background: var(--orn-ikat) 0 0 / 40px 40px, #F3EEFC; box-shadow: var(--shadow), 0 0 0 1px var(--line); }
 .photo-remove { margin-top: 10px; }
+
+/* ---- Studio: simple projects, measuring guide, repairs ---- */
+.studio-sections { display: grid; gap: var(--space); margin-top: var(--space); }
+.stat-big { font-family: var(--font-head); font-size: 1.35rem; font-weight: 700; color: var(--indigo); margin: 0 0 .3em; }
+.simple-layout { overflow-x: auto; }
+.simple-layout-svg { width: 100%; min-width: 280px; height: auto; display: block; }
+.simple-layout-svg .fabric-rect { stroke-width: 1; }
+.simple-layout-svg .piece-rect { stroke: var(--indigo); stroke-width: 1; }
+.simple-layout-svg .piece-rect--0 { fill: color-mix(in srgb, var(--anor) 28%, transparent); }
+.simple-layout-svg .piece-rect--1 { fill: color-mix(in srgb, var(--zafaron) 40%, transparent); }
+.simple-layout-svg .piece-rect--2 { fill: color-mix(in srgb, var(--indigo) 22%, transparent); }
+.simple-layout-svg .piece-rect--3 { fill: color-mix(in srgb, var(--anor) 12%, transparent); }
+.simple-layout-svg .piece-num { fill: var(--text); font-family: var(--font-body); font-weight: 700; }
+.simple-layout-svg .dim { fill: var(--muted); font-family: var(--font-body); }
+.measure-guide { display: grid; gap: var(--space); align-items: start; }
+@media (min-width: 760px) { .measure-guide { grid-template-columns: minmax(200px, 280px) 1fr; } }
+.measure-figure { width: 100%; max-width: 280px; height: auto; margin: 0 auto; display: block; }
+.measure-figure .fig-body { fill: var(--surface-2); stroke: var(--line); stroke-width: 2; }
+.measure-figure .fig-line line { stroke: var(--anor); stroke-width: 2.5; stroke-dasharray: 5 4; }
+.measure-figure .fig-num circle { fill: var(--anor); }
+.measure-figure .fig-num text { fill: var(--on-anor, #fff); font: 700 11px var(--font-body); text-anchor: middle; }
+.repair { padding: var(--space) 0; border-bottom: 1px solid var(--line); scroll-margin-top: 90px; }
+.repair h2 .hint { font-size: .95rem; font-weight: 400; }
+.section-title { margin-top: calc(var(--space) * 2); }

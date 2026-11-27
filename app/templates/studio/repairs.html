@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ t('studio.repairs_title') }} — {{ t('module.studio') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('studio.index') }}">← {{ t('module.studio') }}</a></p>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">{{ t('module.studio') }}</p>
+    <h1>{{ t('studio.repairs_title') }}</h1>
+    <p class="lead">{{ t('studio.repairs_lead') }}</p>
+  </div>
+</header>
+<nav class="chip-row" aria-label="{{ t('studio.repairs_title') }}">
+  {% for r in repairs %}<a class="chip-link" href="#{{ r.slug }}">{{ r.title }}</a>{% endfor %}
+</nav>
+{% for r in repairs %}
+  <section class="repair" id="{{ r.slug }}">
+    <h2>{{ r.title }} <span class="hint">· {{ t('studio.time') }}: {{ r.time }}</span></h2>
+    <p><strong>{{ t('studio.tools') }}:</strong> {{ r.tools|join(', ') }}</p>
+    <ol class="steps">{% for step in r.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+  </section>
+{% endfor %}
+<p class="notice">{{ t('studio.repairs_note') }}</p>
+{% endblock %}
