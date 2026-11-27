@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import select with context %}
+{% block title %}{{ t('module.mahalla') }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ t('mfy.title') }}</h1>
+    <p class="lead">{{ t('mfy.lead') }}</p>
+  </div>
+</header>
+
+<a class="guide-banner" href="{{ url_for('mahalla.guide') }}">
+  <span class="guide-banner-text"><strong>{{ t('guide.title') }}</strong><span>{{ t('guide.banner') }}</span></span>
+  <span class="guide-banner-num" aria-hidden="true">1146</span>
+</a>
+
+<form class="filters filters--3" method="get">
+  <input type="hidden" name="tanlash" value="1">
+  {{ select('hudud', t('auth.region'), {}, pairs(regions), region, empty_label='—') }}
+  {% if districts %}
+    {{ select('tuman', t('mfy.district'), {}, pairs(districts), district, empty_label=t('mfy.all_districts')) }}
+  {% endif %}
+  <div class="field">
+    <label for="f-q">{{ t('mfy.search') }}</label>
+    <input id="f-q" name="q" value="{{ q }}" maxlength="60" placeholder="{{ t('mfy.search_hint') }}">
+  </div>
+  <button class="btn" type="submit">{{ t('orders.apply_filter') }}</button>
+</form>
+
+{% if results %}
+  <ul class="mfy-list">
+    {% for m in results %}
+      <li><a class="lesson-row-link" href="{{ url_for('mahalla.page', mahalla_id=m.id) }}"><strong>{{ m.name }}</strong><span class="hint">{{ m.district }}, {{ m.region }}</span></a></li>
+    {% endfor %}
+  </ul>
+{% elif region or q %}
+  <div class="empty-state empty-state--inline"><p class="lead">{{ t('mfy.not_found') }}</p></div>
+{% else %}
+  <p class="notice">{{ t('mfy.pick_region') }}</p>
+{% endif %}
+{% endblock %}

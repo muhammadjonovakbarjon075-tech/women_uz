@@ -1,0 +1,181 @@
+import inspect
+from pathlib import Path
+
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
+from sqlalchemy import select
+
+from ..extensions import db, limiter
+from ..i18n import t
+from ..models import MeasurementProfile
+from ..studio import garments as G
+from ..studio import render
+from ..studio.formulas import layout as L
+from ..studio.formulas import measurements as M
+from ..studio.formulas import dress, pants, skirt
+
+bp = Blueprint("studio", __name__)
+FONTS = Path(__file__).resolve().parent.parent / "pdf_fonts"
+
+
+def _garment(slug):
+    g = G.GARMENTS.get(slug)
+    if g is None:
+        abort(404)
+    return g
+
+
+def _options(form, garment_key):
+    """Cutting options with safe defaults."""
+    def num(name, default, lo, hi):
+        try:
+            v = float(str(form.get(name, default)).replace(",", "."))
+            return v if lo <= v <= hi else default
+        except ValueError:
+            return default
+    width_raw = form.get("fabric_width", "150")
+    width = num("fabric_width_custom", 150, 60, 320) if width_raw == "custom" else num("fabric_width", 150, 60, 320)
+    return {
+        "fabric_width": width,
+        "fold_mode": form.get("fold_mode") if form.get("fold_mode") in ("auto", "folded", "single") else "auto",
+        "seam": num("seam", 1.0, 0.5, 2.0),
+        "hem": num("hem", 3.0, 1.0, 6.0),
+        "flare": num("flare", 4.0, 0.0, 15.0) if garment_key == "dress" else 0.0,
+    }
+
+
+def _build(g, m, opts):
+    if g["key"] == "dress":
+        return g["module"].build(m, flare=opts["flare"])
+    return g["module"].build(m)
+
+
+def _profiles():
+    if not current_user.is_authenticated:
+        return []
+    return db.session.scalars(select(MeasurementProfile).where(MeasurementProfile.user_id == current_user.id)
+                              .order_by(MeasurementProfile.created_at.desc())).all()
+
+
+@bp.get("/")
+def index():
+    return render_template("studio/index.html", garments=G.GARMENTS)
+
+
+@bp.get("/formulalar")
+def formulas():
+    docs = [(name, inspect.getdoc(mod)) for name, mod in
+            (("Ko'ylak", dress), ("Yubka", skirt), ("Shim", pants), ("Matoga joylashtirish", L))]
+    return render_template("studio/formulas.html", docs=docs)
+
+
+@bp.route("/<slug>", methods=["GET", "POST"])
+@limiter.limit("60 per hour", methods=["POST"])
+def garment(slug):
+    g = _garment(slug)
+    fields = M.GARMENT_FIELDS[g["key"]]
+    form = dict(M.example(g["key"]))
+    form.update({"fabric_width": "150", "fold_mode": "auto", "seam": "1", "hem": "3", "flare": "4"})
+    profile_id = request.args.get("profil", type=int)
+    if profile_id and current_user.is_authenticated:
+        prof = db.session.get(MeasurementProfile, profile_id)
+        if prof and prof.user_id == current_user.id:
+            form.update({k: v for k, v in prof.data.items() if k in M.FIELDS})
+    errors, result = {}, None
+    if request.method == "POST":
+        form = request.form.to_dict()
+        try:
+            m = M.parse(g["key"], form)
+        except M.MeasurementError as exc:
+            errors = exc.errors
+        else:
+            opts = _options(form, g["key"])
+            built = _build(g, m, opts)
+            pieces = built["pieces"]
+            try:
+                if opts["fold_mode"] == "auto":
+                    candidates = []
+                    for folded in (True, False):
+                        try:
+                            candidates.append(L.layout(pieces, fabric_width=opts["fabric_width"], folded=folded,
+                                                       seam=opts["seam"], hem=opts["hem"]))
+                        except L.LayoutError:
+                            pass
+                    if not candidates:
+                        raise L.LayoutError("all")
+                    lay = min(candidates, key=lambda r: (r["length_cm"], not r["folded"]))
+                else:
+                    lay = L.layout(pieces, fabric_width=opts["fabric_width"], folded=opts["fold_mode"] == "folded",
+                                   seam=opts["seam"], hem=opts["hem"])
+                layout_error = None
+            except L.LayoutError as exc:
+                lay, layout_error = None, str(exc)
+            result = {
+                "m": m, "opts": opts, "checks": built["checks"],
+                "warnings": [g["warnings"][w] for w in built["warnings"] if w in g["warnings"]],
+                "pieces": [(p, render.piece_svg(p, seam=opts["seam"], hem=opts["hem"], color=render.PIECE_COLORS[i % 5]))
+                           for i, p in enumerate(pieces)],
+                "layout": lay, "layout_svg": render.layout_svg(lay) if lay else None, "layout_error": layout_error,
+                "widths": L.best_for_widths(pieces, M.FABRIC_WIDTHS, seam=opts["seam"], hem=opts["hem"]),
+            }
+    return render_template(
+        "studio/garment.html", g=g, slug=slug, fields=[(k, M.FIELDS[k]) for k in fields], form=form,
+        errors=errors, result=result, widths=M.FABRIC_WIDTHS, labels=G.CHECK_LABELS, profiles=_profiles(),
+    ), (400 if errors else 200)
+
+
+@bp.post("/<slug>/andoza.pdf")
+@limiter.limit("20 per hour")
+def pattern_pdf(slug):
+    g = _garment(slug)
+    try:
+        m = M.parse(g["key"], request.form)
+    except M.MeasurementError:
+        abort(400)
+    opts = _options(request.form, g["key"])
+    built = _build(g, m, opts)
+    pdf = render.pattern_pdf(built["pieces"], seam=opts["seam"], hem=opts["hem"],
+                             title=f"Women UZ — {g['name']} andozasi", fonts_dir=FONTS)
+    return Response(pdf, mimetype="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="women-uz-{slug}-andoza.pdf"'})
+
+
+@bp.post("/olchamlar")
+@login_required
+def save_profile():
+    label = " ".join(str(request.form.get("label", "")).split())[:60] or "O'lchamlarim"
+    data = {}
+    for k in M.FIELDS:
+        raw = str(request.form.get(k, "")).strip().replace(",", ".")
+        if not raw:
+            continue
+        try:
+            v = float(raw)
+        except ValueError:
+            continue
+        lo, hi = M.FIELDS[k][2], M.FIELDS[k][3]
+        if lo <= v <= hi:
+            data[k] = round(v, 1)
+    if not data:
+        flash(t("studio.nothing_to_save"), "error")
+    elif len(_profiles()) >= 10:
+        flash(t("studio.too_many_profiles"), "error")
+    else:
+        db.session.add(MeasurementProfile(user_id=current_user.id, label=label, data=data))
+        db.session.commit()
+        flash(t("studio.saved"), "success")
+    back = request.form.get("back", "")
+    return redirect(back if back.startswith("/studiya/") else url_for("studio.index"))
+
+
+@bp.post("/olchamlar/<int:pid>/ochirish")
+@login_required
+def delete_profile(pid):
+    prof = db.session.get(MeasurementProfile, pid)
+    if prof is None or prof.user_id != current_user.id:
+        abort(404)
+    db.session.delete(prof)
+    db.session.commit()
+    flash(t("flash.deleted"), "success")
+    back = request.form.get("back", "")
+    return redirect(back if back.startswith("/studiya/") else url_for("studio.index"))

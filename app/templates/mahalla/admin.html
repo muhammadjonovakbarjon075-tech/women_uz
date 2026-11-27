@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, select, error_summary, csrf with context %}
+{% block title %}{{ t('mfy.admin') }}{% endblock %}
+{% block content %}
+<h1>{{ t('mfy.admin') }}</h1>
+<p class="lead">{{ t('mfy.admin_lead') }}</p>
+
+<div class="admin-split">
+  <form class="form-card form-card--flat" method="post" novalidate>
+    {{ csrf() }}
+    <h2>{{ t('mfy.add') }}</h2>
+    {{ error_summary(errors) }}
+    {{ field('name', t('mfy.name'), errors, form.get('name'), attrs={'maxlength': '120'}) }}
+    {{ select('region', t('auth.region'), errors, pairs(regions), form.get('region') or region, empty_label='—') }}
+    {{ field('district', t('mfy.district'), errors, form.get('district'), attrs={'maxlength': '80'}) }}
+    <button class="btn" type="submit">{{ t('crafts.save') }}</button>
+  </form>
+
+  <form class="form-card form-card--flat" method="post" action="{{ url_for('mahalla.admin_csv') }}" enctype="multipart/form-data">
+    {{ csrf() }}
+    <h2>{{ t('mfy.csv') }}</h2>
+    <p class="hint">{{ t('mfy.csv_hint') }}</p>
+    <pre class="code-sample">name,region,district</pre>
+    <div class="field"><label for="f-file">{{ t('mfy.csv_file') }}</label><input id="f-file" type="file" name="file" accept=".csv,text/csv" required></div>
+    <button class="btn" type="submit">{{ t('mfy.csv_upload') }}</button>
+  </form>
+</div>
+
+<hr class="stitch">
+<form class="filters" method="get">
+  {{ select('hudud', t('auth.region'), {}, pairs(regions), region, empty_label=t('orders.all_regions')) }}
+  <button class="btn btn--ghost" type="submit">{{ t('orders.apply_filter') }}</button>
+</form>
+
+{% if items %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>{{ t('mfy.name') }}</th><th>{{ t('mfy.district') }}</th><th>{{ t('mfy.faol') }}</th></tr></thead>
+      <tbody>
+        {% for m in items %}
+          {% set f = faols[m.id] %}
+          <tr>
+            <td><a href="{{ url_for('mahalla.page', mahalla_id=m.id) }}">{{ m.name }}</a></td>
+            <td>{{ m.district }}, {{ m.region }}</td>
+            <td>
+              <form class="inline-form" method="post" action="{{ url_for('mahalla.admin_faol', mahalla_id=m.id) }}">
+                {{ csrf() }}
+                {% if f %}
+                  <span>{{ f.name }} ({{ f.phone }})</span>
+                  <button class="btn btn--small btn--ghost" name="action" value="remove">{{ t('mfy.remove_faol') }}</button>
+                {% else %}
+                  <label class="sr-only" for="ph-{{ m.id }}">{{ t('auth.phone') }}</label>
+                  <input id="ph-{{ m.id }}" name="phone" inputmode="tel" placeholder="{{ t('mfy.faol_phone') }}">
+                  <button class="btn btn--small" name="action" value="assign">{{ t('mfy.assign') }}</button>
+                {% endif %}
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state empty-state--inline"><p class="lead">{{ t('mfy.admin_empty') }}</p></div>
+{% endif %}
+{% endblock %}

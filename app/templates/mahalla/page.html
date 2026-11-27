@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import select, textarea, error_summary, csrf with context %}
+{% block title %}{{ m.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('mahalla.index', tanlash=1) }}">← {{ t('mfy.change') }}</a></p>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">{{ m.district }}, {{ m.region }}</p>
+    <h1>{{ m.name }} {{ t('mfy.suffix') }}</h1>
+  </div>
+  {% if current_user.is_authenticated and current_user.mahalla_id != m.id and current_user.role != 'mfy_admin' %}
+    <form method="post" action="{{ url_for('mahalla.set_home', mahalla_id=m.id) }}">{{ csrf() }}<button class="btn btn--ghost" type="submit">{{ t('mfy.set_home') }}</button></form>
+  {% elif current_user.is_authenticated and current_user.mahalla_id == m.id %}
+    <span class="badge badge--ready">{{ t('mfy.my_mahalla') }}</span>
+  {% endif %}
+</header>
+
+<section class="faol-card">
+  <h2>{{ t('mfy.faol') }}</h2>
+  {% if faol and faol.faol_public %}
+    <p class="faol-name">{{ faol.name }}</p>
+    {% if faol.show_telegram and faol.telegram_url %}
+      <a class="btn btn--small" href="{{ faol.telegram_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ t('mfy.telegram') }}</a>
+    {% endif %}
+  {% elif faol %}
+    <p>{{ t('mfy.faol_private') }}</p>
+  {% else %}
+    <p class="muted">{{ t('mfy.no_faol') }}</p>
+  {% endif %}
+</section>
+
+<a class="guide-banner guide-banner--slim" href="{{ url_for('mahalla.guide') }}">
+  <span class="guide-banner-text"><strong>{{ t('guide.title') }}</strong><span>{{ t('guide.banner') }}</span></span>
+  <span class="guide-banner-num" aria-hidden="true">1146</span>
+</a>
+
+<hr class="stitch">
+<section>
+  <h2>{{ t('mfy.posts') }}</h2>
+  {% if posts %}
+    <ul class="order-list">
+      {% for p in posts %}
+        <li class="order-card">
+          <h3 class="order-title">{{ p.title }}</h3>
+          <p class="hint">{{ p.created_at.strftime('%d.%m.%Y') }}{% if p.deadline %} · {{ t('opp.deadline') }}: {{ p.deadline.strftime('%d.%m.%Y') }}{% endif %}</p>
+          <div class="prose order-body">{{ p.body }}</div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">{{ t('mfy.no_posts') }}</p>
+  {% endif %}
+</section>
+
+{% if faol %}
+<hr class="stitch">
+<section class="form-card form-card--flat" id="xabar">
+  <h2>{{ t('mfy.write') }}</h2>
+  {% if current_user.is_authenticated %}
+    {{ error_summary(errors) }}
+    <form method="post" action="{{ url_for('mahalla.message', mahalla_id=m.id) }}#xabar" novalidate>
+      {{ csrf() }}
+      {% set topic_opts = [] %}{% for tp in topics %}{% set _ = topic_opts.append((tp, t('mfy.topic.' ~ tp))) %}{% endfor %}
+      {{ select('topic', t('mfy.topic_label'), errors, topic_opts, form.get('topic')) }}
+      {{ textarea('text', t('orders.apply_message'), errors, form.get('text'), hint=t('mfy.text_hint'), rows=5, required=True, maxlength=2000) }}
+      <label class="check">
+        <input type="checkbox" name="share_phone" value="yes" {% if form.get('share_phone') %}checked{% endif %}>
+        <span>{{ t('mfy.share_phone') }}</span>
+      </label>
+      <p class="hint">{{ t('mfy.privacy') }}</p>
+      <button class="btn btn--large btn--block" type="submit">{{ t('ai.send') }}</button>
+    </form>
+  {% else %}
+    <a class="btn btn--large" href="{{ url_for('auth.login', next=request.path) }}">{{ t('mfy.login_to_write') }}</a>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

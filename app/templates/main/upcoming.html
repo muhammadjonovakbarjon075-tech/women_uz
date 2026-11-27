@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ t(key) }}{% endblock %}
+{% block content %}
+<section class="empty-state">
+  <svg class="empty-art" viewBox="0 0 120 80" aria-hidden="true">
+    <rect x="6" y="30" width="108" height="14" rx="3" class="tape"/>
+    {% for i in range(11) %}<line x1="{{ 12 + i*9.6 }}" y1="30" x2="{{ 12 + i*9.6 }}" y2="{{ 37 if i % 2 else 40 }}" class="tape-tick"/>{% endfor %}
+    <rect x="6" y="30" width="46" height="14" rx="3" class="tape-fill"/>
+  </svg>
+  <p class="eyebrow">{{ t(key) }}</p>
+  <h1>{{ t('upcoming.title') }}</h1>
+  <p class="lead">{{ t('upcoming.body') }}</p>
+  <p>{{ t('upcoming.meanwhile') }}</p>
+  <div class="hero-actions">
+    <a class="btn" href="{{ url_for('academy.index') }}">{{ t('module.academy') }}</a>
+    <a class="btn btn--ghost" href="{{ url_for('orders.index') }}">{{ t('module.orders') }}</a>
+    <a class="btn btn--ghost" href="{{ url_for('calculator.index') }}">{{ t('module.calculator') }}</a>
+  </div>
+</section>
+{% endblock %}

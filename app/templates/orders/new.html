@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, textarea, select, error_summary, csrf with context %}
+{% block title %}{{ t('orders.new') }}{% endblock %}
+{% block content %}
+<section class="form-card form-card--wide">
+  <h1>{{ t('orders.new') }}</h1>
+  <p class="notice">{{ t('orders.disclaimer') }}</p>
+  {{ error_summary(errors) }}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    {{ field('title', t('orders.field_title'), errors, form.get('title'), hint=t('orders.field_title_hint'), required=True, attrs={'maxlength': '120'}) }}
+    {{ textarea('description', t('orders.field_description'), errors, form.get('description'), hint=t('orders.field_description_hint'), required=True, maxlength=3000) }}
+    {% set cat_opts = [] %}
+    {% for c in categories %}{% set _ = cat_opts.append((c, t('category.' ~ c))) %}{% endfor %}
+    <div class="field-row">
+      {{ select('category', t('orders.category'), errors, cat_opts, form.get('category'), empty_label='—') }}
+      {{ select('region', t('orders.region'), errors, pairs(regions), form.get('region') or (current_user.region if current_user.is_authenticated else None), empty_label='—') }}
+    </div>
+    <div class="field-row">
+      {{ field('budget', t('orders.field_budget'), errors, form.get('budget'), attrs={'inputmode': 'numeric'}) }}
+      {{ field('deadline', t('orders.field_deadline'), errors, form.get('deadline'), type='date') }}
+    </div>
+    <button class="btn btn--large btn--block" type="submit">{{ t('orders.submit') }}</button>
+  </form>
+</section>
+{% endblock %}

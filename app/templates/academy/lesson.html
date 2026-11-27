@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import csrf with context %}
+{% from "partials/video.html" import youtube with context %}
+{% from "partials/supplies.html" import supply_box with context %}
+{% block title %}{{ lesson.title }}{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="breadcrumb">
+  <a href="{{ url_for('academy.craft', slug=craft.slug) }}">← {{ craft.name }}</a>
+</nav>
+
+{% if lesson.status != 'approved' %}
+  <p class="notice">{{ t('academy.preview_notice') }}</p>
+{% endif %}
+
+<header class="lesson-head">
+  <p class="eyebrow">
+    {{ t('academy.level.' ~ lesson.level) }}{% if position %} · {{ t('academy.lesson_of', n=position, total=lessons|length) }}{% endif %}
+    {% if lesson.id in done %} · <span class="badge badge--ready">{{ t('academy.completed') }}</span>{% endif %}
+  </p>
+  <h1>{{ lesson.title }}</h1>
+  {% if lessons %}
+    <div class="tape-progress" aria-hidden="true"><span data-pct="{{ (100 * done|length / lessons|length)|round|int }}"></span></div>
+  {% endif %}
+</header>
+
+<div class="lesson-layout">
+  <section class="lesson-section" aria-labelledby="theory-h">
+    <h2 id="theory-h"><span class="step-dot">1</span> {{ t('academy.theory') }}</h2>
+    <div class="prose lesson-theory">{{ lesson.theory }}</div>
+  </section>
+
+  {% if lesson.youtube_id %}
+    <section class="lesson-section" aria-labelledby="video-h">
+      <h2 id="video-h"><span class="step-dot">2</span> {{ t('academy.video') }}</h2>
+      {{ youtube(lesson.youtube_id, lesson.video_title or lesson.title) }}
+      <p class="hint">
+        {% if lesson.video_title %}«{{ lesson.video_title }}»{% endif %}
+        {% if lesson.video_channel %} — {{ lesson.video_channel }}{% endif %}
+        {% if lesson.video_lang %} · {{ t('academy.video_lang') }}: {{ t('lang.' ~ lesson.video_lang) }}{% endif %}
+        {% if lesson.video_minutes %} · {{ lesson.video_minutes }} daq.{% endif %}
+      </p>
+      <p class="hint">{{ t('academy.video_note') }}</p>
+    </section>
+  {% endif %}
+
+  <section class="lesson-section" aria-labelledby="task-h">
+    <h2 id="task-h"><span class="step-dot">3</span> {{ t('academy.task') }}</h2>
+    <div class="task-card prose">{{ lesson.task }}</div>
+    {{ supply_box(craft, supplies, compact=True) }}
+  </section>
+
+  <section class="lesson-section" aria-labelledby="quiz-h" id="test">
+    <h2 id="quiz-h"><span class="step-dot">4</span> {{ t('academy.quiz') }}</h2>
+    <p class="hint">{{ t('academy.quiz_hint') }}</p>
+    {% if quiz_result %}
+      {% if quiz_result.passed %}
+        <p class="alert alert--success" role="status">{{ t('academy.quiz_passed', score=quiz_result.score, total=quiz_result.total) }}</p>
+      {% else %}
+        <p class="alert alert--error" role="alert">{{ t('academy.quiz_failed', score=quiz_result.score, total=quiz_result.total) }}</p>
+      {% endif %}
+    {% endif %}
+    <form method="post" action="{{ url_for('academy.lesson', slug=craft.slug, lesson_id=lesson.id) }}#test" class="quiz">
+      {{ csrf() }}
+      {% for q in lesson.questions %}
+        {% set chosen = quiz_result.answers.get(q.id|string) if quiz_result else None %}
+        <fieldset class="quiz-q{% if quiz_result %}{{ ' quiz-q--ok' if quiz_result.results[q.id] else ' quiz-q--bad' }}{% endif %}">
+          <legend>{{ loop.index }}. {{ q.text }}</legend>
+          {% for opt in q.options %}
+            <label class="quiz-opt">
+              <input type="radio" name="{{ q.id }}" value="{{ loop.index0 }}" required {% if chosen == loop.index0|string %}checked{% endif %}>
+              <span>{{ opt }}</span>
+            </label>
+          {% endfor %}
+          {% if quiz_result %}<p class="quiz-verdict">{{ t('academy.correct') if quiz_result.results[q.id] else t('academy.wrong') }}</p>{% endif %}
+        </fieldset>
+      {% endfor %}
+      {% if current_user.is_authenticated %}
+        <button class="btn btn--large btn--block" type="submit">{{ t('academy.quiz_submit') }}</button>
+      {% else %}
+        <a class="btn btn--large btn--block" href="{{ url_for('auth.login', next=request.path) }}">{{ t('academy.quiz_login') }}</a>
+      {% endif %}
+    </form>
+  </section>
+
+  <p class="lesson-author">
+    {{ t('academy.author') }}: {{ lesson.author.name if lesson.author else t('academy.author_platform') }}
+    {% if lesson.author and lesson.author.show_telegram and lesson.author.telegram_url %}
+      · <a href="{{ lesson.author.telegram_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ t('master.contact') }}</a>
+    {% endif %}
+  </p>
+</div>
+
+<nav class="lesson-nav" aria-label="lessons">
+  {% if prev_l %}<a class="btn btn--ghost" href="{{ url_for('academy.lesson', slug=craft.slug, lesson_id=prev_l.id) }}">← {{ t('academy.prev') }}</a>{% else %}<span></span>{% endif %}
+  {% if next_l %}
+    <a class="btn" href="{{ url_for('academy.lesson', slug=craft.slug, lesson_id=next_l.id) }}">{{ t('academy.next') }} →</a>
+  {% elif all_done %}
+    <a class="btn" href="{{ url_for('academy.craft', slug=craft.slug) }}">{{ t('academy.cert_get') }} →</a>
+  {% else %}
+    <a class="btn btn--ghost" href="{{ url_for('academy.craft', slug=craft.slug) }}">{{ t('academy.back_to_course') }}</a>
+  {% endif %}
+</nav>
+{% endblock %}

@@ -1,0 +1,132 @@
+{# Hand-drawn SVG illustrations for each craft (no external images, follows the lavender/gold palette). #}
+{% macro craft_art(slug, size="") -%}
+<svg class="craft-art{{ " craft-art--" ~ size if size }}" viewBox="0 0 200 140" aria-hidden="true" focusable="false">
+{% if slug == "tikuvchilik" %}
+  <ellipse class="ca-shadow" cx="100" cy="116" rx="68" ry="6"/>
+  <rect class="ca-d" x="36" y="100" width="128" height="12" rx="4"/>
+  <path class="ca-v" d="M52 100V58Q52 44 66 44H140Q154 44 154 58V76H124Q116 76 116 84V100Z"/>
+  <rect class="ca-g" x="66" y="50" width="70" height="6" rx="3"/>
+  <circle class="ca-w" cx="74" cy="53" r="1.6"/><circle class="ca-w" cx="90" cy="53" r="1.6"/><circle class="ca-w" cx="106" cy="53" r="1.6"/><circle class="ca-w" cx="122" cy="53" r="1.6"/>
+  <circle class="ca-ring" cx="62" cy="70" r="9"/><circle class="ca-g" cx="62" cy="70" r="3"/>
+  <rect class="ca-g" x="137" y="76" width="5" height="15" rx="1.5"/>
+  <path class="ca-line-w" d="M139.5 91V99"/>
+  <rect class="ca-d" x="94" y="30" width="16" height="4" rx="1.5"/><rect class="ca-g" x="96" y="34" width="12" height="10"/><rect class="ca-d" x="94" y="43" width="16" height="3" rx="1.5"/>
+  <path class="ca-thread" d="M108 38Q128 22 146 40T139 76"/>
+  <path class="ca-line-g" d="M30 128H170" stroke-dasharray="6 5"/>
+{% elif slug == "handmade" %}
+  <path class="ca-thin" d="M38 30Q100 140 162 30"/>
+  <circle class="ca-g ca-o" cx="158.3" cy="45.9" r="6"/><circle class="ca-v ca-o" cx="152.6" cy="54.6" r="4.6"/><circle class="ca-w ca-o" cx="144.6" cy="62.3" r="4.6"/><circle class="ca-v ca-o" cx="134.7" cy="68.6" r="4.6"/><circle class="ca-g ca-o" cx="123.2" cy="73.1" r="6"/><circle class="ca-v ca-o" cx="110.8" cy="75.8" r="4.6"/><circle class="ca-w ca-o" cx="97.8" cy="76.5" r="4.6"/><circle class="ca-v ca-o" cx="85.0" cy="75.1" r="4.6"/><circle class="ca-g ca-o" cx="72.8" cy="71.8" r="6"/><circle class="ca-v ca-o" cx="61.8" cy="66.6" r="4.6"/><circle class="ca-w ca-o" cx="52.5" cy="59.9" r="4.6"/><circle class="ca-v ca-o" cx="45.3" cy="51.8" r="4.6"/>
+  <path class="ca-g ca-o" d="M100 92C110 104 112 116 100 126C88 116 90 104 100 92Z"/>
+  <circle class="ca-v" cx="100" cy="112" r="4"/>
+  <circle class="ca-w ca-o" cx="100" cy="88" r="5"/>
+  <circle class="ca-v2" cx="160" cy="112" r="4"/><circle class="ca-g" cx="170" cy="104" r="3"/><circle class="ca-v" cx="150" cy="122" r="3"/>
+{% elif slug == "pazandalik" %}
+  <ellipse class="ca-shadow" cx="88" cy="118" rx="64" ry="6"/>
+  <circle class="ca-non1" cx="60" cy="80" r="38"/>
+  <circle class="ca-non2" cx="60" cy="80" r="30"/>
+  <circle class="ca-non3" cx="60" cy="80" r="18"/>
+  <circle class="ca-nond" cx="72.0" cy="80.0" r="1.8"/><circle class="ca-nond" cx="70.4" cy="86.0" r="1.8"/><circle class="ca-nond" cx="66.0" cy="90.4" r="1.8"/><circle class="ca-nond" cx="60.0" cy="92.0" r="1.8"/><circle class="ca-nond" cx="54.0" cy="90.4" r="1.8"/><circle class="ca-nond" cx="49.6" cy="86.0" r="1.8"/><circle class="ca-nond" cx="48.0" cy="80.0" r="1.8"/><circle class="ca-nond" cx="49.6" cy="74.0" r="1.8"/><circle class="ca-nond" cx="54.0" cy="69.6" r="1.8"/><circle class="ca-nond" cx="60.0" cy="68.0" r="1.8"/><circle class="ca-nond" cx="66.0" cy="69.6" r="1.8"/><circle class="ca-nond" cx="70.4" cy="74.0" r="1.8"/><circle class="ca-nond" cx="83.2" cy="86.2" r="1.5"/><circle class="ca-nond" cx="77.0" cy="97.0" r="1.5"/><circle class="ca-nond" cx="66.2" cy="103.2" r="1.5"/><circle class="ca-nond" cx="53.8" cy="103.2" r="1.5"/><circle class="ca-nond" cx="43.0" cy="97.0" r="1.5"/><circle class="ca-nond" cx="36.8" cy="86.2" r="1.5"/><circle class="ca-nond" cx="36.8" cy="73.8" r="1.5"/><circle class="ca-nond" cx="43.0" cy="63.0" r="1.5"/><circle class="ca-nond" cx="53.8" cy="56.8" r="1.5"/><circle class="ca-nond" cx="66.2" cy="56.8" r="1.5"/><circle class="ca-nond" cx="77.0" cy="63.0" r="1.5"/><circle class="ca-nond" cx="83.2" cy="73.8" r="1.5"/>
+  <circle class="ca-nond" cx="60" cy="80" r="2.2"/>
+  <path class="ca-w ca-o" d="M118 74H170Q168 104 144 108Q120 104 118 74Z"/>
+  <path class="ca-v" d="M120 82H168L166 90H122Z"/>
+  <path class="ca-cotton" d="M134 96q4-6 10-2q6-4 10 2"/>
+  <ellipse class="ca-d" cx="144" cy="110" rx="12" ry="2.5"/>
+  <path class="ca-steam" d="M134 66q-6-8 0-16M146 64q-6-8 0-16M158 66q-6-8 0-16"/>
+{% elif slug == "smm" %}
+  <rect class="ca-d" x="70" y="16" width="62" height="112" rx="12"/>
+  <rect class="ca-w" x="75" y="26" width="52" height="88" rx="5"/>
+  <circle class="ca-v2" cx="88" cy="40" r="7"/><rect class="ca-v2" x="99" y="36" width="22" height="3" rx="1.5"/><rect class="ca-v2" x="99" y="42" width="14" height="3" rx="1.5"/>
+  <rect class="ca-v" x="81" y="52" width="40" height="30" rx="4"/>
+  <path class="ca-g" d="M88 76l8-10 6 6 7-9 8 13Z"/>
+  <rect class="ca-v2" x="81" y="88" width="9" height="20" rx="2"/><rect class="ca-v" x="94" y="96" width="9" height="12" rx="2"/><rect class="ca-g" x="107" y="84" width="9" height="24" rx="2"/>
+  <path class="ca-heart" d="M150 40c-6-10-22-6-18 8 3 8 18 16 18 16s15-8 18-16c4-14-12-18-18-8Z"/>
+  <circle class="ca-g ca-o" cx="48" cy="62" r="12"/><path class="ca-line-d" d="M42 62l4 4 8-8"/>
+  <circle class="ca-v2" cx="44" cy="98" r="5"/><circle class="ca-g" cx="160" cy="96" r="4"/>
+{% elif slug == "chocoberry" %}
+  <ellipse class="ca-shadow" cx="100" cy="122" rx="62" ry="5"/>
+  <path class="ca-v" d="M42 82H158V118Q158 122 154 122H46Q42 122 42 118Z"/>
+  <rect class="ca-g" x="94" y="82" width="12" height="40"/>
+  <path class="ca-v2" d="M38 74H162V84H38Z"/>
+  <path class="ca-g" d="M100 76C88 60 72 64 78 74ZM100 76C112 60 128 64 122 74Z"/>
+  <g transform="translate(66 34) rotate(-12)"><path class="ca-berry" d="M0 0C14-4 26 4 22 22C18 38 6 44 0 46C-6 44-18 38-22 22C-26 4-14-4 0 0Z"/><path class="ca-choc" d="M-22 22C-18 38-6 44 0 46C6 44 18 38 22 22C10 28-10 28-22 22Z"/><path class="ca-leaf" d="M-10-2Q0-14 10-2Q0 4-10-2Z"/><path class="ca-drizzle" d="M-16 30q8-4 16 0t16 0"/></g>
+  <g transform="translate(134 36) rotate(14)"><path class="ca-berry" d="M0 0C14-4 26 4 22 22C18 38 6 44 0 46C-6 44-18 38-22 22C-26 4-14-4 0 0Z"/><path class="ca-chocw" d="M-22 22C-18 38-6 44 0 46C6 44 18 38 22 22C10 28-10 28-22 22Z"/><path class="ca-leaf" d="M-10-2Q0-14 10-2Q0 4-10-2Z"/><path class="ca-drizzle2" d="M-16 30q8-4 16 0t16 0"/></g>
+{% elif slug == "epoksid-smola" %}
+  <ellipse class="ca-shadow" cx="100" cy="120" rx="66" ry="6"/>
+  <rect class="ca-wood" x="34" y="30" width="132" height="84" rx="12"/>
+  <path class="ca-woodl" d="M40 48Q70 44 80 52M40 70Q66 66 74 76M126 50Q150 46 160 52M130 92Q150 88 160 96"/>
+  <path class="ca-resin" d="M84 30C70 52 104 60 92 80C84 96 108 104 104 114H136C140 98 118 92 126 74C136 52 108 46 118 30Z"/>
+  <path class="ca-resin2" d="M96 30C88 48 112 56 102 76C96 90 114 100 116 114H124C122 98 106 90 114 74C122 54 104 46 108 30Z"/>
+  <circle class="ca-g" cx="104" cy="50" r="1.8"/><circle class="ca-g" cx="112" cy="66" r="1.4"/><circle class="ca-g" cx="110" cy="92" r="2"/><circle class="ca-g" cx="120" cy="104" r="1.4"/><circle class="ca-g" cx="98" cy="40" r="1.2"/>
+  <g transform="translate(110 78)"><circle class="ca-w" cx="0" cy="-5" r="4"/><circle class="ca-w" cx="5" cy="0" r="4"/><circle class="ca-w" cx="0" cy="5" r="4"/><circle class="ca-w" cx="-5" cy="0" r="4"/><circle class="ca-g" r="2.6"/></g>
+{% elif slug == "gips" %}
+  <ellipse class="ca-shadow" cx="100" cy="122" rx="70" ry="6"/>
+  <path class="ca-plaster" d="M54 120C40 104 40 80 52 66C58 58 56 46 52 38H84C80 46 78 58 84 66C96 80 96 104 82 120Z"/>
+  <path class="ca-plshade" d="M74 120C84 104 86 82 78 68C74 60 74 46 78 38H84C80 46 78 58 84 66C96 80 96 104 82 120Z"/>
+  <path class="ca-band" d="M47 88H89"/><path class="ca-band" d="M45 98H91"/>
+  <path class="ca-v2" d="M60 30Q70 14 78 30Z"/><path class="ca-leaf2" d="M68 30V12"/>
+  <rect class="ca-plaster" x="108" y="78" width="54" height="42" rx="6"/>
+  <rect class="ca-plshade" x="148" y="78" width="14" height="42" rx="4"/>
+  <path class="ca-band" d="M108 92H162"/>
+  <rect class="ca-w ca-o" x="126" y="58" width="18" height="22" rx="3"/>
+  <path class="ca-flame" d="M135 56C128 46 134 38 135 32C138 40 143 46 135 56Z"/>
+  <path class="ca-bodom" d="M118 108c0-8 8-10 10-4c2 6-4 10-10 4Z"/>
+{% elif slug == "xattotlik" %}
+  <rect class="ca-paper" x="30" y="24" width="108" height="96" rx="4"/>
+  <path class="ca-border" d="M38 32H130V112H38Z"/>
+  <path class="ca-callig" d="M50 86C58 60 70 54 76 62C82 70 70 92 80 94C92 96 96 52 104 52C112 52 104 80 116 84"/>
+  <path class="ca-callig2" d="M56 100H118"/>
+  <circle class="ca-v" cx="84" cy="48" r="2.6"/><circle class="ca-v" cx="94" cy="44" r="2.2"/>
+  <path class="ca-d" d="M144 96H176L172 122H148Z"/><ellipse class="ca-ink" cx="160" cy="96" rx="16" ry="4"/>
+  <path class="ca-g" d="M126 102L170 34L176 38L134 106L124 112Z"/>
+  <path class="ca-d" d="M124 112L126 102L134 106Z"/>
+{% elif slug == "toquvchilik" %}
+  <ellipse class="ca-shadow" cx="96" cy="120" rx="54" ry="6"/>
+  <circle class="ca-v" cx="94" cy="84" r="34"/>
+  <path class="ca-yl" d="M70 58 Q95 80 78 112"/><path class="ca-yl" d="M76 58 Q97 80 85 112"/><path class="ca-yl" d="M82 58 Q99 80 92 112"/><path class="ca-yl" d="M88 58 Q101 80 99 112"/><path class="ca-yl" d="M94 58 Q103 80 106 112"/>
+  <path class="ca-yl" d="M62 72Q94 64 126 84"/><path class="ca-yl" d="M64 96Q96 90 122 106"/>
+  <path class="ca-strand" d="M126 96Q150 120 172 100T186 118"/>
+  <path class="ca-needle" d="M52 24L134 112"/><path class="ca-needle" d="M150 22L76 116"/>
+  <circle class="ca-g" cx="50" cy="22" r="5"/><circle class="ca-g" cx="152" cy="20" r="5"/>
+  <path class="ca-knit" d="M24 40l6 6 6-6M24 50l6 6 6-6M24 60l6 6 6-6"/>
+{% elif slug == "gozallik-saloni" %}
+  <ellipse class="ca-shadow" cx="100" cy="122" rx="70" ry="5"/>
+  <ellipse class="ca-mirror" cx="62" cy="62" rx="30" ry="38"/><ellipse class="ca-glass" cx="62" cy="62" rx="23" ry="31"/>
+  <path class="ca-shine" d="M50 46Q54 38 62 36"/>
+  <rect class="ca-g" x="58" y="100" width="8" height="18" rx="2"/>
+  <rect class="ca-g" x="112" y="56" width="18" height="22" rx="3"/>
+  <path class="ca-v" d="M106 78H136V114Q136 120 130 120H112Q106 120 106 114Z"/>
+  <path class="ca-w ca-o" d="M111 86h6v26h-6z" opacity=".5"/>
+  <path class="ca-d" d="M152 120L156 60H164L168 120Z"/>
+  <path class="ca-brush" d="M156 60C152 44 156 30 160 24C164 30 168 44 164 60Z"/>
+  <rect class="ca-g" x="154" y="60" width="12" height="8"/>
+  <circle class="ca-v2" cx="92" cy="110" r="5"/><circle class="ca-g" cx="182" cy="40" r="3"/>
+{% elif slug == "stilist" %}
+  <path class="ca-hook" d="M100 26V18Q100 10 108 12"/>
+  <path class="ca-hanger" d="M40 48L100 26L160 48Z"/>
+  <path class="ca-v" d="M80 46L88 40H112L120 46L126 62L116 66V72L138 124H62L84 72V66L74 62Z"/>
+  <path class="ca-ikat" d="M70 108L78 100L86 108L94 100L102 108L110 100L118 108L126 100L132 108"/>
+  <path class="ca-ikat2" d="M74 94L82 86L90 94L98 86L106 94L114 86L122 94L128 90"/>
+  <path class="ca-ikat" d="M84 80L92 74L100 80L108 74L116 80"/>
+  <path class="ca-g" d="M84 72H116V66H84Z"/>
+  <path class="ca-collar" d="M92 40Q100 52 108 40"/>
+  <g transform="translate(160 92)"><path class="ca-g" d="M0 -14L4 -4L14 0L4 4L0 14L-4 4L-14 0L-4 -4Z"/></g>
+  <g transform="translate(40 96) scale(.6)"><path class="ca-v2" d="M0 -14L4 -4L14 0L4 4L0 14L-4 4L-14 0L-4 -4Z"/></g>
+{% else %}<path class="ca-g" transform="rotate(0 100 70)" d="M100 58 C108 46,108 32,100 18 C92 32,92 46,100 58Z"/><path class="ca-g" transform="rotate(45 100 70)" d="M100 58 C108 46,108 32,100 18 C92 32,92 46,100 58Z"/><path class="ca-g" transform="rotate(90 100 70)" d="M100 58 C108 46,108 32,100 18 C92 32,92 46,100 58Z"/><path class="ca-g" transform="rotate(135 100 70)" d="M100 58 C108 46,108 32,100 18 C92 32,92 46,100 58Z"/><path class="ca-g" transform="rotate(180 100 70)" d="M100 58 C108 46,108 32,100 18 C92 32,92 46,100 58Z"/><path class="ca-g" transform="rotate(225 100 70)" d="M100 58 C108 46,108 32,100 18 C92 32,92 46,100 58Z"/><path class="ca-g" transform="rotate(270 100 70)" d="M100 58 C108 46,108 32,100 18 C92 32,92 46,100 58Z"/><path class="ca-g" transform="rotate(315 100 70)" d="M100 58 C108 46,108 32,100 18 C92 32,92 46,100 58Z"/><path class="ca-v2" transform="rotate(22 100 70)" d="M100 60 C105 52,105 44,100 36 C95 44,95 52,100 60Z"/><path class="ca-v2" transform="rotate(67 100 70)" d="M100 60 C105 52,105 44,100 36 C95 44,95 52,100 60Z"/><path class="ca-v2" transform="rotate(112 100 70)" d="M100 60 C105 52,105 44,100 36 C95 44,95 52,100 60Z"/><path class="ca-v2" transform="rotate(157 100 70)" d="M100 60 C105 52,105 44,100 36 C95 44,95 52,100 60Z"/><path class="ca-v2" transform="rotate(202 100 70)" d="M100 60 C105 52,105 44,100 36 C95 44,95 52,100 60Z"/><path class="ca-v2" transform="rotate(247 100 70)" d="M100 60 C105 52,105 44,100 36 C95 44,95 52,100 60Z"/><path class="ca-v2" transform="rotate(292 100 70)" d="M100 60 C105 52,105 44,100 36 C95 44,95 52,100 60Z"/><path class="ca-v2" transform="rotate(337 100 70)" d="M100 60 C105 52,105 44,100 36 C95 44,95 52,100 60Z"/><circle class="ca-v" cx="100" cy="70" r="9"/><circle class="ca-ring" cx="100" cy="70" r="56"/>
+{% endif %}</svg>
+{%- endmacro %}
+
+{# Real photo when we have one, otherwise the drawn illustration. Photos are decorative here (the name is next to it). #}
+{% macro craft_visual(slug, size="") -%}
+  {%- set ph = craft_photo(slug) -%}
+  {%- if ph -%}
+    <img class="craft-photo{{ ' craft-photo--' ~ size if size }}" src="{{ ph.url }}" alt="" width="{{ ph.w }}" height="{{ ph.h }}" loading="lazy" decoding="async">
+  {%- else -%}
+    {{ craft_art(slug, size) }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro photo_credit(slug) -%}
+  {%- set ph = craft_photo(slug) -%}
+  {%- if ph and ph.owner_supplied -%}<p class="photo-credit"><a href="{{ url_for('main.photo_credits') }}">{{ t('credits.photo') }}: {{ ph.credit or 'Women UZ' }}</a></p>
+  {%- elif ph -%}<p class="photo-credit">{{ t('credits.photo') }}: {{ ph.author }}, <a href="{{ url_for('main.photo_credits') }}">{{ ph.license }}</a></p>{%- endif -%}
+{%- endmacro %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ t('module.studio') }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ t('module.studio') }}</h1>
+    <p class="lead">{{ t('studio.lead') }}</p>
+  </div>
+</header>
+<ul class="craft-list">
+  {% for slug, g in garments.items() %}
+    <li class="craft-card">
+      <h2><a href="{{ url_for('studio.garment', slug=slug) }}">{{ g.name }}</a></h2>
+      <p class="muted">{{ g.desc }}</p>
+      <a class="btn" href="{{ url_for('studio.garment', slug=slug) }}">{{ t('studio.start') }}</a>
+    </li>
+  {% endfor %}
+</ul>
+<p class="notice">{{ t('studio.disclaimer') }}</p>
+<p><a href="{{ url_for('studio.formulas') }}">{{ t('studio.formulas_link') }} →</a></p>
+{% endblock %}

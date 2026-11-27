@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "partials/hotlines.html" import hotline_strip with context %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('mahalla.guide') }}">← {{ t('guide.title') }}</a></p>
+<div class="article-layout">
+  <article class="guide-article">
+    <a class="guide-tag guide-tag--{{ a.category }}" href="{{ url_for('mahalla.guide', bolim=a.category) }}">{{ t('guide.cat.' ~ a.category) }}</a>
+    {% if not a.published %}<span class="badge badge--muted">{{ t('opp.status.draft') }}</span>{% endif %}
+    <h1>{{ a.title }}</h1>
+    <p class="lead">{{ a.summary }}</p>
+    <div class="prose guide-body">{{ body }}</div>
+    <aside class="sources" aria-labelledby="src-h">
+      <h2 id="src-h">{{ t('guide.sources') }}</h2>
+      <ul>
+        <li><a href="{{ a.source_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ a.source_name }}</a></li>
+        {% for name, url in (a.extra_sources or []) %}
+          <li><a href="{{ url }}" target="_blank" rel="noopener noreferrer nofollow">{{ name }}</a></li>
+        {% endfor %}
+      </ul>
+      <p class="hint">{{ t('guide.checked', d=a.checked_on.strftime('%d.%m.%Y')) }}</p>
+    </aside>
+    <p class="notice notice--small">{{ t('guide.disclaimer') }}</p>
+    {% if current_user.is_authenticated and current_user.has_role('admin') %}
+      <p><a class="btn btn--ghost btn--small" href="{{ url_for('mahalla.guide_edit', article_id=a.id) }}">{{ t('master.edit') }}</a></p>
+    {% endif %}
+  </article>
+  <div class="article-side">
+    {{ hotline_strip(hotlines, compact=True) }}
+    {% if related %}
+      <section class="related">
+        <h2>{{ t('guide.related') }}</h2>
+        <ul>{% for r in related %}<li><a href="{{ url_for('mahalla.guide_article', slug=r.slug) }}">{{ r.title }}</a></li>{% endfor %}</ul>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

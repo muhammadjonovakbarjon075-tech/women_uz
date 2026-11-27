@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import select with context %}
+{% block title %}{{ t('orders.title') }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ t('orders.title') }}</h1>
+    <p class="lead">{{ t('orders.lead') }}</p>
+  </div>
+  <a class="btn" href="{{ url_for('orders.new') }}">{{ t('orders.new') }}</a>
+</header>
+
+<p class="notice">{{ t('orders.disclaimer') }}</p>
+
+<form class="filters" method="get" aria-label="{{ t('orders.filter') }}">
+  {% set cat_opts = [] %}
+  {% for c in categories %}{% set _ = cat_opts.append((c, t('category.' ~ c))) %}{% endfor %}
+  {{ select('turi', t('orders.category'), {}, cat_opts, selected_category, empty_label=t('orders.all_categories')) }}
+  {{ select('hudud', t('orders.region'), {}, pairs(regions), selected_region, empty_label=t('orders.all_regions')) }}
+  <button class="btn btn--ghost" type="submit">{{ t('orders.apply_filter') }}</button>
+</form>
+
+{% if orders %}
+  <ul class="order-list">
+    {% for order in orders %}
+      <li>
+        <a class="order-card" href="{{ url_for('orders.detail', order_id=order.id) }}">
+          <span class="badge">{{ t('category.' ~ order.category) }}</span>
+          <h2 class="order-title">{{ order.title }}</h2>
+          <dl class="order-meta">
+            <div><dt>{{ t('orders.region') }}</dt><dd>{{ order.region }}</dd></div>
+            <div><dt>{{ t('orders.budget') }}</dt><dd>{{ som(order.budget) if order.budget else t('orders.budget_none') }}</dd></div>
+            {% if order.deadline %}<div><dt>{{ t('orders.deadline') }}</dt><dd>{{ order.deadline.strftime('%d.%m.%Y') }}</dd></div>{% endif %}
+          </dl>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state empty-state--inline">
+    <p class="lead">{{ t('orders.empty') }}</p>
+    <a class="btn" href="{{ url_for('orders.new') }}">{{ t('orders.empty_cta') }}</a>
+  </div>
+{% endif %}
+{% endblock %}

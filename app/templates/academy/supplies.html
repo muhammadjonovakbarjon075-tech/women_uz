@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "partials/supplies.html" import platform_icon %}
+{% block title %}{{ t('academy.leaving_title') }}{% endblock %}
+{% block content %}
+<section class="empty-state">
+  <span class="leave-icon supply-link--{{ link.platform }}">{{ platform_icon(link.platform) }}</span>
+  <h1>{{ t('academy.leaving_title') }}</h1>
+  <p class="lead">{{ t('academy.leaving_body') }}</p>
+  <p><strong>{{ link.title }}</strong> ({{ t('supply.platform.' ~ link.platform) }})</p>
+  <p class="external-url">{{ link.url }}</p>
+  <div class="hero-actions">
+    <a class="btn btn--large" href="{{ link.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ t('academy.leaving_continue') }}</a>
+    <a class="btn btn--ghost btn--large" href="{{ url_for('academy.craft', slug=craft.slug) }}">{{ t('academy.leaving_back') }}</a>
+  </div>
+  <p class="hint">{{ t('academy.supplies_disclaimer') }}</p>
+</section>
+{% endblock %}

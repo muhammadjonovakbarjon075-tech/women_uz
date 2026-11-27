@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ t('credits.title') }}{% endblock %}
+{% block content %}
+<header class="page-head"><div>
+  <h1>{{ t('credits.title') }}</h1>
+  <p class="lead">{{ t('credits.lead') }}</p>
+</div></header>
+<ul class="credit-list">
+  {% for craft, rec in items %}
+    <li class="credit-item">
+      <img src="{{ rec.url }}" alt="" width="160" height="107" loading="lazy">
+      <div>
+        <strong>{{ craft.name if craft else rec.title }}</strong>
+        {% if rec.owner_supplied %}
+        <p class="hint">{{ t('credits.owner_supplied') }}{% if rec.credit %} {{ t('credits.author') }}: {{ rec.credit }}.{% endif %}</p>
+        {% else %}
+        <p class="hint">{{ t('credits.author') }}: {{ rec.author }}.
+          {{ t('credits.license') }}: {% if rec.license_url %}<a href="{{ rec.license_url }}" rel="noopener license" target="_blank">{{ rec.license }}</a>{% else %}{{ rec.license }}{% endif %}.
+          <a href="{{ rec.source }}" rel="noopener" target="_blank">{{ t('credits.source') }}</a>{% if rec.changes %} · {{ t('credits.changes') }}{% endif %}</p>
+        {% endif %}
+      </div>
+    </li>
+  {% else %}
+    <li class="muted">{{ t('credits.empty') }}</li>
+  {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ t('crafts.title') }}{% endblock %}
+{% block content %}
+<h1>{{ t('crafts.title') }}</h1>
+<p class="lead">{{ t('crafts.lead') }}</p>
+<ul class="order-list">
+  {% for craft in crafts %}
+    <li class="order-card craft-admin-row">
+      <div>
+        <h2 class="order-title">{{ craft.name }}</h2>
+        <p class="hint">{{ t('crafts.count', n=counts[craft.id]) }}</p>
+      </div>
+      <a class="btn btn--small" href="{{ url_for('admin.craft_supplies', slug=craft.slug) }}">{{ t('crafts.manage') }}</a>
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}

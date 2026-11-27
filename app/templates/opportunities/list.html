@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import select with context %}
+{% block title %}{{ t('opp.title') }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ t('opp.title') }}</h1>
+    <p class="lead">{{ t('opp.lead') }}</p>
+  </div>
+  {% if current_user.is_authenticated and current_user.has_role('admin') %}
+    <a class="btn btn--ghost" href="{{ url_for('opportunities.admin') }}">{{ t('opp.manage') }}</a>
+  {% endif %}
+</header>
+
+<nav class="scope-switch" aria-label="{{ t('opp.scope') }}">
+  <a href="{{ url_for('opportunities.index', arxiv=1 if archived else None) }}" {% if not scope %}aria-current="page"{% endif %}>
+    <span class="scope-name">{{ t('opp.scope_all') }}</span>{% if not archived %}<span class="scope-count">{{ counts.all }}</span>{% endif %}</a>
+  <a href="{{ url_for('opportunities.index', doira='uz', arxiv=1 if archived else None) }}" {% if scope == 'uz' %}aria-current="page"{% endif %}>
+    <span class="scope-name">{{ t('opp.scope_uz') }}</span>{% if not archived %}<span class="scope-count">{{ counts.uz }}</span>{% endif %}</a>
+  <a href="{{ url_for('opportunities.index', doira='jahon', arxiv=1 if archived else None) }}" {% if scope == 'jahon' %}aria-current="page"{% endif %}>
+    <span class="scope-name">{{ t('opp.scope_world') }}</span>{% if not archived %}<span class="scope-count">{{ counts.jahon }}</span>{% endif %}</a>
+</nav>
+<nav class="tabs" aria-label="{{ t('opp.title') }}">
+  <a href="{{ url_for('opportunities.index', doira=scope) }}" {% if not archived %}aria-current="page"{% endif %}>{{ t('opp.tab_active') }}</a>
+  <a href="{{ url_for('opportunities.index', doira=scope, arxiv=1) }}" {% if archived %}aria-current="page"{% endif %}>{{ t('opp.tab_archive') }}</a>
+</nav>
+
+<form class="filters filters--3" method="get">
+  {% if archived %}<input type="hidden" name="arxiv" value="1">{% endif %}
+  {% if scope %}<input type="hidden" name="doira" value="{{ scope }}">{% endif %}
+  {% set cat_opts = [] %}{% for c in categories %}{% set _ = cat_opts.append((c, t('opp.cat.' ~ c))) %}{% endfor %}
+  {{ select('turi', t('orders.category'), {}, cat_opts, selected.turi, empty_label=t('orders.all_categories')) }}
+  {% if scope != 'jahon' %}{{ select('hudud', t('orders.region'), {}, pairs(regions), selected.hudud, empty_label=t('orders.all_regions')) }}{% endif %}
+  {% if not archived %}
+    {{ select('muddat', t('opp.deadline'), {}, [('soon', t('opp.when_soon')), ('nodeadline', t('opp.when_none'))], selected.muddat, empty_label=t('opp.when_any')) }}
+  {% endif %}
+  <button class="btn btn--ghost" type="submit">{{ t('orders.apply_filter') }}</button>
+</form>
+
+{% if items %}
+  <ul class="order-list">
+    {% for item in items %}
+      {% set left = days_left(item) %}
+      <li>
+        <a class="order-card opp-card" href="{{ url_for('opportunities.detail', item_id=item.id) }}">
+          <div class="badge-row">
+            <span class="badge">{{ t('opp.cat.' ~ item.category) }}</span>
+            {% if left is not none and not archived %}
+              <span class="badge {{ 'badge--urgent' if left <= 7 else 'badge--muted' }}">
+                {{ t('opp.days_left', n=left) if left > 0 else t('opp.last_day') }}
+              </span>
+            {% endif %}
+          </div>
+          <h2 class="order-title">{{ item.title }}</h2>
+          {% if item.summary %}<p class="opp-summary">{{ item.summary|truncate(180) }}</p>{% endif %}
+          <dl class="order-meta">
+            <div><dt>{{ t('orders.region') }}</dt><dd>{{ item.region }}</dd></div>
+            <div><dt>{{ t('opp.deadline') }}</dt><dd>{{ item.deadline.strftime('%d.%m.%Y') if item.deadline else t('opp.no_deadline') }}</dd></div>
+            <div><dt>{{ t('opp.source') }}</dt><dd>{{ item.source_name }}</dd></div>
+          </dl>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state empty-state--inline">
+    <p class="lead">{{ t('opp.empty_archive') if archived else t('opp.empty') }}</p>
+  </div>
+{% endif %}
+<p class="notice notice--small">{{ t('opp.disclaimer') }}</p>
+{% endblock %}

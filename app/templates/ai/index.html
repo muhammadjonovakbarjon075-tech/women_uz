@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import csrf with context %}
+{% block title %}{{ t('ai.title') }}{% endblock %}
+{% block content %}
+<div class="chat-layout">
+  <aside class="chat-side" aria-label="{{ t('ai.history') }}">
+    <a class="btn btn--block" href="{{ url_for('ai.index') }}">+ {{ t('ai.new') }}</a>
+    <h2 class="chat-side-title">{{ t('ai.history') }}</h2>
+    {% if conversations %}
+      <ul class="chat-history">
+        {% for c in conversations %}
+          <li><a href="{{ url_for('ai.index', suhbat=c.id) }}" {% if current and current.id == c.id %}aria-current="page"{% endif %}>{{ c.title }}</a></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="hint">{{ t('ai.no_history') }}</p>
+    {% endif %}
+  </aside>
+
+  <section class="chat-main" aria-labelledby="chat-title">
+    <header class="chat-head">
+      <div>
+        <h1 id="chat-title">{{ t('ai.title') }}</h1>
+        <p class="hint" data-usage data-limit="{{ limit }}" data-used="{{ used }}">{{ t('ai.used', used=used, limit=limit) }}</p>
+      </div>
+      {% if current %}
+        <form method="post" action="{{ url_for('ai.delete', conv_id=current.id) }}">
+          {{ csrf() }}
+          <button class="btn btn--small btn--ghost" type="submit">{{ t('ai.delete') }}</button>
+        </form>
+      {% endif %}
+    </header>
+
+    <p class="notice notice--small">{{ t('ai.warning') }}</p>
+
+    <div class="chat-log" data-chat-log aria-live="polite">
+      {% if not current %}
+        <div class="msg msg--bot"><p class="msg-who">{{ t('ai.bot') }}</p><div class="msg-text" data-linkify>{{ t('ai.welcome') }}</div></div>
+      {% else %}
+        {% for m in current.messages %}
+          <div class="msg {{ 'msg--user' if m.role == 'user' else 'msg--bot' }}">
+            <p class="msg-who">{{ t('ai.you') if m.role == 'user' else t('ai.bot') }}</p>
+            <div class="msg-text" data-linkify>{{ m.content }}</div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    {% if enabled %}
+      <form class="chat-form" data-chat-form
+            data-endpoint="{{ url_for('ai.message') }}"
+            data-conversation="{{ current.id if current else '' }}"
+            data-csrf="{{ csrf_token() }}"
+            data-t-you="{{ t('ai.you') }}" data-t-bot="{{ t('ai.bot') }}"
+            data-t-thinking="{{ t('ai.thinking') }}" data-t-unavailable="{{ t('ai.unavailable') }}"
+            data-t-listening="{{ t('ai.mic_listening') }}" data-t-mic-error="{{ t('ai.mic_error') }}"
+            data-t-mic-unsupported="{{ t('ai.mic_unsupported') }}" data-t-used="{{ t('ai.used', used='{used}', limit='{limit}') }}">
+        <label class="sr-only" for="chat-input">{{ t('ai.placeholder') }}</label>
+        <textarea id="chat-input" name="message" rows="2" maxlength="{{ max_chars }}" placeholder="{{ t('ai.placeholder') }}" required></textarea>
+        <div class="chat-actions">
+          <button class="icon-btn mic-btn" type="button" data-mic hidden aria-label="{{ t('ai.mic') }}" title="{{ t('ai.mic') }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <button class="btn" type="submit">{{ t('ai.send') }}</button>
+        </div>
+        <p class="hint" data-chat-status role="status"></p>
+        <p class="hint" data-mic-note hidden>{{ t('ai.mic_privacy') }}</p>
+      </form>
+    {% else %}
+      <p class="alert alert--error">{{ t('ai.disabled') }}</p>
+    {% endif %}
+  </section>
+</div>
+<script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
+{% endblock %}

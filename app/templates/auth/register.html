@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, select, error_summary, csrf with context %}
+{% block title %}{{ t('auth.register_title') }}{% endblock %}
+{% block content %}
+<section class="form-card">
+  <h1>{{ t('auth.register_title') }}</h1>
+  {{ error_summary(errors) }}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    {{ field('name', t('auth.name'), errors, form.get('name'), required=True, attrs={'autocomplete': 'given-name', 'maxlength': '80'}) }}
+    {{ field('phone', t('auth.phone'), errors, form.get('phone'), type='tel', hint=t('auth.phone_hint'), required=True, attrs={'autocomplete': 'tel', 'inputmode': 'tel'}) }}
+    {{ field('password', t('auth.password'), errors, '', type='password', hint=t('auth.password_hint'), required=True, attrs={'autocomplete': 'new-password', 'minlength': '8'}) }}
+    {{ field('password2', t('auth.password2'), errors, '', type='password', required=True, attrs={'autocomplete': 'new-password'}) }}
+    {{ select('region', t('auth.region'), errors, pairs(regions), form.get('region'), empty_label=t('auth.region_none')) }}
+    <div class="field{% if errors.get('consent') %} field--invalid{% endif %}">
+      <label class="check">
+        <input type="checkbox" name="consent" value="yes" {% if form.get('consent') %}checked{% endif %} required>
+        <span>{{ t('auth.consent') }} <a href="{{ url_for('main.privacy') }}">{{ t('auth.privacy_link') }}</a></span>
+      </label>
+      {% if errors.get('consent') %}<p class="error">{{ t(errors['consent']) }}</p>{% endif %}
+    </div>
+    <button class="btn btn--large btn--block" type="submit">{{ t('auth.submit_register') }}</button>
+  </form>
+  <p class="form-foot">{{ t('auth.have_account') }} <a href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a></p>
+</section>
+{% endblock %}

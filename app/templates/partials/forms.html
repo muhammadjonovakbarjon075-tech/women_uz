@@ -1,0 +1,47 @@
+{# Reusable form field macros. `errors` maps field name -> translation key. #}
+
+{% macro error_summary(errors) %}
+  {% if errors %}
+    <div class="alert alert--error" role="alert">{{ t('err.form') }}</div>
+  {% endif %}
+{% endmacro %}
+
+{% macro field(name, label, errors, value='', type='text', hint=None, required=False, attrs={}) %}
+  <div class="field{% if errors.get(name) %} field--invalid{% endif %}">
+    <label for="f-{{ name }}">{{ label }}</label>
+    {% if hint %}<p class="hint" id="h-{{ name }}">{{ hint }}</p>{% endif %}
+    <input id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value or '' }}"
+      {% if required %}required{% endif %}
+      {% if hint or errors.get(name) %}aria-describedby="{% if hint %}h-{{ name }} {% endif %}{% if errors.get(name) %}e-{{ name }}{% endif %}"{% endif %}
+      {% if errors.get(name) %}aria-invalid="true"{% endif %}
+      {% for k, v in attrs.items() %} {{ k }}="{{ v }}"{% endfor %}>
+    {% if errors.get(name) %}<p class="error" id="e-{{ name }}">{{ t(errors[name]) }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro textarea(name, label, errors, value='', hint=None, rows=5, required=False, maxlength=None) %}
+  <div class="field{% if errors.get(name) %} field--invalid{% endif %}">
+    <label for="f-{{ name }}">{{ label }}</label>
+    {% if hint %}<p class="hint" id="h-{{ name }}">{{ hint }}</p>{% endif %}
+    <textarea id="f-{{ name }}" name="{{ name }}" rows="{{ rows }}"
+      {% if required %}required{% endif %} {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+      {% if errors.get(name) %}aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>{{ value or '' }}</textarea>
+    {% if errors.get(name) %}<p class="error" id="e-{{ name }}">{{ t(errors[name]) }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro select(name, label, errors, options, selected=None, empty_label=None) %}
+  {# options: list of (value, label) #}
+  <div class="field{% if errors.get(name) %} field--invalid{% endif %}">
+    <label for="f-{{ name }}">{{ label }}</label>
+    <select id="f-{{ name }}" name="{{ name }}" {% if errors.get(name) %}aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>
+      {% if empty_label %}<option value="">{{ empty_label }}</option>{% endif %}
+      {% for value, text in options %}
+        <option value="{{ value }}" {% if value == selected %}selected{% endif %}>{{ text }}</option>
+      {% endfor %}
+    </select>
+    {% if errors.get(name) %}<p class="error" id="e-{{ name }}">{{ t(errors[name]) }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ t('academy.title') }}{% endblock %}
+{% from "partials/craft_art.html" import craft_visual with context %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ t('academy.title') }}</h1>
+    <p class="lead">{{ t('academy.lead') }}</p>
+  </div>
+</header>
+
+<ul class="craft-list">
+  {% for craft, lessons, done in data %}
+    <li class="craft-card{% if not lessons %} craft-card--empty{% endif %}">
+      <a class="craft-cover" href="{{ url_for('academy.craft', slug=craft.slug) }}" tabindex="-1" aria-hidden="true">{{ craft_visual(craft.slug) }}</a>
+      <h2><a href="{{ url_for('academy.craft', slug=craft.slug) }}">{{ craft.name }}</a></h2>
+      <p class="muted">{{ craft.description }}</p>
+      {% if lessons %}
+        <p class="craft-meta">{{ t('academy.lessons_count', n=lessons|length) }}</p>
+        {% if current_user.is_authenticated %}
+          <div class="tape-progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ lessons|length }}" aria-valuenow="{{ done|length }}" aria-label="{{ t('academy.progress', done=done|length, total=lessons|length) }}">
+            <span data-pct="{{ (100 * done|length / lessons|length)|round|int }}"></span>
+          </div>
+          <p class="hint">{{ t('academy.progress', done=done|length, total=lessons|length) }}</p>
+        {% endif %}
+        <a class="btn" href="{{ url_for('academy.craft', slug=craft.slug) }}">{{ t('academy.continue') if done else t('academy.start') }}</a>
+      {% else %}
+        <p class="badge badge--soon">{{ t('home.soon') }}</p>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}

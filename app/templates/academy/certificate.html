@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ t('academy.cert_title') }} {{ cert.code }}{% endblock %}
+{% block content %}
+<section class="cert-view">
+  <p class="eyebrow">Women UZ · {{ t('academy.title') }}</p>
+  <p class="badge badge--ready">✓ {{ t('academy.cert_verified') }}</p>
+  <h1>{{ cert.user.name }}</h1>
+  <p class="lead">{{ t('academy.cert_body', name=cert.user.name, craft=cert.craft.name, n=cert.lessons_count, date=cert.issued_at.strftime('%d.%m.%Y')) }}</p>
+  <p>{{ t('academy.cert_code') }}: <strong>{{ cert.code }}</strong></p>
+  <a class="btn btn--large" href="{{ url_for('academy.certificate_pdf', code=cert.code) }}">{{ t('academy.cert_download') }}</a>
+  <p class="hint">{{ t('academy.cert_note') }}</p>
+</section>
+{% endblock %}

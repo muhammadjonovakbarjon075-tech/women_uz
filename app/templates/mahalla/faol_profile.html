@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, csrf with context %}
+{% block title %}{{ t('mfy.my_profile') }}{% endblock %}
+{% block content %}
+<section class="form-card">
+  <h1>{{ t('mfy.my_profile') }}</h1>
+  <p class="hint">{{ t('mfy.profile_lead') }}</p>
+  <form method="post" novalidate>
+    {{ csrf() }}
+    <label class="check"><input type="checkbox" name="public" value="yes" {% if current_user.faol_public %}checked{% endif %}><span>{{ t('mfy.consent_public') }}</span></label>
+    {{ field('telegram_url', t('master.telegram_url'), errors, request.form.get('telegram_url') or current_user.telegram_url, type='url', hint=t('master.telegram_hint')) }}
+    <label class="check"><input type="checkbox" name="show_telegram" value="yes" {% if current_user.show_telegram %}checked{% endif %}><span>{{ t('mfy.consent_telegram') }}</span></label>
+    <button class="btn btn--large btn--block" type="submit">{{ t('crafts.save') }}</button>
+  </form>
+</section>
+{% endblock %}

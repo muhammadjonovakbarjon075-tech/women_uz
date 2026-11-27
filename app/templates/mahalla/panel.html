@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, textarea, error_summary, csrf with context %}
+{% block title %}{{ t('mfy.panel') }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">{{ m.district }}, {{ m.region }}</p>
+    <h1>{{ t('mfy.panel') }}: {{ m.name }}</h1>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn--ghost" href="{{ url_for('mahalla.page', mahalla_id=m.id) }}">{{ t('mfy.view_page') }}</a>
+    <a class="btn btn--ghost" href="{{ url_for('mahalla.faol_profile') }}">{{ t('mfy.my_profile') }}</a>
+  </div>
+</header>
+
+{% if not current_user.faol_public %}<p class="notice">{{ t('mfy.profile_hidden_note') }}</p>{% endif %}
+
+<section>
+  <h2>{{ t('mfy.inbox') }}</h2>
+  {% if messages %}
+    <ul class="application-list">
+      {% for msg in messages %}
+        <li class="application{% if not msg.is_read %} application--new{% endif %}" id="msg-{{ msg.id }}">
+          <p class="application-who"><strong>{{ msg.sender.name }}</strong> · {{ t('mfy.topic.' ~ msg.topic) }} · {{ msg.created_at.strftime('%d.%m.%Y %H:%M') }}
+            {% if msg.share_phone %} · <a href="tel:{{ msg.sender.phone }}">{{ msg.sender.phone }}</a>{% else %} · <span class="muted">{{ t('mfy.no_phone') }}</span>{% endif %}</p>
+          <p class="prose">{{ msg.text }}</p>
+          {% if not msg.is_read %}
+            <form method="post" action="{{ url_for('mahalla.mark_read', msg_id=msg.id) }}">{{ csrf() }}<button class="btn btn--small btn--ghost" type="submit">{{ t('mfy.mark_read') }}</button></form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">{{ t('mfy.inbox_empty') }}</p>
+  {% endif %}
+</section>
+
+<hr class="stitch">
+<section class="form-card form-card--flat">
+  <h2>{{ t('mfy.new_post') }}</h2>
+  {{ error_summary(errors) }}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    {{ field('title', t('orders.field_title'), errors, form.get('title'), attrs={'maxlength': '160'}) }}
+    {{ textarea('body', t('orders.field_description'), errors, form.get('body'), rows=5, maxlength=3000) }}
+    {{ field('deadline', t('orders.field_deadline'), errors, form.get('deadline'), type='date') }}
+    <button class="btn" type="submit">{{ t('orders.submit') }}</button>
+  </form>
+</section>
+
+{% if posts %}
+<section>
+  <h2>{{ t('mfy.posts') }}</h2>
+  <ul class="order-list">
+    {% for p in posts %}
+      <li class="order-card">
+        <h3 class="order-title">{{ p.title }}</h3>
+        <p class="hint">{{ p.created_at.strftime('%d.%m.%Y') }}{% if p.deadline %} · {{ p.deadline.strftime('%d.%m.%Y') }}{% endif %}</p>
+        <form method="post" action="{{ url_for('mahalla.delete_post', post_id=p.id) }}">{{ csrf() }}<button class="btn btn--small btn--ghost" type="submit">{{ t('opp.delete') }}</button></form>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

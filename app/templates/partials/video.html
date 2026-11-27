@@ -1,0 +1,10 @@
+{# Lightweight YouTube "facade": only a thumbnail loads until the user taps play (fast on slow internet).
+   Without JavaScript the button is a plain link to YouTube. #}
+{% macro youtube(video_id, title) %}
+  <div class="video" data-video="{{ video_id }}" data-title="{{ title }}">
+    <a class="video-facade" href="https://www.youtube.com/watch?v={{ video_id }}" target="_blank" rel="noopener noreferrer">
+      <img src="https://i.ytimg.com/vi/{{ video_id }}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360">
+      <span class="video-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>{{ t('academy.video_play') }}</span>
+    </a>
+  </div>
+{% endmacro %}

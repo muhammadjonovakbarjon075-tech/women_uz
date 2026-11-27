@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "partials/hotlines.html" import hotline_strip with context %}
+{% block title %}{{ t('guide.title') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('mahalla.index') }}">← {{ t('module.mahalla') }}</a></p>
+<header class="page-head">
+  <div>
+    <h1>{{ t('guide.title') }}</h1>
+    <p class="lead">{{ t('guide.lead') }}</p>
+  </div>
+  {% if current_user.is_authenticated and current_user.has_role('admin') %}
+    <a class="btn btn--ghost" href="{{ url_for('mahalla.guide_admin') }}">{{ t('guide.manage') }}</a>
+  {% endif %}
+</header>
+
+{{ hotline_strip(hotlines) }}
+
+<form class="guide-filter" method="get" role="search">
+  <div class="chip-row" role="list">
+    <a role="listitem" class="chip-link" href="{{ url_for('mahalla.guide', q=q or None) }}" {% if not category %}aria-current="true"{% endif %}>{{ t('guide.all') }}</a>
+    {% for c in categories %}
+      <a role="listitem" class="chip-link" href="{{ url_for('mahalla.guide', bolim=c, q=q or None) }}" {% if category == c %}aria-current="true"{% endif %}>{{ t('guide.cat.' ~ c) }}</a>
+    {% endfor %}
+  </div>
+  {% if category %}<input type="hidden" name="bolim" value="{{ category }}">{% endif %}
+  <div class="search-row">
+    <label class="sr-only" for="g-q">{{ t('guide.search') }}</label>
+    <input id="g-q" name="q" value="{{ q }}" maxlength="60" placeholder="{{ t('guide.search_hint') }}">
+    <button class="btn" type="submit">{{ t('guide.search') }}</button>
+  </div>
+</form>
+
+{% if articles %}
+  <ul class="guide-list">
+    {% for a in articles %}
+      <li>
+        <a class="guide-card guide-card--{{ a.category }}" href="{{ url_for('mahalla.guide_article', slug=a.slug) }}">
+          <span class="guide-tag">{{ t('guide.cat.' ~ a.category) }}</span>
+          <h2>{{ a.title }}</h2>
+          <p>{{ a.summary }}</p>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state empty-state--inline"><p class="lead">{{ t('guide.empty') }}</p></div>
+{% endif %}
+<p class="notice notice--small">{{ t('guide.disclaimer') }}</p>
+{% endblock %}

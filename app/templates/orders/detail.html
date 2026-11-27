@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import textarea, csrf with context %}
+{% block title %}{{ order.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('orders.index') }}">← {{ t('orders.back') }}</a></p>
+
+<article class="order-detail">
+  <span class="badge">{{ t('category.' ~ order.category) }}</span>
+  {% if order.status == 'closed' %}<span class="badge badge--muted">{{ t('orders.closed') }}</span>{% endif %}
+  <h1>{{ order.title }}</h1>
+  <dl class="order-meta">
+    <div><dt>{{ t('orders.region') }}</dt><dd>{{ order.region }}</dd></div>
+    <div><dt>{{ t('orders.budget') }}</dt><dd>{{ som(order.budget) if order.budget else t('orders.budget_none') }}</dd></div>
+    {% if order.deadline %}<div><dt>{{ t('orders.deadline') }}</dt><dd>{{ order.deadline.strftime('%d.%m.%Y') }}</dd></div>{% endif %}
+    <div><dt>{{ t('orders.author') }}</dt><dd>{{ order.author.name }}</dd></div>
+  </dl>
+  <div class="prose order-body">{{ order.description }}</div>
+</article>
+
+<p class="notice">{{ t('orders.disclaimer') }}</p>
+
+<hr class="stitch">
+
+{% if current_user.is_authenticated and (order.author_id == current_user.id or current_user.has_role('admin')) %}
+  <section>
+    <h2>{{ t('orders.applications') }}</h2>
+    {% if applications %}
+      <ul class="application-list">
+        {% for a in applications %}
+          <li class="application">
+            <p class="application-who"><strong>{{ a.user.name }}</strong> · <a href="tel:{{ a.user.phone }}">{{ a.user.phone }}</a></p>
+            <p class="prose">{{ a.message }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>{{ t('orders.no_applications') }}</p>
+    {% endif %}
+    {% if order.status == 'open' %}
+      <form method="post" action="{{ url_for('orders.close', order_id=order.id) }}">
+        {{ csrf() }}
+        <button class="btn btn--ghost" type="submit">{{ t('orders.close') }}</button>
+      </form>
+    {% endif %}
+  </section>
+{% elif order.status == 'open' %}
+  <section class="form-card form-card--flat">
+    <h2>{{ t('orders.apply_title') }}</h2>
+    {% if not current_user.is_authenticated %}
+      <a class="btn btn--large" href="{{ url_for('auth.login', next=request.path) }}">{{ t('orders.login_to_apply') }}</a>
+    {% elif my_application %}
+      <p class="alert alert--success">{{ t('orders.applied') }}</p>
+    {% else %}
+      {% if errors %}<div class="alert alert--error" role="alert">{{ t(errors.get('message', 'err.form')) }}</div>{% endif %}
+      <form method="post" action="{{ url_for('orders.apply', order_id=order.id) }}" novalidate>
+        {{ csrf() }}
+        {{ textarea('message', t('orders.apply_message'), {}, (form or {}).get('message'), hint=t('orders.apply_hint'), rows=4, required=True, maxlength=1000) }}
+        <p class="hint">{{ t('orders.contact_note') }}</p>
+        <button class="btn btn--large btn--block" type="submit">{{ t('orders.apply_submit') }}</button>
+      </form>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

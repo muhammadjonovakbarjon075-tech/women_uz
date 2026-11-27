@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import error_summary, csrf with context %}
+{% block title %}{{ g.name }} — {{ t('module.studio') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('studio.index') }}">← {{ t('module.studio') }}</a></p>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">{{ t('module.studio') }}</p>
+    <h1>{{ g.name }}</h1>
+    <p class="lead">{{ g.desc }}</p>
+  </div>
+</header>
+
+<div class="studio-layout">
+  <form class="form-card form-card--flat studio-form" method="post" novalidate id="studio-form">
+    {{ csrf() }}
+    <h2>{{ t('studio.measurements') }}</h2>
+    {% if profiles %}
+      <p class="hint">{{ t('studio.load_profile') }}:
+        {% for p in profiles %}<a href="{{ url_for('studio.garment', slug=slug, profil=p.id) }}">{{ p.label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+    {% endif %}
+    {% if errors %}<div class="alert alert--error" role="alert">{{ t('err.form') }}</div>{% endif %}
+    <div class="measure-grid">
+      {% for key, f in fields %}
+        <div class="field{% if errors.get(key) %} field--invalid{% endif %}">
+          <label for="f-{{ key }}">{{ f[0] }}, sm</label>
+          <p class="hint" id="h-{{ key }}">{{ f[1] }}</p>
+          <input id="f-{{ key }}" name="{{ key }}" inputmode="decimal" value="{{ form.get(key, '') }}" aria-describedby="h-{{ key }}" {% if errors.get(key) %}aria-invalid="true"{% endif %}>
+          {% if errors.get(key) %}
+            <p class="error">{% if errors[key] == 'hip_lt_waist' %}{{ t('studio.err_hip') }}{% elif errors[key] == 'too_short' %}{{ t('studio.err_short') }}{% else %}{{ t('studio.err_range', r=errors[key]) }}{% endif %}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <h2>{{ t('studio.fabric') }}</h2>
+    <div class="field-row">
+      <div class="field">
+        <label for="f-fabric_width">{{ t('studio.fabric_width') }}</label>
+        <select id="f-fabric_width" name="fabric_width">
+          {% for w in widths %}<option value="{{ w }}" {% if form.get('fabric_width')|string == w|string %}selected{% endif %}>{{ w }} sm</option>{% endfor %}
+          <option value="custom" {% if form.get('fabric_width') == 'custom' %}selected{% endif %}>{{ t('studio.other_width') }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-fabric_width_custom">{{ t('studio.custom_width') }}</label>
+        <input id="f-fabric_width_custom" name="fabric_width_custom" inputmode="numeric" value="{{ form.get('fabric_width_custom', '') }}" placeholder="masalan 120">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="f-fold_mode">{{ t('studio.fold_mode') }}</label>
+        <select id="f-fold_mode" name="fold_mode">
+          <option value="auto" {% if form.get('fold_mode') == 'auto' %}selected{% endif %}>{{ t('studio.fold_auto') }}</option>
+          <option value="folded" {% if form.get('fold_mode') == 'folded' %}selected{% endif %}>{{ t('studio.fold_folded') }}</option>
+          <option value="single" {% if form.get('fold_mode') == 'single' %}selected{% endif %}>{{ t('studio.fold_single') }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-seam">{{ t('studio.seam') }}</label>
+        <select id="f-seam" name="seam">
+          {% for s in ['1', '1.5'] %}<option value="{{ s }}" {% if form.get('seam')|string == s %}selected{% endif %}>{{ s }} sm</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <input type="hidden" name="hem" value="{{ form.get('hem', '3') }}">
+    {% if g.key == 'dress' %}
+      <div class="field">
+        <label for="f-flare">{{ t('studio.flare') }}</label>
+        <p class="hint">{{ t('studio.flare_hint') }}</p>
+        <input id="f-flare" name="flare" inputmode="decimal" value="{{ form.get('flare', '4') }}">
+      </div>
+    {% endif %}
+    <button class="btn btn--large btn--block" type="submit">{{ t('studio.calculate') }}</button>
+  </form>
+
+  {% if result %}
+    <section class="studio-result" aria-labelledby="res-h">
+      <h2 id="res-h">{{ t('studio.result') }}</h2>
+      {% for w in result.warnings %}<p class="notice">{{ w }}</p>{% endfor %}
+
+      {% if result.layout %}
+        <div class="result-big">
+          <span>{{ t('studio.fabric_needed', w=result.opts.fabric_width|int) }}</span>
+          <strong>{{ '%.2f'|format(result.layout.length_m) }} m</strong>
+          <span>{{ t('studio.waste', p=result.layout.waste_pct) }} · {{ t('studio.folded') if result.layout.folded else t('studio.single') }}</span>
+        </div>
+      {% else %}
+        <p class="alert alert--error">{{ t('studio.too_narrow', piece=result.layout_error) }}</p>
+      {% endif %}
+
+      <h3>{{ t('studio.by_width') }}</h3>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>{{ t('studio.fabric_width') }}</th><th>{{ t('studio.length') }}</th><th>{{ t('studio.waste_short') }}</th></tr></thead>
+          <tbody>
+            {% for row in result.widths %}
+              <tr><td>{{ row.fabric_width }} sm</td>
+                {% if row.ok %}<td>{{ '%.2f'|format(row.length_m) }} m</td><td>{{ row.waste_pct }}%</td>{% else %}<td colspan="2">{{ t('studio.not_fit') }}</td>{% endif %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">{{ t('studio.buy_extra') }}</p>
+
+      <h3>{{ t('studio.fabric_type') }}</h3>
+      <ul>{% for f in g.fabrics %}<li>{{ f }}</li>{% endfor %}</ul>
+      <p class="hint">{{ g.avoid }}</p>
+    </section>
+  {% endif %}
+</div>
+
+{% if result %}
+  <hr class="stitch">
+  <section aria-labelledby="pat-h">
+    <div class="page-head">
+      <h2 id="pat-h">{{ t('studio.pattern') }}</h2>
+      <form method="post" action="{{ url_for('studio.pattern_pdf', slug=slug) }}">
+        {{ csrf() }}
+        {% for key, f in fields %}<input type="hidden" name="{{ key }}" value="{{ form.get(key) }}">{% endfor %}
+        {% for k in ['fabric_width', 'fabric_width_custom', 'fold_mode', 'seam', 'hem', 'flare'] %}<input type="hidden" name="{{ k }}" value="{{ form.get(k, '') }}">{% endfor %}
+        <button class="btn" type="submit">{{ t('studio.download_pdf') }}</button>
+      </form>
+    </div>
+    <p class="hint">{{ t('studio.pattern_hint', s=result.opts.seam, h=result.opts.hem) }}</p>
+    <div class="piece-grid">
+      {% for p, svg in result.pieces %}
+        <figure class="piece-card">
+          {{ svg|safe }}
+          <figcaption><strong>{{ p.name }}</strong> — {{ p.qty }} {{ t('studio.pcs') }}{% for n in p.notes %}<br><span class="hint">{{ n }}</span>{% endfor %}</figcaption>
+        </figure>
+      {% endfor %}
+    </div>
+
+    <h3>{{ t('studio.checks') }}</h3>
+    <dl class="result-list result-list--narrow">
+      {% for k, v in result.checks.items() %}<div><dt>{{ labels.get(k, k) }}</dt><dd>{{ v }} sm</dd></div>{% endfor %}
+    </dl>
+  </section>
+
+  {% if result.layout_svg %}
+    <hr class="stitch">
+    <section aria-labelledby="lay-h">
+      <h2 id="lay-h">{{ t('studio.layout') }}</h2>
+      <p class="hint">{{ t('studio.layout_hint') }}</p>
+      <div class="layout-wrap">{{ result.layout_svg|safe }}</div>
+    </section>
+  {% endif %}
+
+  <hr class="stitch">
+  <section aria-labelledby="steps-h">
+    <h2 id="steps-h">{{ t('studio.steps') }}</h2>
+    <h3>{{ t('studio.tools') }}</h3>
+    <ul>{% for tool in g.tools %}<li>{{ tool }}</li>{% endfor %}</ul>
+    <ol class="steps-list">
+      {% for title, text in g.steps %}<li><strong>{{ title }}.</strong> {{ text }}</li>{% endfor %}
+    </ol>
+    <p><a href="{{ url_for('academy.craft', slug=g.academy) }}">{{ t('studio.academy_link') }} →</a></p>
+  </section>
+
+  <hr class="stitch">
+  <section aria-labelledby="d3-h">
+    <h2 id="d3-h">{{ t('studio.view3d') }}</h2>
+    <p class="hint">{{ t('studio.view3d_note') }}</p>
+    <div class="studio3d" data-studio3d data-garment="{{ g.key }}"
+         data-fallback="{{ t('studio.view3d_fail') }}"
+         {% for k, v in result.m.values.items() %}data-{{ k|replace('_', '-') }}="{{ v }}" {% endfor %}>
+      <button class="btn btn--ghost btn--large" type="button" data-load3d>{{ t('studio.view3d_button') }}</button>
+    </div>
+  </section>
+
+  {% if current_user.is_authenticated %}
+    <hr class="stitch">
+    <section class="form-card form-card--flat">
+      <h2>{{ t('studio.save_title') }}</h2>
+      <p class="hint">{{ t('studio.save_hint') }}</p>
+      <form method="post" action="{{ url_for('studio.save_profile') }}" class="btn-row">
+        {{ csrf() }}
+        <input type="hidden" name="back" value="{{ request.path }}">
+        {% for key, f in fields %}<input type="hidden" name="{{ key }}" value="{{ form.get(key) }}">{% endfor %}
+        <label class="sr-only" for="f-label">{{ t('studio.profile_name') }}</label>
+        <input id="f-label" name="label" maxlength="60" placeholder="{{ t('studio.profile_name') }}">
+        <button class="btn" type="submit">{{ t('studio.save') }}</button>
+      </form>
+      {% if profiles %}
+        <ul class="saved-list">
+          {% for p in profiles %}
+            <li>{{ p.label }}
+              <form method="post" action="{{ url_for('studio.delete_profile', pid=p.id) }}" class="inline-form">{{ csrf() }}<input type="hidden" name="back" value="{{ request.path }}"><button class="link-btn link-btn--small" type="submit">{{ t('opp.delete') }}</button></form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endif %}
+{% endblock %}

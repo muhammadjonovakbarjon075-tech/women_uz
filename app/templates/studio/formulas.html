@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ t('studio.formulas_title') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('studio.index') }}">← {{ t('module.studio') }}</a></p>
+<h1>{{ t('studio.formulas_title') }}</h1>
+<p class="lead">{{ t('studio.formulas_lead') }}</p>
+{% for name, doc in docs %}
+  <section class="formula-block">
+    <h2>{{ name }}</h2>
+    <pre class="formula-text">{{ doc }}</pre>
+  </section>
+{% endfor %}
+{% endblock %}

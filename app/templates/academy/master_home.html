@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ t('master.title') }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ t('master.title') }}</h1>
+    <p class="lead">{{ t('master.lead') }}</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn" href="{{ url_for('academy.master_new') }}">{{ t('master.new') }}</a>
+    <a class="btn btn--ghost" href="{{ url_for('academy.master_profile') }}">{{ t('master.profile') }}</a>
+  </div>
+</header>
+
+{% if lessons %}
+  <ul class="order-list">
+    {% for lesson in lessons %}
+      <li class="order-card">
+        <span class="badge status--{{ lesson.status }}">{{ t('master.status.' ~ lesson.status) }}</span>
+        <span class="badge">{{ lesson.craft.name }}</span>
+        <h2 class="order-title">{{ lesson.title }}</h2>
+        {% if lesson.status == 'rejected' and lesson.review_note %}
+          <p class="notice"><strong>{{ t('master.reject_reason') }}:</strong> {{ lesson.review_note }}</p>
+        {% endif %}
+        <div class="btn-row">
+          <a class="btn btn--small" href="{{ url_for('academy.master_edit', lesson_id=lesson.id) }}">{{ t('master.edit') }}</a>
+          <a class="btn btn--small btn--ghost" href="{{ url_for('academy.lesson', slug=lesson.craft.slug, lesson_id=lesson.id) }}">{{ t('academy.open') }}</a>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state empty-state--inline">
+    <p class="lead">{{ t('master.empty') }}</p>
+    <a class="btn" href="{{ url_for('academy.master_new') }}">{{ t('master.new') }}</a>
+  </div>
+{% endif %}
+{% endblock %}

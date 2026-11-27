@@ -1,0 +1,68 @@
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="{{ url_for('main.index') }}">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/>
+        <path d="M9 22 L16 9 L23 22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>{{ t('site.name') }}</span>
+    </a>
+
+    <button class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-menu-toggle>
+      <span class="sr-only">{{ t('nav.menu') }}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+
+    <nav id="site-nav" class="site-nav" aria-label="{{ t('nav.menu') }}">
+      <ul>
+        <li><a href="{{ url_for('academy.index') }}" {% if request.blueprint == 'academy' %}aria-current="page"{% endif %}>{{ t('nav.academy') }}</a></li>
+        <li><a href="{{ url_for('studio.index') }}" {% if request.blueprint == 'studio' %}aria-current="page"{% endif %}>{{ t('nav.studio') }}</a></li>
+        <li><a href="{{ url_for('ai.index') }}" {% if request.blueprint == 'ai' %}aria-current="page"{% endif %}>{{ t('nav.ai') }}</a></li>
+        <li><a href="{{ url_for('orders.index') }}" {% if request.blueprint == 'orders' %}aria-current="page"{% endif %}>{{ t('nav.orders') }}</a></li>
+        <li><a href="{{ url_for('opportunities.index') }}" {% if request.blueprint == 'opportunities' %}aria-current="page"{% endif %}>{{ t('nav.opportunities') }}</a></li>
+        <li class="nav-more">
+          <details>
+            <summary>{{ t('nav.more') }}</summary>
+            <ul>
+              <li><a href="{{ url_for('mahalla.index') }}" {% if request.blueprint == 'mahalla' %}aria-current="page"{% endif %}>{{ t('nav.mahalla') }}</a></li>
+              <li><a href="{{ url_for('calculator.index') }}" {% if request.blueprint == 'calculator' %}aria-current="page"{% endif %}>{{ t('nav.calculator') }}</a></li>
+              {% if current_user.is_authenticated %}
+                {% if current_user.role == 'usta' or current_user.has_role('admin') %}
+                  <li><a href="{{ url_for('academy.master_home') }}">{{ t('nav.master') }}</a></li>
+                {% endif %}
+                {% if current_user.role == 'mfy_admin' %}
+                  <li><a href="{{ url_for('mahalla.panel') }}">{{ t('nav.mfy_panel') }}</a></li>
+                {% endif %}
+                {% if current_user.has_role('admin') %}
+                  <li><a href="{{ url_for('admin.dashboard') }}">{{ t('nav.admin') }}</a></li>
+                {% endif %}
+                <li><a href="{{ url_for('auth.password') }}">{{ t('auth.password_title') }}</a></li>
+              {% endif %}
+            </ul>
+          </details>
+        </li>
+        {% if current_user.is_authenticated %}
+          <li>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="link-btn" type="submit">{{ t('nav.logout') }}</button>
+            </form>
+          </li>
+        {% else %}
+          <li><a href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a></li>
+          <li><a class="btn btn--small" href="{{ url_for('auth.register') }}">{{ t('nav.register') }}</a></li>
+        {% endif %}
+      </ul>
+      <div class="nav-tools">
+        <form method="post" action="{{ url_for('main.set_language', code='ru' if lang == 'uz' else 'uz') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.full_path if request.method == 'GET' else '/' }}">
+          <button class="chip" type="submit" aria-label="{{ t('nav.language') }}">{{ 'RU' if lang == 'uz' else 'UZ' }}</button>
+        </form>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="{{ t('nav.theme') }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </nav>
+  </div>
+</header>

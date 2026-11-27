@@ -1,0 +1,27 @@
+{# Where to buy materials: Telegram / Instagram / shop links for a craft. #}
+{% macro platform_icon(p) %}
+  {% if p == 'telegram' %}<svg class="pf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11l5 2 2 6 3-4 5 4z M8 13l9-6-7 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  {% elif p == 'instagram' %}<svg class="pf-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.8" cy="7.2" r="1.1" fill="currentColor"/></svg>
+  {% else %}<svg class="pf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>{% endif %}
+{% endmacro %}
+
+{% macro supply_box(craft, supplies, compact=False) %}
+  {% if supplies %}
+    <section class="supplies-box{% if compact %} supplies-box--compact{% endif %}" aria-labelledby="sup-{{ craft.slug }}">
+      <h2 id="sup-{{ craft.slug }}">{{ t('supply.title') }}</h2>
+      {% if not compact %}<p class="hint">{{ t('supply.lead') }}</p>{% endif %}
+      <ul class="supply-list">
+        {% for s in supplies %}
+          <li>
+            <a class="supply-link supply-link--{{ s.platform }}" href="{{ url_for('academy.supplies', slug=craft.slug, link_id=s.id) }}">
+              {{ platform_icon(s.platform) }}
+              <span class="supply-text"><strong>{{ s.title }}</strong>
+                <span class="hint">{{ t('supply.platform.' ~ s.platform) }}{% if s.region %}, {{ s.region }}{% endif %}{% if s.note and not compact %}. {{ s.note }}{% endif %}</span></span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+      <p class="hint">{{ t('academy.supplies_disclaimer') }}</p>
+    </section>
+  {% endif %}
+{% endmacro %}

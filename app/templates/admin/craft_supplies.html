@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, select, error_summary, csrf with context %}
+{% from "partials/supplies.html" import platform_icon %}
+{% from "partials/craft_art.html" import craft_visual with context %}
+{% block title %}{{ craft.name }} — {{ t('supply.title') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('admin.crafts') }}">← {{ t('crafts.title') }}</a></p>
+<h1>{{ craft.name }}</h1>
+
+<section id="rasm" class="photo-admin" aria-labelledby="photo-title">
+  <div class="photo-admin-preview" aria-hidden="true">{{ craft_visual(craft.slug) }}</div>
+  <div>
+    <h2 id="photo-title">{{ t('crafts.photo_title') }}</h2>
+    <p class="hint">{{ t('crafts.photo_hint') }}</p>
+    <form method="post" action="{{ url_for('admin.craft_photo_upload', slug=craft.slug) }}" enctype="multipart/form-data">
+      {{ csrf() }}
+      <div class="field"><label for="f-photo">{{ t('crafts.photo_file') }}</label>
+        <input id="f-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></div>
+      {{ field('credit', t('crafts.photo_credit'), {}, craft.photo_credit or '', hint=t('crafts.photo_credit_hint'), attrs={'maxlength': '200'}) }}
+      <button class="btn" type="submit">{{ t('crafts.photo_upload') }}</button>
+    </form>
+    {% if craft.photo_version %}
+      <form method="post" action="{{ url_for('admin.craft_photo_upload', slug=craft.slug) }}" data-confirm="{{ t('crafts.photo_remove_confirm') }}">
+        {{ csrf() }}<input type="hidden" name="action" value="remove">
+        <button class="btn btn--ghost btn--small photo-remove" type="submit">{{ t('crafts.photo_remove') }}</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+
+<hr class="stitch">
+<h2>{{ t('supply.title') }}</h2>
+<p class="lead">{{ t('supply.admin_lead') }}</p>
+
+<div class="admin-split">
+  <form class="form-card form-card--flat" method="post" novalidate>
+    {{ csrf() }}
+    <input type="hidden" name="action" value="add">
+    <h2>{{ t('supply.add') }}</h2>
+    {{ error_summary(errors) }}
+    {{ field('url', t('supply.url'), errors, form.get('url'), hint=t('supply.url_hint'), attrs={'placeholder': 'https://t.me/... yoki @kanal', 'autocomplete': 'off'}) }}
+    {{ field('title', t('supply.f_title'), errors, form.get('title'), hint=t('supply.f_title_hint'), attrs={'maxlength': '120'}) }}
+    {% set reg_opts = [("Butun O'zbekiston", "Butun O'zbekiston")] + pairs(regions) %}
+    {{ select('region', t('supply.region'), errors, reg_opts, form.get('region'), empty_label=t('supply.region_any')) }}
+    {{ field('note', t('supply.note'), errors, form.get('note'), hint=t('supply.note_hint'), attrs={'maxlength': '200'}) }}
+    <button class="btn btn--large btn--block" type="submit">{{ t('supply.add') }}</button>
+  </form>
+
+  <section>
+    <h2>{{ t('supply.current', n=links|length) }}</h2>
+    {% if links %}
+      <ul class="supply-list supply-list--admin">
+        {% for s in links %}
+          <li class="supply-admin">
+            <span class="supply-link supply-link--{{ s.platform }}">{{ platform_icon(s.platform) }}
+              <span class="supply-text"><strong>{{ s.title }}</strong><span class="hint feed-url">{{ s.url }}</span>
+              {% if s.region or s.note %}<span class="hint">{{ s.region or '' }} {{ s.note or '' }}</span>{% endif %}</span></span>
+            <form method="post" class="btn-row">
+              {{ csrf() }}<input type="hidden" name="id" value="{{ s.id }}">
+              <button class="icon-btn icon-btn--small" name="action" value="up" aria-label="{{ t('supply.up') }}" {% if loop.first %}disabled{% endif %}>↑</button>
+              <button class="icon-btn icon-btn--small" name="action" value="down" aria-label="{{ t('supply.down') }}" {% if loop.last %}disabled{% endif %}>↓</button>
+              <button class="btn btn--small btn--ghost" name="action" value="delete">{{ t('opp.delete') }}</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">{{ t('supply.none') }}</p>
+    {% endif %}
+    <p><a href="{{ url_for('academy.craft', slug=craft.slug) }}">{{ t('supply.see_page') }}</a></p>
+  </section>
+</div>
+{% endblock %}

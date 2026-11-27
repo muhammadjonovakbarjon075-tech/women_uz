@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import csrf with context %}
+{% block title %}{{ t('admin.title') }}{% if not users %}<p class="muted">{{ t('admin.no_users') }}</p>{% endif %}
+{% endblock %}
+{% block content %}
+<h1>{{ t('admin.title') }}</h1>
+<div class="btn-row">
+  <a class="btn" href="{{ url_for('admin.content_review') }}">{{ t('nav.review') }}</a>
+  <a class="btn btn--ghost" href="{{ url_for('admin.crafts') }}">{{ t('crafts.title') }}</a>
+  <a class="btn btn--ghost" href="{{ url_for('opportunities.admin') }}">{{ t('opp.manage') }}</a>
+  <a class="btn btn--ghost" href="{{ url_for('mahalla.admin') }}">{{ t('mfy.admin') }}</a>
+</div>
+<ul class="stat-row">
+  <li class="stat"><span class="stat-value">{{ stats.users }}</span><span class="stat-label">{{ t('admin.users') }}</span></li>
+  <li class="stat"><span class="stat-value">{{ stats.orders }}</span><span class="stat-label">{{ t('admin.orders') }}</span></li>
+  <li class="stat"><span class="stat-value">{{ stats.open_orders }}</span><span class="stat-label">{{ t('admin.open_orders') }}</span></li>
+</ul>
+
+<h2>{{ t('admin.users') }}</h2>
+<form class="search-row search-row--admin" method="get" role="search">
+  <label class="sr-only" for="user-q">{{ t('admin.user_search') }}</label>
+  <input id="user-q" type="search" name="q" value="{{ q }}" maxlength="40" placeholder="{{ t('admin.user_search') }}">
+  <button class="btn btn--ghost" type="submit">{{ t('guide.search') }}</button>
+</form>
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>{{ t('auth.name') }}</th><th>{{ t('auth.phone') }}</th><th>{{ t('admin.joined') }}</th><th>{{ t('admin.role') }}</th><th>{{ t('auth.password') }}</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.name }}</td>
+          <td>{{ u.phone }}</td>
+          <td>{{ u.created_at.strftime('%d.%m.%Y') }}</td>
+          <td>
+            {% if u.id == current_user.id %}
+              {{ t('role.' ~ u.role) }}
+            {% else %}
+              <form class="inline-form" method="post" action="{{ url_for('admin.change_role', user_id=u.id) }}">
+                {{ csrf() }}
+                <label class="sr-only" for="role-{{ u.id }}">{{ t('admin.role') }}</label>
+                <select id="role-{{ u.id }}" name="role">
+                  {% for r in roles %}<option value="{{ r }}" {% if r == u.role %}selected{% endif %}>{{ t('role.' ~ r) }}</option>{% endfor %}
+                </select>
+                <button class="btn btn--small" type="submit">{{ t('admin.change') }}</button>
+              </form>
+            {% endif %}
+          </td>
+          <td>
+            {% if u.id != current_user.id %}
+              <form method="post" action="{{ url_for('admin.reset_user_password', user_id=u.id) }}" data-confirm="{{ t('admin.reset_confirm', name=u.name) }}">
+                {{ csrf() }}
+                <button class="btn btn--small btn--ghost" type="submit">{{ t('admin.reset_btn') }}</button>
+              </form>
+            {% else %}
+              <a href="{{ url_for('auth.password') }}">{{ t('auth.password_title') }}</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if not users %}<p class="muted">{{ t('admin.no_users') }}</p>{% endif %}
+{% endblock %}

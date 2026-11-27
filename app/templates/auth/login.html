@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, csrf with context %}
+{% block title %}{{ t('auth.login_title') }}{% endblock %}
+{% block content %}
+<section class="form-card">
+  <h1>{{ t('auth.login_title') }}</h1>
+  {% if error %}<div class="alert alert--error" role="alert">{{ t(error) }}</div>{% endif %}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+    {{ field('phone', t('auth.phone'), {}, request.form.get('phone'), type='tel', hint=t('auth.phone_hint'), required=True, attrs={'autocomplete': 'tel', 'inputmode': 'tel'}) }}
+    {{ field('password', t('auth.password'), {}, '', type='password', required=True, attrs={'autocomplete': 'current-password'}) }}
+    <label class="check"><input type="checkbox" name="remember" value="yes"> {{ t('auth.remember') }}</label>
+    <button class="btn btn--large btn--block" type="submit">{{ t('auth.submit_login') }}</button>
+  </form>
+  <p class="hint form-forgot">{{ t('auth.forgot') }}</p>
+  <p class="form-foot">{{ t('auth.no_account') }} <a href="{{ url_for('auth.register') }}">{{ t('nav.register') }}</a></p>
+</section>
+{% endblock %}

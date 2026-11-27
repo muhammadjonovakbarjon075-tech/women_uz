@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, textarea, select, error_summary, csrf with context %}
+{% block title %}{{ t('master.form_title_edit') if lesson else t('master.form_title_new') }}{% endblock %}
+{% block content %}
+<section class="form-card form-card--wide">
+  <h1>{{ t('master.form_title_edit') if lesson else t('master.form_title_new') }}</h1>
+  {% if lesson %}<p class="notice">{{ t('master.edit_notice') }}</p>{% endif %}
+  {{ error_summary(errors) }}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    {% if not lesson %}
+      {% set craft_opts = [] %}{% for c in crafts %}{% set _ = craft_opts.append((c.slug, c.name)) %}{% endfor %}
+      {{ select('craft', t('master.craft'), errors, craft_opts, form.get('craft'), empty_label='—') }}
+    {% endif %}
+    {% set level_opts = [] %}{% for l in levels %}{% set _ = level_opts.append((l, t('academy.level.' ~ l))) %}{% endfor %}
+    {{ select('level', t('master.level'), errors, level_opts, form.get('level')) }}
+    {{ field('title', t('master.lesson_title'), errors, form.get('title'), required=True, attrs={'maxlength': '140'}) }}
+    {{ textarea('theory', t('master.theory'), errors, form.get('theory'), hint=t('master.theory_hint'), rows=10, required=True, maxlength=6000) }}
+    <div class="field-row">
+      {{ field('video', t('master.video'), errors, form.get('video'), type='url', hint=t('master.video_hint'), required=True) }}
+      {% set lang_opts = [] %}{% for l in langs %}{% set _ = lang_opts.append((l, t('lang.' ~ l))) %}{% endfor %}
+      {{ select('video_lang', t('master.video_lang'), errors, lang_opts, form.get('video_lang') or 'uz-latn') }}
+    </div>
+    {{ textarea('task', t('master.task'), errors, form.get('task'), rows=4, required=True, maxlength=2000) }}
+
+    <h2>{{ t('master.quiz') }}</h2>
+    {% for i in range(3) %}
+      <fieldset class="quiz-edit{% if errors.get('q' ~ i) %} field--invalid{% endif %}">
+        <legend>{{ t('master.question', n=i+1) }}</legend>
+        {{ field('q%d_text' % i, t('master.question', n=i+1), {}, form.get('q%d_text' % i), attrs={'maxlength': '300'}) }}
+        {% for j in range(3) %}
+          <div class="quiz-edit-opt">
+            {{ field('q%d_opt%d' % (i, j), t('master.option', n=j+1), {}, form.get('q%d_opt%d' % (i, j)), attrs={'maxlength': '150'}) }}
+            <label class="check"><input type="radio" name="q{{ i }}_correct" value="{{ j }}" {% if form.get('q%d_correct' % i) == j|string %}checked{% endif %}> {{ t('master.correct') }}</label>
+          </div>
+        {% endfor %}
+        {% if errors.get('q' ~ i) %}<p class="error">{{ t(errors['q' ~ i]) }}</p>{% endif %}
+      </fieldset>
+    {% endfor %}
+    <button class="btn btn--large btn--block" type="submit">{{ t('master.submit') }}</button>
+  </form>
+</section>
+{% endblock %}

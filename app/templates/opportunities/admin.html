@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, select, error_summary, csrf with context %}
+{% block title %}{{ t('opp.manage') }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ t('opp.manage') }}</h1>
+    <p class="lead">{{ t('opp.manage_lead') }}</p>
+  </div>
+  <a class="btn" href="{{ url_for('opportunities.new') }}">{{ t('opp.new') }}</a>
+</header>
+
+<nav class="tabs">
+  {% for s in ['draft', 'active', 'archived'] %}
+    <a href="{{ url_for('opportunities.admin', holat=s) }}" {% if status == s %}aria-current="page"{% endif %}>{{ t('opp.status.' ~ s) }}</a>
+  {% endfor %}
+</nav>
+
+{% if items %}
+  <ul class="order-list">
+    {% for item in items %}
+      <li class="order-card">
+        <div class="badge-row">
+          <span class="badge">{{ t('opp.cat.' ~ item.category) }}</span>
+          <span class="badge {{ 'badge--ready' if item.origin == 'seed' else 'badge--muted' }}">{{ 'RSS' if item.origin == 'rss' else (t('opp.suggested') if item.origin == 'seed' else t('opp.manual')) }}</span>
+          {% if item.deadline %}<span class="badge badge--muted">{{ item.deadline.strftime('%d.%m.%Y') }}</span>{% endif %}
+        </div>
+        <h2 class="order-title">{{ item.title }}</h2>
+        <p class="hint">{{ item.source_name }} · {{ item.region }} · <a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ t('opp.open_source') }} ↗</a></p>
+        <div class="btn-row">
+          <a class="btn btn--small btn--ghost" href="{{ url_for('opportunities.edit', item_id=item.id) }}">{{ t('master.edit') }}</a>
+          <form method="post" action="{{ url_for('opportunities.change_status', item_id=item.id) }}" class="btn-row">
+            {{ csrf() }}
+            <input type="hidden" name="back" value="{{ status }}">
+            {% if item.status != 'active' %}<button class="btn btn--small" name="action" value="active">{{ t('opp.publish') }}</button>{% endif %}
+            {% if item.status != 'archived' %}<button class="btn btn--small btn--ghost" name="action" value="archived">{{ t('opp.archive') }}</button>{% endif %}
+            <button class="btn btn--small btn--ghost" name="action" value="delete">{{ t('opp.delete') }}</button>
+          </form>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state empty-state--inline"><p class="lead">{{ t('opp.admin_empty') }}</p></div>
+{% endif %}
+
+<hr class="stitch">
+<section>
+  <h2>{{ t('opp.feeds') }}</h2>
+  <p class="hint">{{ t('opp.feeds_lead') }}</p>
+  {% if feeds %}
+    <ul class="order-list">
+      {% for f in feeds %}
+        <li class="order-card">
+          <h3 class="order-title">{{ f.name }} {% if not f.active %}<span class="badge badge--muted">{{ t('opp.feed_off') }}</span>{% endif %}</h3>
+          <p class="hint feed-url">{{ f.url }}</p>
+          <p class="hint">{{ t('opp.feed_last') }}: {{ f.last_fetched_at.strftime('%d.%m.%Y %H:%M') if f.last_fetched_at else '—' }}
+            {% if f.last_error %} · <span class="error">{{ f.last_error }}</span>{% endif %}</p>
+          <form method="post" action="{{ url_for('opportunities.feed_action', feed_id=f.id) }}" class="btn-row">
+            {{ csrf() }}
+            <button class="btn btn--small" name="action" value="fetch">{{ t('opp.feed_fetch') }}</button>
+            <button class="btn btn--small btn--ghost" name="action" value="toggle">{{ t('opp.feed_toggle') }}</button>
+            <button class="btn btn--small btn--ghost" name="action" value="delete">{{ t('opp.delete') }}</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <form class="form-card form-card--flat" method="post" action="{{ url_for('opportunities.add_feed') }}" novalidate>
+    {{ csrf() }}
+    <h3>{{ t('opp.feed_add') }}</h3>
+    {{ error_summary(feed_errors) }}
+    <div class="field-row">
+      {{ field('name', t('opp.feed_name'), feed_errors, feed_form.get('name'), attrs={'maxlength': '120'}) }}
+      {{ field('url', t('opp.feed_url'), feed_errors, feed_form.get('url'), type='url', attrs={'placeholder': 'https://.../rss'}) }}
+    </div>
+    {% set cat_opts = [] %}{% for c in categories %}{% set _ = cat_opts.append((c, t('opp.cat.' ~ c))) %}{% endfor %}
+    <div class="field-row">
+      {{ select('default_category', t('orders.category'), feed_errors, cat_opts, feed_form.get('default_category') or 'yangilik') }}
+      {{ select('default_region', t('orders.region'), feed_errors, pairs(regions), feed_form.get('default_region')) }}
+    </div>
+    <button class="btn" type="submit">{{ t('opp.feed_add') }}</button>
+  </form>
+</section>
+{% endblock %}

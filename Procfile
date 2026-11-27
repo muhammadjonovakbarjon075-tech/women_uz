@@ -1,0 +1,1 @@
+web: flask --app app db upgrade && flask --app app seed-content && flask --app app ensure-admin && gunicorn "app:create_app()" --workers 2 --threads 4 --worker-class gthread --timeout 120 --bind 0.0.0.0:$PORT --access-logfile -

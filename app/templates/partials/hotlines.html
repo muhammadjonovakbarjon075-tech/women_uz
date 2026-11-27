@@ -1,0 +1,16 @@
+{% macro hotline_strip(hotlines, compact=False) %}
+  {% if hotlines %}
+    <section class="hotlines{% if compact %} hotlines--compact{% endif %}" aria-labelledby="hl-title">
+      <h2 id="hl-title">{{ t('guide.hotlines') }}</h2>
+      <ul>
+        {% for h in hotlines %}
+          <li>
+            <a class="hotline-num" href="tel:{{ h.number|replace(' ', '') }}">{{ h.number }}</a>
+            <span class="hotline-label">{{ h.label }}</span>
+            {% if h.description and not compact %}<span class="hotline-desc">{{ h.description }}</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endmacro %}

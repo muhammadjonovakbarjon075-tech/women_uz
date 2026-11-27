@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, textarea, select, error_summary, csrf with context %}
+{% block title %}{{ t('opp.edit') if item else t('opp.new') }}{% endblock %}
+{% block content %}
+<section class="form-card form-card--wide">
+  <p><a href="{{ url_for('opportunities.admin') }}">← {{ t('opp.manage') }}</a></p>
+  <h1>{{ t('opp.edit') if item else t('opp.new') }}</h1>
+  {% if item and item.origin == 'rss' %}<p class="notice">{{ t('opp.from_rss') }}</p>{% endif %}
+  {{ error_summary(errors) }}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    {{ field('title', t('opp.f_title'), errors, form.get('title'), required=True, attrs={'maxlength': '200'}) }}
+    {{ textarea('summary', t('opp.f_summary'), errors, form.get('summary'), hint=t('opp.f_summary_hint'), rows=6, maxlength=3000) }}
+    {% set cat_opts = [] %}{% for c in categories %}{% set _ = cat_opts.append((c, t('opp.cat.' ~ c))) %}{% endfor %}
+    <div class="field-row">
+      {{ select('category', t('orders.category'), errors, cat_opts, form.get('category'), empty_label='—') }}
+      {{ select('region', t('orders.region'), errors, pairs(regions), form.get('region')) }}
+    </div>
+    <div class="field-row">
+      {{ field('source_name', t('opp.f_source_name'), errors, form.get('source_name'), hint=t('opp.f_source_name_hint'), attrs={'maxlength': '120'}) }}
+      {{ field('source_url', t('opp.f_source_url'), errors, form.get('source_url'), type='url', attrs={'placeholder': 'https://...'}) }}
+    </div>
+    <div class="field-row">
+      {{ field('deadline', t('opp.deadline'), errors, form.get('deadline'), type='date') }}
+      {{ field('published_on', t('opp.published'), errors, form.get('published_on'), type='date') }}
+    </div>
+    {{ select('status', t('review.status'), errors, [('active', t('opp.status.active')), ('draft', t('opp.status.draft')), ('archived', t('opp.status.archived'))], form.get('status')) }}
+    <button class="btn btn--large btn--block" type="submit">{{ t('crafts.save') }}</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import csrf with context %}
+{% from "partials/video.html" import youtube with context %}
+{% block title %}{{ t('review.title') }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ t('review.title') }}</h1>
+    <p class="lead">{{ t('review.lead') }}</p>
+  </div>
+  <a class="btn btn--ghost" href="{{ url_for('admin.content_review_csv', holat=status or '') }}">{{ t('review.export') }}</a>
+</header>
+
+<form class="filters filters--inline" method="get">
+  <input type="hidden" name="holat" value="{{ status or 'all' }}">
+  <div class="field">
+    <label for="f-kasb">{{ t('master.craft') }}</label>
+    <select id="f-kasb" name="kasb">
+      <option value="">{{ t('review.filter.all') }}</option>
+      {% for c in crafts %}<option value="{{ c.slug }}" {% if c.slug == craft %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn--ghost" type="submit">{{ t('orders.apply_filter') }}</button>
+</form>
+
+<nav class="tabs" aria-label="{{ t('review.status') }}">
+  {% for s in statuses %}
+    <a href="{{ url_for('admin.content_review', holat=s, kasb=craft or None) }}" {% if status == s %}aria-current="page"{% endif %}>{{ t('review.filter.' ~ s) }} <span class="count">{{ counts.get(s, 0) }}</span></a>
+  {% endfor %}
+  <a href="{{ url_for('admin.content_review', holat='all', kasb=craft or None) }}" {% if not status %}aria-current="page"{% endif %}>{{ t('review.filter.all') }}</a>
+</nav>
+
+{% if lessons %}
+  <ol class="review-list">
+    {% for lesson in lessons %}
+      <li class="review-card" id="lesson-{{ lesson.id }}">
+        <div class="review-video">
+          {% if lesson.youtube_id %}
+            {{ youtube(lesson.youtube_id, lesson.video_title or lesson.title) }}
+          {% else %}
+            <p class="notice">{{ t('review.no_video') }}</p>
+          {% endif %}
+        </div>
+        <div class="review-body">
+          <p class="eyebrow">#{{ lesson.id }} · {{ lesson.craft.name }} · {{ lesson.position }}-dars · {{ t('academy.level.' ~ lesson.level) }}</p>
+          <h2>{{ lesson.title }}</h2>
+          <span class="badge status--{{ lesson.status }}">{{ t('review.filter.' ~ lesson.status) }}</span>
+          <dl class="review-meta">
+            {% if lesson.why_chosen %}<div><dt>{{ t('review.why') }}</dt><dd>{{ lesson.why_chosen }}</dd></div>{% endif %}
+            <div><dt>{{ t('academy.video') }}</dt><dd>{{ lesson.video_title or '—' }}</dd></div>
+            <div><dt>{{ t('review.channel') }}</dt><dd>{{ lesson.video_channel or '—' }}</dd></div>
+            <div><dt>{{ t('academy.video_lang') }}</dt><dd>{{ t('lang.' ~ lesson.video_lang) if lesson.video_lang else '—' }}</dd></div>
+            <div><dt>{{ t('review.minutes') }}</dt><dd>{{ lesson.video_minutes or t('review.minutes_unknown') }}</dd></div>
+            <div><dt>{{ t('review.author') }}</dt><dd>{{ lesson.author.name if lesson.author else t('academy.author_platform') }}</dd></div>
+          </dl>
+          <p><a href="{{ url_for('academy.lesson', slug=lesson.craft.slug, lesson_id=lesson.id) }}" target="_blank" rel="noopener">{{ t('review.open_lesson') }} ↗</a></p>
+
+          <form class="review-form" method="post" action="{{ url_for('admin.content_review_action', lesson_id=lesson.id) }}">
+            {{ csrf() }}
+            <input type="hidden" name="back" value="{{ status or 'all' }}">
+            <div class="field-row">
+              <div class="field">
+                <label for="note-{{ lesson.id }}">{{ t('review.note') }}</label>
+                <p class="hint">{{ t('review.note_hint') }}</p>
+                <textarea id="note-{{ lesson.id }}" name="note" rows="2" maxlength="2000">{{ lesson.review_note or '' }}</textarea>
+              </div>
+              <div class="field">
+                <label for="min-{{ lesson.id }}">{{ t('review.minutes') }}</label>
+                <input id="min-{{ lesson.id }}" name="minutes" inputmode="numeric" value="{{ lesson.video_minutes or '' }}">
+                <label for="lang-{{ lesson.id }}">{{ t('academy.video_lang') }}</label>
+                <select id="lang-{{ lesson.id }}" name="video_lang">
+                  {% for l in langs %}<option value="{{ l }}" {% if l == lesson.video_lang %}selected{% endif %}>{{ t('lang.' ~ l) }}</option>{% endfor %}
+                </select>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn" type="submit" name="action" value="approve">{{ t('review.approve') }}</button>
+              <button class="btn btn--ghost" type="submit" name="action" value="reject">{{ t('review.reject') }}</button>
+              <button class="btn btn--ghost" type="submit" name="action" value="note">{{ t('review.save_note') }}</button>
+            </div>
+          </form>
+
+          <details class="replace">
+            <summary>{{ t('review.replace') }}</summary>
+            <form method="post" action="{{ url_for('admin.content_review_action', lesson_id=lesson.id) }}">
+              {{ csrf() }}
+              <input type="hidden" name="back" value="{{ status or 'all' }}">
+              <input type="hidden" name="action" value="replace">
+              <div class="field">
+                <label for="nv-{{ lesson.id }}">{{ t('master.video') }}</label>
+                <p class="hint">{{ t('review.replace_hint') }}</p>
+                <input id="nv-{{ lesson.id }}" name="new_video" type="url" required>
+              </div>
+              <button class="btn btn--small" type="submit">{{ t('review.replace_btn') }}</button>
+            </form>
+          </details>
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+{% else %}
+  <div class="empty-state empty-state--inline"><p class="lead">{{ t('review.empty') }}</p></div>
+{% endif %}
+{% endblock %}

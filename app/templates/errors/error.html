@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ t('error.%d.title' % code) }}{% endblock %}
+{% block content %}
+<section class="empty-state">
+  <p class="error-code" aria-hidden="true">{{ code }}</p>
+  <h1>{{ t('error.%d.title' % code) }}</h1>
+  <p class="lead">{{ t('error.%d.body' % code) }}</p>
+  <a class="btn btn--large" href="{{ url_for('main.index') }}">{{ t('error.home') }}</a>
+</section>
+{% endblock %}

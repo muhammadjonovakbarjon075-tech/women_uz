@@ -1,0 +1,48 @@
+# Render Blueprint. Render -> New -> Blueprint -> pick this repo.
+services:
+  - type: web
+    name: women-uz
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # Migrations run on every start, before gunicorn. (Render's preDeployCommand
+    # would be cleaner but may not be available on the free plan - check your plan.)
+    startCommand: flask --app app db upgrade && flask --app app seed-content && flask --app app ensure-admin && gunicorn "app:create_app()" --workers 2 --threads 4 --worker-class gthread --timeout 120 --bind 0.0.0.0:$PORT --access-logfile -
+    healthCheckPath: /healthz
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: women-uz-db
+          property: connectionString
+      - key: SITE_URL            # masalan https://women-uz.onrender.com (bot havolalari va webhook uchun)
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      # First admin (free plan has no Shell). Phone like 901234567, password 8+ chars.
+      # Used only to create the account once; after the first login you may delete these two values.
+      - key: ADMIN_PHONE
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: AI_PROVIDERS
+        value: gemini,groq
+      - key: AI_DAILY_LIMIT
+        value: "30"
+
+databases:
+  - name: women-uz-db
+    plan: free
+    databaseName: women_uz
+    user: women_uz

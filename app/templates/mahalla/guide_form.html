@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, textarea, select, error_summary, csrf with context %}
+{% block title %}{{ t('guide.edit') if a else t('guide.new') }}{% endblock %}
+{% block content %}
+<section class="form-card form-card--wide">
+  <p><a href="{{ url_for('mahalla.guide_admin') }}">← {{ t('guide.manage') }}</a></p>
+  <h1>{{ t('guide.edit') if a else t('guide.new') }}</h1>
+  {{ error_summary(errors) }}
+  <form method="post" novalidate>
+    {{ csrf() }}
+    {{ field('title', t('orders.field_title'), errors, form.get('title'), attrs={'maxlength': '160'}) }}
+    {% set cat_opts = [] %}{% for c in categories %}{% set _ = cat_opts.append((c, t('guide.cat.' ~ c))) %}{% endfor %}
+    {{ select('category', t('orders.category'), errors, cat_opts, form.get('category'), empty_label='—') }}
+    {{ textarea('summary', t('guide.f_summary'), errors, form.get('summary'), rows=2, maxlength=400) }}
+    {{ textarea('body', t('guide.f_body'), errors, form.get('body'), hint=t('guide.f_body_hint'), rows=14, maxlength=10000) }}
+    <div class="field-row">
+      {{ field('source_name', t('opp.f_source_name'), errors, form.get('source_name'), attrs={'maxlength': '160'}) }}
+      {{ field('source_url', t('opp.f_source_url'), errors, form.get('source_url'), type='url') }}
+    </div>
+    {{ textarea('extra_sources', t('guide.f_extra'), errors, form.get('extra_sources'), hint=t('guide.f_extra_hint'), rows=3) }}
+    <div class="field-row">
+      {{ field('checked_on', t('guide.checked_short'), errors, form.get('checked_on'), type='date') }}
+      {{ field('position', t('guide.f_position'), errors, form.get('position', 0), attrs={'inputmode': 'numeric'}) }}
+    </div>
+    <label class="check"><input type="checkbox" name="published" value="yes" {% if form.get('published') %}checked{% endif %}><span>{{ t('guide.f_published') }}</span></label>
+    <div class="btn-row">
+      <button class="btn btn--large" type="submit">{{ t('crafts.save') }}</button>
+      {% if a %}<button class="btn btn--ghost btn--large" type="submit" name="action" value="delete">{{ t('opp.delete') }}</button>{% endif %}
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, error_summary, csrf with context %}
+{% block title %}{{ t('guide.manage') }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ t('guide.manage') }}</h1>
+    <p class="lead">{{ t('guide.manage_lead') }}</p>
+  </div>
+  <a class="btn" href="{{ url_for('mahalla.guide_new') }}">{{ t('guide.new') }}</a>
+</header>
+
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>{{ t('orders.field_title') }}</th><th>{{ t('orders.category') }}</th><th>{{ t('guide.checked_short') }}</th><th>{{ t('review.status') }}</th></tr></thead>
+    <tbody>
+      {% for a in articles %}
+        <tr>
+          <td><a href="{{ url_for('mahalla.guide_edit', article_id=a.id) }}">{{ a.title }}</a></td>
+          <td>{{ t('guide.cat.' ~ a.category) }}</td>
+          <td>{{ a.checked_on.strftime('%d.%m.%Y') }}</td>
+          <td>{{ t('opp.status.active') if a.published else t('opp.status.draft') }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<hr class="stitch">
+<section>
+  <h2>{{ t('guide.hotlines') }}</h2>
+  <ul class="order-list">
+    {% for h in hotlines %}
+      <li class="order-card hotline-admin">
+        <strong class="hotline-num">{{ h.number }}</strong> {{ h.label }} {% if not h.active %}<span class="badge badge--muted">{{ t('opp.feed_off') }}</span>{% endif %}
+        <p class="hint">{{ h.description }}</p>
+        <form method="post" class="btn-row">
+          {{ csrf() }}<input type="hidden" name="id" value="{{ h.id }}">
+          <button class="btn btn--small btn--ghost" name="action" value="toggle_hotline">{{ t('opp.feed_toggle') }}</button>
+          <button class="btn btn--small btn--ghost" name="action" value="delete_hotline">{{ t('opp.delete') }}</button>
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+  <form class="form-card form-card--flat" method="post" novalidate>
+    {{ csrf() }}
+    <input type="hidden" name="action" value="add_hotline">
+    <h3>{{ t('guide.add_hotline') }}</h3>
+    {{ error_summary(errors) }}
+    <div class="field-row">
+      {{ field('number', t('guide.hotline_number'), errors, form.get('number'), attrs={'inputmode': 'tel', 'maxlength': '20'}) }}
+      {{ field('label', t('guide.hotline_label'), errors, form.get('label'), attrs={'maxlength': '120'}) }}
+    </div>
+    {{ field('description', t('guide.hotline_desc'), errors, form.get('description'), attrs={'maxlength': '300'}) }}
+    <button class="btn" type="submit">{{ t('crafts.save') }}</button>
+  </form>
+</section>
+{% endblock %}

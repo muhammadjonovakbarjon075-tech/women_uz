@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('opportunities.index') }}">← {{ t('opp.title') }}</a></p>
+<article class="order-detail">
+  <div class="badge-row">
+    <span class="badge">{{ t('opp.cat.' ~ item.category) }}</span>
+    {% if item.status == 'archived' %}<span class="badge badge--muted">{{ t('opp.archived') }}</span>{% endif %}
+    {% if item.status == 'draft' %}<span class="badge badge--muted">{{ t('opp.status.draft') }}</span>{% endif %}
+  </div>
+  <h1>{{ item.title }}</h1>
+  <dl class="order-meta">
+    <div><dt>{{ t('orders.region') }}</dt><dd>{{ item.region }}</dd></div>
+    <div><dt>{{ t('opp.deadline') }}</dt><dd>{{ item.deadline.strftime('%d.%m.%Y') if item.deadline else t('opp.no_deadline') }}
+      {% if days_left is not none and days_left >= 0 and item.status == 'active' %} ({{ t('opp.days_left', n=days_left) if days_left > 0 else t('opp.last_day') }}){% endif %}</dd></div>
+    {% if item.published_on %}<div><dt>{{ t('opp.published') }}</dt><dd>{{ item.published_on.strftime('%d.%m.%Y') }}</dd></div>{% endif %}
+    <div><dt>{{ t('opp.source') }}</dt><dd>{{ item.source_name }}</dd></div>
+  </dl>
+  {% if item.summary %}<div class="prose order-body">{{ item.summary }}</div>{% endif %}
+  <p><a class="btn btn--large" href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ t('opp.open_source') }} ↗</a></p>
+  <p class="notice notice--small">{{ t('opp.disclaimer') }}</p>
+</article>
+{% endblock %}

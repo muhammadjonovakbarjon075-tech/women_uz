@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import csrf with context %}
+{% from "partials/supplies.html" import supply_box with context %}
+{% from "partials/craft_art.html" import craft_visual, photo_credit with context %}
+{% block title %}{{ craft.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('academy.index') }}">← {{ t('academy.title') }}</a></p>
+<header class="page-head craft-hero">
+  <div>
+    <p class="eyebrow">{{ t('academy.title') }}</p>
+    <h1>{{ craft.name }}</h1>
+    <p class="lead">{{ craft.description }}</p>
+  </div>
+  <figure class="craft-hero-media">
+    <div class="craft-hero-frame" aria-hidden="true">{{ craft_visual(craft.slug, 'hero') }}</div>
+    {{ photo_credit(craft.slug) }}
+  </figure>
+</header>
+
+{{ supply_box(craft, supplies) }}
+
+{% if lessons %}
+  {% if current_user.is_authenticated %}
+    <div class="course-progress">
+      <div class="tape-progress tape-progress--big" role="progressbar" aria-valuemin="0" aria-valuemax="{{ lessons|length }}" aria-valuenow="{{ done|length }}" aria-label="{{ t('academy.progress', done=done|length, total=lessons|length) }}">
+        <span data-pct="{{ (100 * done|length / lessons|length)|round|int }}"></span>
+      </div>
+      <p>{{ t('academy.progress', done=done|length, total=lessons|length) }}</p>
+    </div>
+  {% endif %}
+
+  {% if next_lesson %}
+    <a class="btn btn--large" href="{{ url_for('academy.lesson', slug=craft.slug, lesson_id=next_lesson.id) }}">
+      {{ t('academy.continue') if done else t('academy.start') }}: {{ next_lesson.title }}
+    </a>
+  {% elif current_user.is_authenticated %}
+    <section class="cert-box">
+      <h2>{{ t('academy.cert_title') }}</h2>
+      <p>{{ t('academy.cert_ready') }}</p>
+      {% if cert %}
+        <a class="btn btn--large" href="{{ url_for('academy.certificate', code=cert.code) }}">{{ t('academy.cert_view') }}</a>
+      {% else %}
+        <form method="post" action="{{ url_for('academy.issue', slug=craft.slug) }}">
+          {{ csrf() }}
+          <button class="btn btn--large" type="submit">{{ t('academy.cert_get') }}</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% for level in levels %}
+    {% set level_lessons = lessons|selectattr('level', 'equalto', level)|list %}
+    {% if level_lessons %}
+      <hr class="stitch">
+      <h2>{{ t('academy.level.' ~ level) }}</h2>
+      <ol class="lesson-list">
+        {% for lesson in level_lessons %}
+          <li class="lesson-row{% if lesson.id in done %} lesson-row--done{% endif %}">
+            <a href="{{ url_for('academy.lesson', slug=craft.slug, lesson_id=lesson.id) }}">
+              <span class="lesson-num" aria-hidden="true">{% if lesson.id in done %}✓{% else %}{{ lessons.index(lesson) + 1 }}{% endif %}</span>
+              <span class="lesson-name">{{ lesson.title }}</span>
+              {% if lesson.id in done %}<span class="sr-only">— {{ t('academy.completed') }}</span>{% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+  {% endfor %}
+{% else %}
+  <div class="empty-state empty-state--inline">
+    <p class="lead">{{ t('academy.no_lessons') }}</p>
+    <a class="btn" href="{{ url_for('academy.index') }}">{{ t('academy.title') }}</a>
+  </div>
+{% endif %}
+{% endblock %}
