@@ -27,7 +27,8 @@ from . import ValidationError
 MAX_INPUT_CHARS = 2000
 HISTORY_MESSAGES = 12          # last N messages sent to the model as context
 MAX_OUTPUT_TOKENS = 1024
-REQUEST_TIMEOUT = (10, 60)     # connect, read
+REQUEST_TIMEOUT = (10, 30)     # connect, read (no first byte in 30 s -> try the next provider)
+GEMINI_THINKING_BUDGET = 512   # tokens; long "thinking" before the first word made answers time out
 
 SYSTEM_PROMPT = """Sen "Women UZ" platformasining AI maslahatchisisan. Platforma O'zbekistondagi xotin-qizlarga \
 hunar o'rganish, uydan daromad topish va imkoniyatlardan xabardor bo'lishda yordam beradi.
@@ -107,10 +108,16 @@ class GeminiProvider(Provider):
                 {"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]}
                 for m in history
             ],
-            "generationConfig": {"maxOutputTokens": MAX_OUTPUT_TOKENS, "temperature": 0.6},
+            "generationConfig": {"maxOutputTokens": MAX_OUTPUT_TOKENS + GEMINI_THINKING_BUDGET, "temperature": 0.6,
+                                 "thinkingConfig": {"thinkingBudget": GEMINI_THINKING_BUDGET}},
         }
-        with requests.post(url, params={"alt": "sse"}, json=body, stream=True, timeout=REQUEST_TIMEOUT,
-                           headers={"x-goog-api-key": self.key}) as resp:
+        resp = self._post(url, body)
+        if resp.status_code == 400 and "thinking" in resp.text.lower():
+            # this model does not accept a thinking budget: ask again with the model's defaults
+            resp.close()
+            del body["generationConfig"]["thinkingConfig"]
+            resp = self._post(url, body)
+        with resp:
             resp.raise_for_status()
             for data in _sse_data_lines(resp):
                 chunk = json.loads(data)
@@ -118,6 +125,10 @@ class GeminiProvider(Provider):
                     for part in cand.get("content", {}).get("parts", []):
                         if part.get("text"):
                             yield part["text"]
+
+    def _post(self, url, body):
+        return requests.post(url, params={"alt": "sse"}, json=body, stream=True, timeout=REQUEST_TIMEOUT,
+                             headers={"x-goog-api-key": self.key})
 
 
 class GroqProvider(Provider):

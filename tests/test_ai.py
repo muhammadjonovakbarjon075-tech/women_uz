@@ -176,8 +176,14 @@ def test_providers_skip_missing_keys(monkeypatch):
 def test_gemini_parses_sse(monkeypatch):
     """Provider adapters parse the documented SSE formats (no network)."""
     class FakeResp:
+        status_code = 200
+        text = ""
+
         def __init__(self, lines):
             self.lines = lines
+
+        def close(self):
+            pass
 
         def __enter__(self):
             return self
@@ -210,6 +216,7 @@ def test_gemini_parses_sse(monkeypatch):
     gem_body = calls[0][1]["json"]
     assert gem_body["contents"][1]["role"] == "model"           # assistant -> model for Gemini
     assert calls[0][1]["headers"]["x-goog-api-key"] == "g"      # key in header, not URL
+    assert gem_body["generationConfig"]["thinkingConfig"]["thinkingBudget"] == svc.GEMINI_THINKING_BUDGET
     assert calls[1][1]["json"]["messages"][0]["role"] == "system"
 
 
@@ -238,3 +245,37 @@ def test_provider_failure_is_logged_without_key(caplog):
     with caplog.at_level("WARNING"), pytest.raises(svc.AIUnavailable):
         list(svc.stream_with_fallback([HttpFail()], [{"role": "user", "content": "x"}]))
     assert "AI provider gemini failed: HTTP 400" in caplog.text and "API key not valid" in caplog.text
+
+
+def test_gemini_retries_without_thinking_budget(monkeypatch):
+    class R:
+        def __init__(self, code, text="", lines=()):
+            self.status_code, self.text, self.lines = code, text, list(lines)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def close(self):
+            pass
+
+        def raise_for_status(self):
+            assert self.status_code == 200
+
+        def iter_lines(self, decode_unicode=True):
+            return iter(self.lines)
+
+    bodies = []
+
+    def fake_post(url, **kw):
+        bodies.append(kw["json"]["generationConfig"].copy())
+        if "thinkingConfig" in kw["json"]["generationConfig"]:
+            return R(400, '{"error": {"message": "Thinking budget is not supported for this model."}}')
+        return R(200, lines=['data: {"candidates":[{"content":{"parts":[{"text":"Salom"}]}}]}'])
+
+    monkeypatch.setattr(svc.requests, "post", fake_post)
+    monkeypatch.setenv("GEMINI_API_KEY", "g")
+    assert "".join(svc.GeminiProvider().stream([{"role": "user", "content": "x"}], "sys")) == "Salom"
+    assert "thinkingConfig" in bodies[0] and "thinkingConfig" not in bodies[1]
