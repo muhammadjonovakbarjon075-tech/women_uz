@@ -279,3 +279,52 @@ def test_gemini_retries_without_thinking_budget(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "g")
     assert "".join(svc.GeminiProvider().stream([{"role": "user", "content": "x"}], "sys")) == "Salom"
     assert "thinkingConfig" in bodies[0] and "thinkingConfig" not in bodies[1]
+
+
+def test_gemini_busy_model_falls_back_to_next_model(monkeypatch):
+    class R:
+        def __init__(self, code, lines=()):
+            self.status_code, self.text, self.lines = code, "", list(lines)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def close(self):
+            pass
+
+        def raise_for_status(self):
+            assert self.status_code == 200
+
+        def iter_lines(self, decode_unicode=True):
+            return iter(self.lines)
+
+    urls = []
+
+    def fake_post(url, **kw):
+        urls.append(url)
+        if "busy-model" in url:
+            return R(503)
+        return R(200, ['data: {"candidates":[{"content":{"parts":[{"text":"Javob"}]}}]}'])
+
+    monkeypatch.setattr(svc.requests, "post", fake_post)
+    monkeypatch.setenv("GEMINI_API_KEY", "g")
+    monkeypatch.setenv("GEMINI_MODEL", "busy-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "spare-model")
+    assert "".join(svc.GeminiProvider().stream([{"role": "user", "content": "x"}], "sys")) == "Javob"
+    assert "busy-model" in urls[0] and "spare-model" in urls[1]
+
+
+def test_gemini_all_models_busy_raises(monkeypatch):
+    class R:
+        status_code, text = 503, ""
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(svc.requests, "post", lambda url, **kw: R())
+    monkeypatch.setenv("GEMINI_API_KEY", "g")
+    with pytest.raises(svc.AIUnavailable):
+        list(svc.stream_with_fallback([svc.GeminiProvider()], [{"role": "user", "content": "x"}]))
