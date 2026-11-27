@@ -23,6 +23,31 @@
     });
   }
 
+  // District list follows the chosen region (the server renders the same list after submit without JS)
+  var placeData = document.getElementById("districts-data");
+  if (placeData) {
+    var districtsByRegion = {};
+    try { districtsByRegion = JSON.parse(placeData.textContent) || {}; } catch (e) { /* ignore */ }
+    document.querySelectorAll("[data-place-picker]").forEach(function (form) {
+      var ids = form.getAttribute("data-place-picker").split(" ");
+      var region = document.getElementById(ids[0]);
+      var district = document.getElementById(ids[1]);
+      if (!region || !district) return;
+      region.addEventListener("change", function () {
+        var empty = district.options.length ? district.options[0].cloneNode(true) : null;
+        district.innerHTML = "";
+        if (empty && empty.value === "") district.appendChild(empty);
+        (districtsByRegion[region.value] || []).forEach(function (name) {
+          var opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          district.appendChild(opt);
+        });
+        district.value = "";
+      });
+    });
+  }
+
   // Progress bars: widths come from data-pct (inline styles are blocked by our CSP)
   document.querySelectorAll("[data-pct]").forEach(function (el) {
     var pct = Math.max(0, Math.min(100, parseInt(el.getAttribute("data-pct"), 10) || 0));

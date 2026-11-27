@@ -136,3 +136,45 @@ def test_assign_new_faol_demotes_previous(app):
     svc.assign_faol(m, "935550401")
     svc.assign_faol(m, "935550402")
     assert a.role == "user" and b.role == "mfy_admin"
+
+
+def test_district_list_covers_every_region():
+    from app.services.auth import REGIONS
+    from app.services.places import DISTRICTS
+    assert set(DISTRICTS) == set(REGIONS)
+    for region, names in DISTRICTS.items():
+        assert names and len(names) == len(set(names)), region
+        assert all(n.endswith((" tumani", " shahri")) for n in names), region
+
+
+def test_canonical_district_matching():
+    from app.services.places import canonical_district as c
+    assert c("Samarqand", "Urgut") == "Urgut tumani"
+    assert c("Samarqand", "urgut t.") == "Urgut tumani"
+    assert c("Samarqand", "Samarqand sh.") == "Samarqand shahri"
+    assert c("Samarqand", "Samarqand") is None  # city and district share the name
+    assert c("Buxoro", "G‘ijduvon") == "G'ijduvon tumani"  # typographic apostrophe
+    assert c("Buxoro", "Urgut") is None  # wrong region
+    assert c("Noma'lum", "Urgut") is None
+
+
+def test_search_shows_all_districts_of_region_even_without_mahallas(client):
+    page = html.unescape(client.get("/mahalla/?hudud=Andijon&tanlash=1").get_data(as_text=True))
+    assert "Asaka tumani" in page and "Xonobod shahri" in page
+    assert "Urgut tumani" not in page.split('id="districts-data"')[0]
+
+
+def test_search_filters_by_district(client):
+    mfy("Navro'z", "Samarqand", "Urgut tumani")
+    mfy("Bahor", "Samarqand", "Samarqand shahri")
+    page = html.unescape(client.get("/mahalla/?hudud=Samarqand&tuman=Urgut+tumani&tanlash=1").get_data(as_text=True))
+    assert "Navro'z" in page and "Bahor" not in page
+
+
+def test_admin_rejects_district_from_other_region(client, admin):
+    login(client, phone="909998877")
+    resp = client.post("/mahalla/admin", data={"name": "Navro'z", "region": "Buxoro", "district": "Urgut tumani"})
+    assert resp.status_code == 400
+    assert db.session.scalar(select(Mahalla)) is None
+    client.post("/mahalla/admin", data={"name": "Navro'z", "region": "Samarqand", "district": "Urgut"})
+    assert db.session.scalar(select(Mahalla)).district == "Urgut tumani"

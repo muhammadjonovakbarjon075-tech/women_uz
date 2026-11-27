@@ -8,6 +8,7 @@ from ..security import role_required
 from ..services import ValidationError
 from ..services import mahalla as svc
 from ..services.auth import REGIONS
+from ..services.places import DISTRICTS
 
 bp = Blueprint("mahalla", __name__)
 
@@ -21,7 +22,7 @@ def index():
     results = svc.find(region, district, q) if (region or q) else []
     return render_template(
         "mahalla/index.html", regions=REGIONS, region=region, district=district, q=q or "",
-        districts=svc.districts(region) if region else [], results=results,
+        districts=svc.districts(region) if region else [], results=results, all_districts=DISTRICTS,
     )
 
 
@@ -151,7 +152,9 @@ def admin():
     region = request.args.get("hudud") or form.get("region")
     items = svc.find(region, request.args.get("tuman"), request.args.get("q"), limit=300)
     faols = {m.id: svc.faol_of(m) for m in items}
+    form_region = form.get("region") or region
     return render_template("mahalla/admin.html", items=items, faols=faols, regions=REGIONS, region=region,
+                           districts=svc.districts(form_region) if form_region else [], all_districts=DISTRICTS,
                            errors=errors, form=form), (400 if errors else 200)
 
 

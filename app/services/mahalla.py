@@ -17,6 +17,7 @@ from ..extensions import db
 from ..models import Mahalla, MahallaMessage, MahallaPost, User
 from . import ValidationError, clean_text
 from .auth import REGIONS, normalize_phone
+from .places import canonical_district, districts_of
 
 TOPICS = ("ish", "kurs", "ijtimoiy", "tadbirkorlik", "oila", "boshqa")
 MAX_CSV_ROWS = 5000
@@ -25,11 +26,8 @@ MAX_CSV_ROWS = 5000
 # ---------------------------------------------------------------- browsing
 
 def districts(region: str) -> list[str]:
-    if region not in REGIONS:
-        return []
-    return list(db.session.scalars(
-        select(Mahalla.district).where(Mahalla.region == region).distinct().order_by(Mahalla.district)
-    ))
+    """All districts and cities of the region from the built-in list (not only those with mahallas)."""
+    return list(districts_of(region)) if region in REGIONS else []
 
 
 def find(region=None, district=None, q=None, limit=200):
@@ -132,13 +130,14 @@ def update_faol_profile(faol: User, *, public, telegram_url, show_telegram) -> N
 # ---------------------------------------------------------------- admin
 
 def _validate_place(name, region, district) -> tuple[str, str, str, dict]:
-    name, district = clean_text(name, max_len=120), clean_text(district, max_len=80)
+    name = clean_text(name, max_len=120)
     errors = {}
     if not (2 <= len(name) <= 120):
         errors["name"] = "err.mahalla_name"
     if region not in REGIONS:
         errors["region"] = "err.region"
-    if not (2 <= len(district) <= 80):
+    district = canonical_district(region, clean_text(district, max_len=80)) if region in REGIONS else None
+    if region in REGIONS and district is None:
         errors["district"] = "err.district"
     return name, region, district, errors
 

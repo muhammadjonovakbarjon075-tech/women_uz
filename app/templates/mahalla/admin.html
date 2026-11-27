@@ -6,13 +6,14 @@
 <p class="lead">{{ t('mfy.admin_lead') }}</p>
 
 <div class="admin-split">
-  <form class="form-card form-card--flat" method="post" novalidate>
+  <script type="application/json" id="districts-data">{{ all_districts|tojson }}</script>
+  <form class="form-card form-card--flat" method="post" novalidate data-place-picker="f-region f-district">
     {{ csrf() }}
     <h2>{{ t('mfy.add') }}</h2>
     {{ error_summary(errors) }}
-    {{ field('name', t('mfy.name'), errors, form.get('name'), attrs={'maxlength': '120'}) }}
     {{ select('region', t('auth.region'), errors, pairs(regions), form.get('region') or region, empty_label='—') }}
-    {{ field('district', t('mfy.district'), errors, form.get('district'), attrs={'maxlength': '80'}) }}
+    {{ select('district', t('mfy.district'), errors, pairs(districts), form.get('district'), empty_label='—') }}
+    {{ field('name', t('mfy.name'), errors, form.get('name'), attrs={'maxlength': '120'}) }}
     <button class="btn" type="submit">{{ t('crafts.save') }}</button>
   </form>
 
@@ -20,7 +21,8 @@
     {{ csrf() }}
     <h2>{{ t('mfy.csv') }}</h2>
     <p class="hint">{{ t('mfy.csv_hint') }}</p>
-    <pre class="code-sample">name,region,district</pre>
+    <pre class="code-sample">name,region,district
+Navro'z,Samarqand,Urgut tumani</pre>
     <div class="field"><label for="f-file">{{ t('mfy.csv_file') }}</label><input id="f-file" type="file" name="file" accept=".csv,text/csv" required></div>
     <button class="btn" type="submit">{{ t('mfy.csv_upload') }}</button>
   </form>

@@ -14,12 +14,11 @@
   <span class="guide-banner-num" aria-hidden="true">1146</span>
 </a>
 
-<form class="filters filters--3" method="get">
+<script type="application/json" id="districts-data">{{ all_districts|tojson }}</script>
+<form class="filters filters--3" method="get" data-place-picker="f-hudud f-tuman">
   <input type="hidden" name="tanlash" value="1">
   {{ select('hudud', t('auth.region'), {}, pairs(regions), region, empty_label='—') }}
-  {% if districts %}
-    {{ select('tuman', t('mfy.district'), {}, pairs(districts), district, empty_label=t('mfy.all_districts')) }}
-  {% endif %}
+  {{ select('tuman', t('mfy.district'), {}, pairs(districts), district, empty_label=t('mfy.all_districts')) }}
   <div class="field">
     <label for="f-q">{{ t('mfy.search') }}</label>
     <input id="f-q" name="q" value="{{ q }}" maxlength="60" placeholder="{{ t('mfy.search_hint') }}">
