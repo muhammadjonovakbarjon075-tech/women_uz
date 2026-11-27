@@ -366,6 +366,7 @@ def supply_links(craft: Craft):
 def add_supply_link(craft: Craft, form):
     from ..models import SupplyLink
     from .auth import REGIONS
+    from .places import canonical_district
 
     url = normalize_supply_url(form.get("url"))
     title = clean_text(form.get("title"), max_len=120)
@@ -378,13 +379,19 @@ def add_supply_link(craft: Craft, form):
         errors["title"] = "err.supply_title"
     if region and region not in REGIONS and region != "Butun O'zbekiston":
         errors["region"] = "err.region"
+    district = None
+    raw_district = clean_text(form.get("district"), max_len=80)
+    if raw_district:
+        district = canonical_district(region, raw_district) if region in REGIONS else None
+        if district is None:
+            errors["district"] = "err.district"
     if errors:
         raise ValidationError(errors)
     if db.session.scalar(select(SupplyLink.id).where(SupplyLink.craft_id == craft.id, SupplyLink.url == url)):
         raise ValidationError({"url": "err.supply_exists"})
     pos = (db.session.scalar(select(func.max(SupplyLink.position)).where(SupplyLink.craft_id == craft.id)) or 0) + 1
     link = SupplyLink(craft_id=craft.id, title=title, url=url, platform=detect_platform(url),
-                      region=region, note=note, position=pos)
+                      region=region, district=district, note=note, position=pos)
     db.session.add(link)
     db.session.commit()
     return link

@@ -592,6 +592,7 @@
   "supply.f_title_hint": "Например: «Ткани и фурнитура — Чорсу»",
   "supply.region": "Регион",
   "supply.region_any": "Не указан",
+  "supply.district_any": "Вся область",
   "supply.note": "Комментарий (необязательно)",
   "supply.note_hint": "Например: есть доставка, оптовые цены",
   "supply.current": "Добавленные ссылки ({n})",

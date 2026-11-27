@@ -32,16 +32,18 @@
 <h2>{{ t('supply.title') }}</h2>
 <p class="lead">{{ t('supply.admin_lead') }}</p>
 
+<script type="application/json" id="districts-data">{{ all_districts|tojson }}</script>
 <div class="admin-split">
-  <form class="form-card form-card--flat" method="post" novalidate>
+  <form class="form-card form-card--flat" method="post" novalidate data-place-picker="f-region f-district">
     {{ csrf() }}
     <input type="hidden" name="action" value="add">
     <h2>{{ t('supply.add') }}</h2>
     {{ error_summary(errors) }}
-    {{ field('url', t('supply.url'), errors, form.get('url'), hint=t('supply.url_hint'), attrs={'placeholder': 'https://t.me/... yoki @kanal', 'autocomplete': 'off'}) }}
-    {{ field('title', t('supply.f_title'), errors, form.get('title'), hint=t('supply.f_title_hint'), attrs={'maxlength': '120'}) }}
     {% set reg_opts = [("Butun O'zbekiston", "Butun O'zbekiston")] + pairs(regions) %}
     {{ select('region', t('supply.region'), errors, reg_opts, form.get('region'), empty_label=t('supply.region_any')) }}
+    {{ select('district', t('mfy.district'), errors, pairs(districts), form.get('district'), empty_label=t('supply.district_any')) }}
+    {{ field('url', t('supply.url'), errors, form.get('url'), hint=t('supply.url_hint'), attrs={'placeholder': 'https://t.me/... yoki @kanal', 'autocomplete': 'off'}) }}
+    {{ field('title', t('supply.f_title'), errors, form.get('title'), hint=t('supply.f_title_hint'), attrs={'maxlength': '120'}) }}
     {{ field('note', t('supply.note'), errors, form.get('note'), hint=t('supply.note_hint'), attrs={'maxlength': '200'}) }}
     <button class="btn btn--large btn--block" type="submit">{{ t('supply.add') }}</button>
   </form>
@@ -54,7 +56,7 @@
           <li class="supply-admin">
             <span class="supply-link supply-link--{{ s.platform }}">{{ platform_icon(s.platform) }}
               <span class="supply-text"><strong>{{ s.title }}</strong><span class="hint feed-url">{{ s.url }}</span>
-              {% if s.region or s.note %}<span class="hint">{{ s.region or '' }} {{ s.note or '' }}</span>{% endif %}</span></span>
+              {% if s.region or s.note %}<span class="hint">{% if s.district %}{{ s.district }}, {% endif %}{{ s.region or '' }} {{ s.note or '' }}</span>{% endif %}</span></span>
             <form method="post" class="btn-row">
               {{ csrf() }}<input type="hidden" name="id" value="{{ s.id }}">
               <button class="icon-btn icon-btn--small" name="action" value="up" aria-label="{{ t('supply.up') }}" {% if loop.first %}disabled{% endif %}>↑</button>

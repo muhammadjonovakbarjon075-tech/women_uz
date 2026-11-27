@@ -422,6 +422,7 @@ class SupplyLink(db.Model):
     url: Mapped[str] = mapped_column(String(300))
     platform: Mapped[str] = mapped_column(String(12))
     region: Mapped[str | None] = mapped_column(String(40))
+    district: Mapped[str | None] = mapped_column(String(80))
     note: Mapped[str | None] = mapped_column(String(200))
     position: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)

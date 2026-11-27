@@ -451,3 +451,21 @@ def test_all_course_videos_unique_and_valid(app):
                 assert 0 <= correct < len(options)
             ids.append(item["video"]["id"])
     assert len(ids) == len(set(ids))
+
+
+def test_supply_link_district(client, seeded, admin):
+    login(client, phone="909998877")
+    url = "/admin/kasblar/tikuvchilik"
+    page = html.unescape(client.get(url).get_data(as_text=True))
+    assert page.index('id="f-region"') < page.index('id="f-district"') < page.index('id="f-url"')
+    # district must belong to the chosen region; it needs a real region, not "whole country"
+    assert client.post(url, data={"url": "@a_mato", "title": "A", "region": "Buxoro", "district": "Urgut"}).status_code == 400
+    assert client.post(url, data={"url": "@a_mato", "title": "A", "region": "Butun O'zbekiston",
+                                  "district": "Urgut tumani"}).status_code == 400
+    assert client.post(url, data={"url": "@a_mato", "title": "Urgut mato", "region": "Samarqand",
+                                  "district": "Urgut"}).status_code == 302
+    client.post(url, data={"url": "@b_mato", "title": "Viloyat mato", "region": "Samarqand"})
+    links = academy_svc_links(seeded)
+    assert [(l.region, l.district) for l in links] == [("Samarqand", "Urgut tumani"), ("Samarqand", None)]
+    public = html.unescape(client.get("/akademiya/tikuvchilik").get_data(as_text=True))
+    assert "Urgut tumani, Samarqand" in public

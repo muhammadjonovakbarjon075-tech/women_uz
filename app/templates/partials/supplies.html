@@ -16,7 +16,7 @@
             <a class="supply-link supply-link--{{ s.platform }}" href="{{ url_for('academy.supplies', slug=craft.slug, link_id=s.id) }}">
               {{ platform_icon(s.platform) }}
               <span class="supply-text"><strong>{{ s.title }}</strong>
-                <span class="hint">{{ t('supply.platform.' ~ s.platform) }}{% if s.region %}, {{ s.region }}{% endif %}{% if s.note and not compact %}. {{ s.note }}{% endif %}</span></span>
+                <span class="hint">{{ t('supply.platform.' ~ s.platform) }}{% if s.district %}, {{ s.district }}{% endif %}{% if s.region %}, {{ s.region }}{% endif %}{% if s.note and not compact %}. {{ s.note }}{% endif %}</span></span>
             </a>
           </li>
         {% endfor %}

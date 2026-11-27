@@ -592,6 +592,7 @@
   "supply.f_title_hint": "Masalan: «Mato va furnitura — Chorsu»",
   "supply.region": "Hudud",
   "supply.region_any": "Ko'rsatilmagan",
+  "supply.district_any": "Butun viloyat",
   "supply.note": "Izoh (ixtiyoriy)",
   "supply.note_hint": "Masalan: yetkazib berish bor, ulgurji narxlar",
   "supply.current": "Qo'shilgan havolalar ({n})",

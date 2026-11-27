@@ -169,5 +169,8 @@ def craft_supplies(slug):
             elif action in ("up", "down"):
                 academy_svc.move_supply_link(link, -1 if action == "up" else 1)
             return redirect(url_for("admin.craft_supplies", slug=slug))
+    from ..services.places import DISTRICTS, districts_of
+
     return render_template("admin/craft_supplies.html", craft=craft, links=academy_svc.supply_links(craft),
-                           regions=REGIONS, errors=errors, form=form), (400 if errors else 200)
+                           regions=REGIONS, districts=list(districts_of(form.get("region"))),
+                           all_districts=DISTRICTS, errors=errors, form=form), (400 if errors else 200)
