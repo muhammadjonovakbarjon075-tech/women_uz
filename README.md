@@ -18,7 +18,7 @@ Barcha AI hisob-kitoblari (soch segmentatsiyasi, yuzdagi 468 nuqta, qo'ldagi 21 
 
 ## Ishga tushirish
 
-Node.js **22.12** yoki undan yangi versiya kerak (`node:sqlite` uchun).
+Node.js **22.13** yoki undan yangi versiya kerak (`node:sqlite` uchun).
 
 ```bash
 npm install
