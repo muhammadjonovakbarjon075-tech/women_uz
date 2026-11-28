@@ -1,0 +1,228 @@
+// Server API testlari: kirish (OTP), chat (WebSocket), band qilish, Payme/Click to'lovlari, admin, xavfsizlik.
+// Ishga tushirish: npm test
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import WebSocket from 'ws';
+
+const PORT = 18000 + Math.floor(Math.random() * 1000);
+const BASE = `http://localhost:${PORT}`;
+const TMP = mkdtempSync(path.join(tmpdir(), 'mirra-test-'));
+const ENV = {
+  PORT: String(PORT), DB_PATH: path.join(TMP, 'test.db'), UPLOADS_DIR: path.join(TMP, 'uploads'), VAPID_FILE: path.join(TMP, 'vapid.json'),
+  ADMIN_CODE: 'test-admin', PAYME_MERCHANT_ID: 'm123', PAYME_KEY: 'payme-secret', CLICK_SERVICE_ID: '111', CLICK_MERCHANT_ID: '222',
+  CLICK_SECRET_KEY: 'click-secret', DEPOSIT_PERCENT: '30', TELEGRAM_BOT_TOKEN: '', ESKIZ_EMAIL: '',
+};
+let srv;
+
+before(async () => {
+  srv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.js'], { env: { ...process.env, ...ENV }, stdio: ['ignore', 'pipe', 'pipe'] });
+  await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('server ishga tushmadi')), 8000);
+    srv.stdout.on('data', (d) => { if (String(d).includes('MIRRA serveri')) { clearTimeout(t); resolve(); } });
+  });
+});
+after(() => { srv?.kill(); rmSync(TMP, { recursive: true, force: true }); });
+
+const api = async (p, { method = 'GET', body, token, headers = {} } = {}) => {
+  const res = await fetch(BASE + p, {
+    method,
+    headers: { ...(body && typeof body === 'object' && !(body instanceof Buffer) ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
+    body: body == null ? undefined : body instanceof Buffer || typeof body === 'string' ? body : JSON.stringify(body),
+  });
+  return { status: res.status, data: await res.json().catch(() => ({})) };
+};
+
+async function login(role, phone, name) {
+  const r1 = await api('/api/auth/request', { method: 'POST', body: { role, phone } });
+  assert.equal(r1.status, 200, JSON.stringify(r1.data));
+  assert.match(r1.data.devCode, /^\d{6}$/);
+  const r2 = await api('/api/auth/verify', { method: 'POST', body: { role, phone, name, code: r1.data.devCode } });
+  assert.equal(r2.status, 200);
+  return r2.data;
+}
+
+const wsConnect = (token) => new Promise((resolve, reject) => {
+  const ws = new WebSocket(`ws://localhost:${PORT}/ws?token=${token}`);
+  ws.queue = [];
+  ws.on('message', (d) => ws.queue.push(JSON.parse(d)));
+  ws.on('open', () => resolve(ws));
+  ws.on('error', reject);
+});
+const waitFor = async (ws, pred, ms = 3000) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const i = ws.queue.findIndex(pred);
+    if (i >= 0) return ws.queue.splice(i, 1)[0];
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  throw new Error('kutilgan WS hodisa kelmadi');
+};
+
+let client, master, conv, ws1, ws2, booking1, booking2;
+
+test('kirish: noto\'g\'ri raqam formati rad etiladi', async () => {
+  const r = await api('/api/auth/request', { method: 'POST', body: { role: 'client', phone: '12345' } });
+  assert.equal(r.status, 400);
+});
+
+test('kirish: noto\'g\'ri kod — urinishlar sanaladi', async () => {
+  const phone = '+998935550000';
+  await api('/api/auth/request', { method: 'POST', body: { role: 'client', phone } });
+  const r = await api('/api/auth/verify', { method: 'POST', body: { role: 'client', phone, code: '000000' } });
+  assert.equal(r.status, 400);
+  assert.match(r.data.error, /noto'g'ri/);
+});
+
+test('kirish: kodni 1 daqiqada qayta so\'rab bo\'lmaydi', async () => {
+  const r = await api('/api/auth/request', { method: 'POST', body: { role: 'client', phone: '+998935550000' } });
+  assert.equal(r.status, 429);
+});
+
+test('kirish: ro\'yxatda yo\'q raqam usta bo\'la olmaydi', async () => {
+  const r = await api('/api/auth/request', { method: 'POST', body: { role: 'master', phone: '+998911111111' } });
+  assert.equal(r.status, 403);
+});
+
+test('kirish: mijoz va demo usta OTP bilan kiradi', async () => {
+  client = await login('client', '90 111 22 33', 'Aziza');
+  master = await login('master', '+998900000001', '');
+  assert.equal(client.user.role, 'client');
+  assert.equal(master.user.name, 'Dilnoza Karimova', 'usta nomi bo\'sh ism bilan o\'chib ketmasligi kerak');
+});
+
+test('himoya: tokensiz API va noto\'g\'ri token', async () => {
+  assert.equal((await api('/api/conversations')).status, 401);
+  assert.equal((await api('/api/conversations', { token: 'x'.repeat(48) })).status, 401);
+});
+
+test('chat: suhbat ochish, xabar, o\'qildi belgisi', async () => {
+  const r = await api('/api/conversations', { method: 'POST', token: client.token, body: { masterId: master.user.id } });
+  conv = r.data.conversation;
+  ws1 = await wsConnect(client.token);
+  ws2 = await wsConnect(master.token);
+  ws1.send(JSON.stringify({ type: 'send', convId: conv.id, kind: 'text', body: 'Salom! <script>x</script>', clientId: 'c1' }));
+  const got = await waitFor(ws2, (e) => e.type === 'message');
+  assert.equal(got.message.body, 'Salom! <script>x</script>', 'matn o\'zgartirilmasdan saqlanadi (ekranga textContent bilan chiqadi)');
+  ws2.send(JSON.stringify({ type: 'read', convId: conv.id }));
+  const read = await waitFor(ws1, (e) => e.type === 'read');
+  assert.ok(read.at > 0);
+});
+
+test('chat: begona suhbatga yozib bo\'lmaydi', async () => {
+  const other = await login('client', '+998935551111', 'Begona');
+  const ws3 = await wsConnect(other.token);
+  ws3.send(JSON.stringify({ type: 'send', convId: conv.id, kind: 'text', body: 'hack' }));
+  await new Promise((r) => setTimeout(r, 300));
+  const msgs = (await api(`/api/conversations/${conv.id}/messages`, { token: client.token })).data.messages;
+  assert.ok(!msgs.some((m) => m.body === 'hack'));
+  assert.equal((await api(`/api/conversations/${conv.id}/messages`, { token: other.token })).status, 404);
+  ws3.close();
+});
+
+test('band qilish: faqat usta taklif qiladi, mijoz tasdiqlaydi', async () => {
+  ws1.send(JSON.stringify({ type: 'send', convId: conv.id, kind: 'booking', meta: { service: 'X', date: '2030-01-01', time: '10:00', price: 100000 } }));
+  await new Promise((r) => setTimeout(r, 200));
+  assert.ok(!ws2.queue.some((e) => e.message?.kind === 'booking'), 'mijoz booking yubora olmaydi');
+
+  for (const price of [650000, 500000]) {
+    ws2.send(JSON.stringify({ type: 'send', convId: conv.id, kind: 'booking', meta: { service: 'Balayage', date: '2030-01-01', time: '11:00', duration: 120, price } }));
+  }
+  booking1 = (await waitFor(ws1, (e) => e.type === 'message' && e.message.kind === 'booking')).message;
+  booking2 = (await waitFor(ws1, (e) => e.type === 'message' && e.message.kind === 'booking')).message;
+  for (const b of [booking1, booking2]) {
+    ws1.send(JSON.stringify({ type: 'booking_reply', messageId: b.id, accept: true }));
+    const upd = await waitFor(ws2, (e) => e.type === 'message_update' && e.message.id === b.id);
+    assert.equal(upd.message.meta.status, 'accepted');
+  }
+});
+
+const paymeCall = (method, params, key = 'payme-secret') => api('/api/payments/payme', {
+  method: 'POST', body: { method, params, id: 1 },
+  headers: { authorization: 'Basic ' + Buffer.from(`Paycom:${key}`).toString('base64') },
+});
+
+test('Payme: to\'liq oqim (Check → Create → Perform → Check) va xatolar', async () => {
+  const o = await api('/api/orders', { method: 'POST', token: client.token, body: { bookingId: booking1.id, provider: 'payme' } });
+  assert.equal(o.status, 200);
+  assert.equal(o.data.order.amount, 195000); // 650 000 × 30%
+  assert.match(o.data.url, /^https:\/\/checkout\.paycom\.uz\//);
+  const orderId = o.data.order.id;
+  const amount = 195000 * 100;
+
+  assert.equal((await paymeCall('CheckPerformTransaction', { amount, account: { order_id: orderId } }, 'wrong')).data.error.code, -32504);
+  assert.equal((await paymeCall('CheckPerformTransaction', { amount: 1, account: { order_id: orderId } })).data.error.code, -31001);
+  assert.equal((await paymeCall('CheckPerformTransaction', { amount, account: { order_id: 'nope' } })).data.error.code, -31050);
+  assert.equal((await paymeCall('CheckPerformTransaction', { amount, account: { order_id: orderId } })).data.result.allow, true);
+
+  const c = await paymeCall('CreateTransaction', { id: 'pm-1', time: Date.now(), amount, account: { order_id: orderId } });
+  assert.equal(c.data.result.state, 1);
+  const c2 = await paymeCall('CreateTransaction', { id: 'pm-1', time: Date.now(), amount, account: { order_id: orderId } });
+  assert.equal(c2.data.result.create_time, c.data.result.create_time, 'qayta chaqiruv idempotent');
+  assert.equal((await paymeCall('CreateTransaction', { id: 'pm-2', time: Date.now(), amount, account: { order_id: orderId } })).data.error.code, -31050, 'bitta buyurtmaga ikkinchi tranzaksiya yo\'q');
+
+  const p = await paymeCall('PerformTransaction', { id: 'pm-1' });
+  assert.equal(p.data.result.state, 2);
+  const upd = await waitFor(ws2, (e) => e.type === 'message_update' && e.message.id === booking1.id && e.message.meta.payment);
+  assert.equal(upd.message.meta.payment.amount, 195000);
+  assert.equal((await paymeCall('CheckTransaction', { id: 'pm-1' })).data.result.state, 2);
+  assert.equal((await paymeCall('PerformTransaction', { id: 'pm-1' })).data.result.state, 2, 'qayta Perform idempotent');
+  assert.equal((await paymeCall('CheckPerformTransaction', { amount, account: { order_id: orderId } })).data.error.code, -31051, 'to\'langan buyurtma qayta to\'lanmaydi');
+  assert.equal((await api('/api/orders', { method: 'POST', token: client.token, body: { bookingId: booking1.id, provider: 'payme' } })).status, 409);
+  const st = await paymeCall('GetStatement', { from: 0, to: Date.now() + 1000 });
+  assert.equal(st.data.result.transactions.length, 1);
+  assert.equal((await paymeCall('Foo', {})).data.error.code, -32601);
+});
+
+const md5 = (s) => createHash('md5').update(s).digest('hex');
+const form = (o) => new URLSearchParams(Object.entries(o).map(([k, v]) => [k, String(v)])).toString();
+
+test('Click: imzo tekshiruvi, prepare → complete', async () => {
+  const o = await api('/api/orders', { method: 'POST', token: client.token, body: { bookingId: booking2.id, provider: 'click' } });
+  assert.equal(o.status, 200);
+  assert.match(o.data.url, /my\.click\.uz/);
+  const id = o.data.order.id, amount = o.data.order.amount;
+  const t = { click_trans_id: 777, service_id: 111, click_paydoc_id: 1, merchant_trans_id: id, amount, action: 0, error: 0, error_note: '', sign_time: '2030-01-01 10:00:00' };
+  const sign = md5(`${t.click_trans_id}${t.service_id}click-secret${t.merchant_trans_id}${t.amount}${t.action}${t.sign_time}`);
+  const H = { 'content-type': 'application/x-www-form-urlencoded' };
+  assert.equal((await api('/api/payments/click/prepare', { method: 'POST', headers: H, body: form({ ...t, sign_string: 'bad' }) })).data.error, -1);
+  assert.equal((await api('/api/payments/click/prepare', { method: 'POST', headers: H, body: form({ ...t, amount: 1, sign_string: md5(`${t.click_trans_id}${t.service_id}click-secret${t.merchant_trans_id}1${t.action}${t.sign_time}`) }) })).data.error, -2);
+  const pr = await api('/api/payments/click/prepare', { method: 'POST', headers: H, body: form({ ...t, sign_string: sign }) });
+  assert.equal(pr.data.error, 0);
+  const prep = pr.data.merchant_prepare_id;
+  const c = { ...t, action: 1, merchant_prepare_id: prep };
+  const csign = md5(`${c.click_trans_id}${c.service_id}click-secret${c.merchant_trans_id}${prep}${c.amount}${c.action}${c.sign_time}`);
+  const cr = await api('/api/payments/click/complete', { method: 'POST', headers: H, body: form({ ...c, sign_string: csign }) });
+  assert.equal(cr.data.error, 0);
+  const again = await api('/api/payments/click/complete', { method: 'POST', headers: H, body: form({ ...c, sign_string: csign }) });
+  assert.equal(again.data.error, -4, 'ikki marta to\'lanmaydi');
+});
+
+test('yuklash: faqat rasm qabul qilinadi', async () => {
+  const r = await api('/api/upload', { method: 'POST', token: client.token, body: Buffer.from('<svg onload=alert(1)>'), headers: { 'content-type': 'image/png' } });
+  assert.equal(r.status, 415);
+});
+
+test('push: noto\'g\'ri obuna rad etiladi, to\'g\'risi saqlanadi', async () => {
+  assert.equal((await api('/api/push/subscribe', { method: 'POST', token: client.token, body: { endpoint: 'http://evil' } })).status, 400);
+  const key = (await api('/api/push/key', { token: client.token })).data.key;
+  assert.ok(key.length > 60);
+  const ok = await api('/api/push/subscribe', { method: 'POST', token: client.token, body: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'x', auth: 'y' } } });
+  assert.equal(ok.status, 200);
+});
+
+test('admin: kod, statistika, ruxsatlar', async () => {
+  assert.equal((await api('/api/admin/stats', { token: client.token })).status, 403, 'mijoz admin emas');
+  assert.equal((await api('/api/admin/login', { method: 'POST', body: { code: 'wrong' } })).status, 401);
+  const a = await api('/api/admin/login', { method: 'POST', body: { code: 'test-admin' } });
+  assert.equal(a.status, 200);
+  const s = await api('/api/admin/stats', { token: a.data.token });
+  assert.equal(s.data.bookings.accepted.count, 2);
+  const b = await api('/api/admin/bookings', { token: a.data.token });
+  assert.equal(b.data.bookings.filter((x) => x.meta.payment?.status === 'paid').length, 2);
+  ws1.close(); ws2.close();
+});

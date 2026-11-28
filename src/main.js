@@ -1,0 +1,682 @@
+import { Vision } from './vision.js';
+import { Renderer } from './renderer.js';
+import { FeatureMasks } from './masks.js';
+import { HandsFree } from './handsfree.js';
+import { HandArt, SHELLAC, NAIL_DESIGNS, NAIL_SHAPES, HENNA_STYLES, HENNA_COLORS } from './handart.js';
+import { initChat } from './chat.js';
+import { initCare } from './care.js';
+import { renderHeroArt } from './hero-art.js';
+import {
+  HAIR, LIPS, BROWS, hex2rgb, rgb2hex, kmeans, samplePixels, undertone, outfitHarmony, rgb2hsl,
+} from './palette.js';
+
+const $ = (s) => document.querySelector(s);
+const TONE_LABEL = { warm: 'Iliq teri ohangi', cool: 'Sovuq teri ohangi', neutral: 'Neytral teri ohangi' };
+
+// ------------------------------------------------------------------ holat
+const state = {
+  mirror: true,
+  split: -1,
+  hair: { on: true, mode: 1, a: hex2rgb(HAIR[3].hex), b: hex2rgb(HAIR[5].hex), amount: 0.85, aName: HAIR[3], bName: HAIR[5] },
+  lip: { on: false, color: hex2rgb(LIPS[2].hex), amount: 0.75, finish: 1 },
+  brow: { on: false, color: hex2rgb(BROWS[1].hex), amount: 0.6, shape: 'natural', strokes: false },
+  nails: { on: false, color: SHELLAC[1].hex, design: 'mono', shape: 'almond', finish: 'gloss', always: false, name: SHELLAC[1].name },
+  henna: { on: false, color: hex2rgb(HENNA_COLORS[1].hex), white: false, amount: 0.8, style: 'classic', name: HENNA_COLORS[1].name },
+  stats: { hairMeanL: 0.22, hairTop: 0.05, hairBottom: 0.6, lipMeanL: 0.45 },
+  tone: null,
+};
+
+// ------------------------------------------------------------------ obyektlar
+const canvas = $('#view');
+const stage = $('#stage');
+let renderer;
+try {
+  renderer = new Renderer(canvas);
+} catch (e) {
+  $('#loadMsg').textContent = 'Brauzeringiz WebGL\'ni qo\'llab-quvvatlamaydi. Chrome yoki Safari\'ning yangi versiyasidan foydalaning.';
+  throw e;
+}
+const vision = new Vision();
+const features = new FeatureMasks();
+const handArt = new HandArt();
+const needHands = () => state.nails.on || state.henna.on;
+const video = document.createElement('video');
+video.playsInline = true;
+video.muted = true;
+let photo = null;          // HTMLImageElement — surat rejimi
+let source = null;         // video | photo
+let visionReady = null;    // Promise
+let last = null;           // oxirgi tahlil natijasi
+let hairU8 = null;         // silliqlangan soch niqobi
+let lastVideoTime = -1;
+let photoDirty = false;
+
+// ------------------------------------------------------------------ UI qurish
+function swatch(container, list, onPick, selectedIndex) {
+  container.innerHTML = '';
+  list.forEach((item, i) => {
+    const b = document.createElement('button');
+    b.className = 'sw';
+    b.style.background = item.hex;
+    b.title = item.level ? `${item.name} · ${item.level}` : item.name;
+    b.setAttribute('aria-label', item.name);
+    b.setAttribute('aria-pressed', String(i === selectedIndex));
+    b.dataset.index = i;
+    b.addEventListener('click', () => {
+      container.querySelectorAll('.sw').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', 'true');
+      onPick(item, i);
+    });
+    container.appendChild(b);
+  });
+}
+
+function seg(el, onPick) {
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    onPick(b.dataset.v);
+    photoDirty = true;
+  });
+}
+
+function updateMaster() {
+  const h = state.hair;
+  const a = h.aName, b = h.bName;
+  const tech = { 1: 'To\'liq bo\'yash', 2: 'Ombre', 3: 'Balayage' }[h.mode];
+  let t = `${tech}: ${a.name} (${a.level ?? rgb2hex(h.a)})`;
+  if (h.mode > 1) t += ` → ${b.name} (${b.level ?? rgb2hex(h.b)})`;
+  if (a.level && /^\d/.test(a.level) && parseFloat(a.level) >= 8) t += '. Och tonlar uchun avval blondlash kerak bo\'lishi mumkin.';
+  $('#masterText').textContent = t;
+}
+
+swatch($('#hairA'), HAIR, (it) => { state.hair.a = hex2rgb(it.hex); state.hair.aName = it; updateMaster(); photoDirty = true; }, 3);
+swatch($('#hairB'), HAIR, (it) => { state.hair.b = hex2rgb(it.hex); state.hair.bName = it; updateMaster(); photoDirty = true; }, 5);
+swatch($('#browColors'), BROWS, (it) => { state.brow.color = hex2rgb(it.hex); setOn('brow', true); }, 1);
+swatch($('#lipColors'), LIPS, (it) => { state.lip.color = hex2rgb(it.hex); setOn('lip', true); }, 2);
+swatch($('#nailColors'), SHELLAC, (it) => { state.nails.color = it.hex; state.nails.name = it.name; setOn('nails', true); }, 1);
+swatch($('#hennaColors'), HENNA_COLORS, (it) => {
+  state.henna.color = hex2rgb(it.hex); state.henna.white = it.mode === 1; state.henna.name = it.name; setOn('henna', true);
+}, 1);
+
+// Segment tugmalarini ma'lumotdan quramiz
+function buildSeg(container, entries, selected) {
+  container.innerHTML = '';
+  for (const [v, label] of entries) {
+    const b = document.createElement('button');
+    b.dataset.v = v;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(v === selected));
+    b.textContent = label;
+    container.appendChild(b);
+  }
+}
+buildSeg($('#nailDesign'), Object.entries(NAIL_DESIGNS), 'mono');
+buildSeg($('#nailShape'), Object.entries(NAIL_SHAPES).map(([k, v]) => [k, v.label]), 'almond');
+buildSeg($('#hennaStyle'), Object.entries(HENNA_STYLES), 'classic');
+
+seg($('#hairMode'), (v) => {
+  state.hair.mode = +v;
+  $('#hairBWrap').hidden = v === '1';
+  $('#hairALabel').textContent = v === '1' ? 'Asosiy rang' : 'Ildiz rangi';
+  updateMaster();
+});
+seg($('#browShape'), (v) => { state.brow.shape = v; setOn('brow', true); });
+seg($('#browTech'), (v) => { state.brow.strokes = v === 'micro'; setOn('brow', true); });
+seg($('#lipFinish'), (v) => { state.lip.finish = +v; setOn('lip', true); });
+seg($('#nailDesign'), (v) => { state.nails.design = v; setOn('nails', true); });
+seg($('#nailShape'), (v) => { state.nails.shape = v; setOn('nails', true); });
+seg($('#nailFinish'), (v) => { state.nails.finish = v; setOn('nails', true); });
+seg($('#hennaStyle'), (v) => { state.henna.style = v; setOn('henna', true); });
+$('#nailsAlways').addEventListener('change', (e) => { state.nails.always = e.target.checked; photoDirty = true; });
+
+function setOn(kind, on) {
+  state[kind].on = on;
+  $(`#${kind}On`).checked = on;
+  photoDirty = true;
+  if (!needHands()) $('#handTip').hidden = true;
+  else if (source && !(last?.hands?.length)) $('#handTip').hidden = false;
+}
+['hair', 'brow', 'lip', 'nails', 'henna'].forEach((k) => $(`#${k}On`).addEventListener('change', (e) => setOn(k, e.target.checked)));
+
+const slider = (id, fn) => $(id).addEventListener('input', (e) => { fn(e.target.value / 100); photoDirty = true; });
+slider('#hairAmt', (v) => (state.hair.amount = v));
+slider('#browAmt', (v) => (state.brow.amount = v));
+slider('#lipAmt', (v) => (state.lip.amount = v));
+slider('#hennaAmt', (v) => (state.henna.amount = v));
+$('#hairCustom').addEventListener('input', (e) => {
+  state.hair.a = hex2rgb(e.target.value);
+  state.hair.aName = { name: 'Maxsus rang', level: e.target.value.toUpperCase() };
+  $('#hairA').querySelectorAll('.sw').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+  setOn('hair', true);
+  updateMaster();
+});
+
+// Tayyor obrazlar
+const LOOKS = [
+  { name: 'Kundalik', hair: 2, lip: 0, brow: 2, shape: 'natural', finish: 1 },
+  { name: 'Kelin', hair: 1, lip: 1, brow: 1, shape: 'soft', finish: 2 },
+  { name: 'Kechki', hair: 8, lip: 4, brow: 0, shape: 'arch', finish: 0 },
+];
+LOOKS.forEach((L) => {
+  const b = document.createElement('button');
+  b.className = 'look';
+  b.innerHTML = `<i><b style="background:${HAIR[L.hair].hex}"></b><b style="background:${LIPS[L.lip].hex}"></b><b style="background:${BROWS[L.brow].hex}"></b></i>`;
+  b.append(L.name);
+  b.addEventListener('click', () => {
+    state.hair.mode = 1; state.hair.a = hex2rgb(HAIR[L.hair].hex); state.hair.aName = HAIR[L.hair];
+    state.lip.color = hex2rgb(LIPS[L.lip].hex); state.lip.finish = L.finish;
+    state.brow.color = hex2rgb(BROWS[L.brow].hex); state.brow.shape = L.shape;
+    setOn('hair', true); setOn('lip', true); setOn('brow', true);
+    syncControls(L);
+    toast(`«${L.name}» obrazi qo'llandi`);
+  });
+  $('#looks').appendChild(b);
+});
+function syncControls(L) {
+  const press = (sel, i) => $(sel).querySelectorAll('.sw').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+  press('#hairA', L.hair); press('#lipColors', L.lip); press('#browColors', L.brow);
+  const check = (sel, v) => $(sel).querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.v === String(v))));
+  check('#hairMode', 1); check('#lipFinish', L.finish); check('#browShape', L.shape);
+  $('#hairBWrap').hidden = true;
+  updateMaster();
+}
+
+// Tablar
+document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+  document.querySelectorAll('.pane').forEach((p) => (p.hidden = p.dataset.pane !== t.dataset.tab));
+}));
+updateMaster();
+
+// ------------------------------------------------------------------ toast / flash
+let toastT;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('on'), 1800);
+}
+
+// ------------------------------------------------------------------ manbalar
+function initVision() {
+  visionReady ??= vision.init((m) => ($('#loadMsg').textContent = m)).catch((e) => {
+    console.error(e);
+    $('#loadMsg').textContent = 'AI modelni yuklab bo\'lmadi. Sahifani yangilab ko\'ring.';
+    visionReady = null;
+    throw e;
+  });
+  return visionReady;
+}
+
+async function startCamera() {
+  try {
+    $('#loadMsg').textContent = 'Kameraga ruxsat so\'ralmoqda…';
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    video.srcObject = stream;
+    await video.play();
+  } catch (e) {
+    console.error(e);
+    $('#loadMsg').textContent = e.name === 'NotAllowedError'
+      ? 'Kameraga ruxsat berilmadi. Brauzer sozlamalaridan ruxsat bering yoki surat yuklang.'
+      : 'Kamerani ochib bo\'lmadi. Surat yuklab ko\'ring.';
+    return;
+  }
+  await initVision();
+  await vision.setMode('VIDEO');
+  photo = null;
+  source = video;
+  state.mirror = true;
+  hairU8 = null;
+  goLive();
+}
+
+async function loadPhoto(file) {
+  if (!file) return;
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  await img.decode();
+  await initVision();
+  await vision.setMode('IMAGE');
+  if (video.srcObject) { video.srcObject.getTracks().forEach((t) => t.stop()); video.srcObject = null; }
+  photo = img;
+  source = img;
+  state.mirror = false;
+  hairU8 = null;
+  photoDirty = true;
+  analyzeFrame(performance.now());
+  goLive();
+}
+
+function goLive() {
+  stage.classList.add('live');
+  document.body.classList.add('is-live');
+  ['#btnSource', '#btnCompare', '#btnHands', '#btnShot', '#btnOutfit', '#btnShare'].forEach((s) => ($(s).disabled = false));
+  $('#btnSource').textContent = source === video ? '⏸ Kamerani o\'chirish' : '📷 Kamera';
+}
+
+$('#btnCamera').addEventListener('click', startCamera);
+$('#btnSource').addEventListener('click', () => {
+  if (source === video) {
+    video.srcObject?.getTracks().forEach((t) => t.stop());
+    video.srcObject = null;
+    source = null;
+    stage.classList.remove('live');
+    document.body.classList.remove('is-live');
+    $('#loadMsg').textContent = '';
+    $('#btnSource').textContent = '📷 Kamera';
+  } else startCamera();
+});
+$('#photoInput').addEventListener('change', (e) => loadPhoto(e.target.files[0]).catch((err) => {
+  console.error(err);
+  toast('Suratni ochib bo\'lmadi');
+}));
+
+// ------------------------------------------------------------------ tahlil
+const sampler = document.createElement('canvas');
+const sctx = sampler.getContext('2d', { willReadFrequently: true });
+let lastStats = 0;
+
+function analyzeFrame(now) {
+  const r = vision.analyze(source, now, { withHands: needHands() });
+  last = r;
+  r.handsChecked = needHands();
+  const W = source.videoWidth || source.naturalWidth;
+  const H = source.videoHeight || source.naturalHeight;
+
+  // Soch niqobi: vaqt bo'yicha silliqlash (miltillamasin) + chegaralar
+  if (r.hair) {
+    const n = r.hair.length;
+    if (!hairU8 || hairU8.length !== n) hairU8 = new Uint8Array(n);
+    const k = source === video ? 0.55 : 1;
+    let top = -1, bottom = -1;
+    for (let i = 0; i < n; i++) {
+      const v = r.hair[i] * 255;
+      hairU8[i] = hairU8[i] * (1 - k) + v * k;
+    }
+    for (let y = 0; y < r.maskH; y++) {
+      let cnt = 0;
+      for (let x = 0; x < r.maskW; x++) if (hairU8[y * r.maskW + x] > 140) cnt++;
+      if (cnt > 2) { if (top < 0) top = y; bottom = y; }
+    }
+    if (top >= 0) {
+      const ema = (a, b) => (source === video ? a * 0.8 + b * 0.2 : b);
+      state.stats.hairTop = ema(state.stats.hairTop, top / r.maskH);
+      state.stats.hairBottom = ema(state.stats.hairBottom, (bottom + 1) / r.maskH);
+    }
+    renderer.uploadHair(hairU8, r.maskW, r.maskH);
+  }
+
+  // Lab / qosh / xina niqoblari va tirnoq qatlami
+  r.hands = handArt.stabilize(r.hands, source === video ? 0.45 : 1);
+  drawOverlays(r, W, H);
+  if (needHands()) $('#handTip').hidden = r.hands.length > 0;
+
+  if (now - lastStats > 350 || source === photo) {
+    lastStats = now;
+    computeStats(r, W, H);
+  }
+  if (source === video) hands.update(r.blendshapes, now);
+}
+
+function drawOverlays(r, W, H) {
+  const fw = 960, fh = Math.round((fw * H) / W);
+  features.resize(fw, fh);
+  features.draw(r.landmarks, { browShape: state.brow.shape });
+  handArt.drawHenna(features.ctx, r.hands, state.henna);
+  renderer.uploadFeatures(features.canvas);
+  if (state.nails.on) {
+    handArt.resize(fw, fh);
+    handArt.drawNails(r.hands, state.nails);
+    renderer.uploadNails(handArt.canvas);
+  }
+}
+
+// Rang statistikasi: soch o'rtacha yorug'ligi, lab yorug'ligi, teri ohangi
+function computeStats(r, W, H) {
+  if (!r.hair) return;
+  const sw = 96, sh = Math.round((96 * H) / W);
+  sampler.width = sw; sampler.height = sh;
+  sctx.drawImage(source, 0, 0, sw, sh);
+  const d = sctx.getImageData(0, 0, sw, sh).data;
+  let hl = 0, hn = 0, sr = 0, sg = 0, sb = 0, sn = 0;
+  for (let y = 0; y < sh; y++) {
+    const my = Math.floor((y / sh) * r.maskH);
+    for (let x = 0; x < sw; x++) {
+      const mi = my * r.maskW + Math.floor((x / sw) * r.maskW);
+      const i = (y * sw + x) * 4;
+      const R = d[i] / 255, G = d[i + 1] / 255, B = d[i + 2] / 255;
+      if (r.hair[mi] > 0.75) { hl += (Math.max(R, G, B) + Math.min(R, G, B)) / 2; hn++; }
+      if (r.skin[mi] > 0.85) { sr += R; sg += G; sb += B; sn++; }
+    }
+  }
+  if (hn > 20) state.stats.hairMeanL = hl / hn;
+  if (sn > 30) {
+    const t = undertone([sr / sn, sg / sn, sb / sn]);
+    if (t !== state.tone) { state.tone = t; showTone(t); }
+  }
+  if (r.landmarks) {
+    let ll = 0, ln = 0;
+    for (const idx of [13, 14, 0, 17, 37, 267, 84, 314, 82, 312, 87, 317]) {
+      const p = r.landmarks[idx];
+      const x = Math.min(sw - 1, Math.floor(p.x * sw)), y = Math.min(sh - 1, Math.floor(p.y * sh));
+      const i = (y * sw + x) * 4;
+      const R = d[i] / 255, G = d[i + 1] / 255, B = d[i + 2] / 255;
+      ll += (Math.max(R, G, B) + Math.min(R, G, B)) / 2; ln++;
+    }
+    state.stats.lipMeanL = ll / ln;
+  }
+}
+
+function showTone(t) {
+  const chip = $('#undertone');
+  chip.hidden = false;
+  chip.textContent = TONE_LABEL[t];
+  chip.title = 'Oltin nuqta bilan belgilangan ranglar sizga ko\'proq mos keladi';
+  const mark = (sel, list) => $(sel).querySelectorAll('.sw').forEach((b, i) => {
+    b.querySelector('.rec')?.remove();
+    if (list[i].tone !== t) return;
+    const dot = document.createElement('span');
+    dot.className = 'rec';
+    dot.title = 'Sizga mos';
+    b.appendChild(dot);
+  });
+  mark('#hairA', HAIR);
+  mark('#lipColors', LIPS);
+}
+
+// ------------------------------------------------------------------ asosiy sikl
+let frames = 0, fpsT = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (!source || !vision.face) return;
+  const W = source.videoWidth || source.naturalWidth;
+  const H = source.videoHeight || source.naturalHeight;
+  if (!W || !H) return;
+
+  if (source === video) {
+    if (video.readyState < 2 || video.currentTime === lastVideoTime) return;
+    lastVideoTime = video.currentTime;
+    analyzeFrame(now);
+  } else {
+    if (!photoDirty) return;
+    // Surat rejimida niqoblarni faqat qosh shakli o'zgarganda qayta chizamiz
+    if (last) {
+      if (needHands() && !last.handsChecked) {
+        // Surat rejimida qo'l modeli kerak bo'lib qolsa — bir marta qayta tahlil
+        last = vision.analyze(source, now, { withHands: true });
+        last.handsChecked = true;
+        $('#handTip').hidden = last.hands.length > 0;
+      }
+      drawOverlays(last, W, H);
+    }
+    photoDirty = false;
+  }
+
+  const scale = Math.min(1, 1600 / Math.max(W, H));
+  const cw = Math.round(W * scale), ch = Math.round(H * scale);
+  if (canvas.width !== cw || canvas.height !== ch) { renderer.resize(cw, ch); fitCanvas(); }
+  renderer.uploadFrame(source);
+  renderer.draw({
+    ...state,
+    hair: { ...state.hair, mode: state.hair.on ? state.hair.mode : 0 },
+  });
+
+  frames++;
+  if (now - fpsT > 1000) {
+    $('#fps').textContent = source === video ? `${frames} fps` : '';
+    frames = 0; fpsT = now;
+  }
+}
+requestAnimationFrame(loop);
+
+// Kanvasni sahnaga "contain" tarzida moslash (kichik suratlar ham to'liq ko'rinsin)
+function fitCanvas() {
+  const r = stage.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const k = Math.min(r.width / canvas.width, r.height / canvas.height);
+  canvas.style.width = `${Math.floor(canvas.width * k)}px`;
+  canvas.style.height = `${Math.floor(canvas.height * k)}px`;
+}
+new ResizeObserver(fitCanvas).observe(stage);
+
+// ------------------------------------------------------------------ oldin / keyin
+function setCompare(on) {
+  state.split = on ? 0.5 : -1;
+  $('#btnCompare').setAttribute('aria-pressed', String(on));
+  stage.classList.toggle('comparing', on);
+  photoDirty = true;
+}
+$('#btnCompare').addEventListener('click', () => setCompare(state.split < 0));
+let dragging = false;
+canvas.addEventListener('pointerdown', (e) => { if (state.split >= 0) { dragging = true; canvas.setPointerCapture(e.pointerId); moveSplit(e); } });
+canvas.addEventListener('pointermove', (e) => dragging && moveSplit(e));
+canvas.addEventListener('pointerup', () => (dragging = false));
+function moveSplit(e) {
+  const r = canvas.getBoundingClientRect();
+  state.split = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  photoDirty = true;
+}
+
+// ------------------------------------------------------------------ surat olish
+function snapshot() {
+  $('#flash').classList.remove('on');
+  void $('#flash').offsetWidth;
+  $('#flash').classList.add('on');
+  canvas.toBlob((blob) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `mirra-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+  toast('Surat saqlandi');
+}
+$('#btnShot').addEventListener('click', snapshot);
+
+// ------------------------------------------------------------------ qo'lsiz boshqaruv
+const hands = new HandsFree({
+  onNext() {
+    // Faol tabdagi keyingi rang
+    const tab = document.querySelector('.tab[aria-selected="true"]').dataset.tab;
+    const id = { hair: '#hairA', brow: '#browColors', lip: '#lipColors', nails: '#nailColors' }[tab] ?? '#hairA';
+    const sws = [...$(id).querySelectorAll('.sw')];
+    const cur = sws.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+    const next = sws[(cur + 1) % sws.length];
+    next.click();
+    toast(`→ ${next.getAttribute('aria-label')}`);
+  },
+  onToggleCompare() {
+    setCompare(state.split < 0);
+    toast(state.split < 0 ? 'Yangi qiyofa' : 'Oldin / keyin');
+  },
+  onSmileProgress(p) {
+    const ring = $('#smileRing');
+    ring.hidden = p <= 0;
+    ring.querySelector('circle').style.strokeDashoffset = String(107 * (1 - p));
+  },
+  onSmile: snapshot,
+});
+$('#btnHands').addEventListener('click', () => {
+  hands.enabled = !hands.enabled;
+  $('#btnHands').setAttribute('aria-pressed', String(hands.enabled));
+  $('#handsHint').hidden = !hands.enabled;
+  if (hands.enabled && source !== video) toast('Qo\'lsiz rejim kamera bilan ishlaydi');
+});
+
+// ------------------------------------------------------------------ ILHOM PIPETKASI
+$('#museInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = $('#museImg');
+  img.src = URL.createObjectURL(file);
+  await img.decode();
+  $('#musePreview').hidden = false;
+  const palette = kmeans(samplePixels(img, 120), 6);
+  renderMusePalette(palette);
+});
+
+function renderMusePalette(palette) {
+  const box = $('#musePalette');
+  box.innerHTML = '';
+  palette.forEach(({ rgb, weight }) => {
+    const hex = rgb2hex(rgb);
+    const row = document.createElement('div');
+    row.className = 'muse-chip';
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.background = hex;
+    const code = document.createElement('code');
+    code.textContent = `${hex.toUpperCase()} · ${Math.round(weight * 100)}%`;
+    const toHair = document.createElement('button');
+    toHair.className = 'mini';
+    toHair.textContent = 'Sochga';
+    toHair.onclick = () => {
+      state.hair.a = rgb; state.hair.aName = { name: 'Ilhom rangi', level: hex.toUpperCase() };
+      setOn('hair', true); updateMaster(); toast('Rang sochga qo\'llandi');
+    };
+    const toLip = document.createElement('button');
+    toLip.className = 'mini';
+    toLip.textContent = 'Labga';
+    toLip.onclick = () => { state.lip.color = rgb; setOn('lip', true); toast('Rang labga qo\'llandi'); };
+    const toNail = document.createElement('button');
+    toNail.className = 'mini';
+    toNail.textContent = 'Tirnoqqa';
+    toNail.onclick = () => { state.nails.color = hex; state.nails.name = hex.toUpperCase(); setOn('nails', true); toast('Rang tirnoqqa qo\'llandi'); };
+    row.append(dot, code, toHair, toLip, toNail);
+    box.appendChild(row);
+  });
+}
+
+// ------------------------------------------------------------------ LIBOS GARMONIYASI
+$('#btnOutfit').addEventListener('click', () => {
+  if (!last?.clothes || !source) return toast('Avval kamerani yoqing yoki surat yuklang');
+  const W = source.videoWidth || source.naturalWidth, H = source.videoHeight || source.naturalHeight;
+  const sw = 96, sh = Math.round((96 * H) / W);
+  sampler.width = sw; sampler.height = sh;
+  sctx.drawImage(source, 0, 0, sw, sh);
+  const d = sctx.getImageData(0, 0, sw, sh).data;
+  const px = [];
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+    const mi = Math.floor((y / sh) * last.maskH) * last.maskW + Math.floor((x / sw) * last.maskW);
+    if (last.clothes[mi] > 0.8) { const i = (y * sw + x) * 4; px.push([d[i] / 255, d[i + 1] / 255, d[i + 2] / 255]); }
+  }
+  const out = $('#outfitResult');
+  out.hidden = false;
+  out.innerHTML = '';
+  if (px.length < 40) {
+    out.textContent = 'Kiyim kadrda yetarlicha ko\'rinmadi. Kameradan biroz uzoqlashing — yelka va ko\'krak ko\'rinsin.';
+    return;
+  }
+  const main = kmeans(px, 3)[0].rgb;
+  const h = outfitHarmony(main);
+  const [, s] = rgb2hsl(main);
+  const row = (rgb, text) => {
+    const r = document.createElement('div');
+    r.className = 'row';
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.background = rgb2hex(rgb);
+    const t = document.createElement('span');
+    t.textContent = text;
+    r.append(dot, t);
+    out.appendChild(r);
+  };
+  row(main, s < 0.18 ? 'Kiyimingiz neytral tonda — yorqin lab aksenti chiroyli turadi' : 'Kiyimingizning asosiy rangi');
+  row(h.lip, 'Tavsiya etilgan lab rangi (analog garmoniya)');
+  row(h.hair, 'Mos soch toni');
+  row(h.accent, 'Ombre uchlari uchun dadil aksent (komplementar)');
+  const apply = document.createElement('button');
+  apply.className = 'btn primary wide';
+  apply.textContent = 'Obrazni qo\'llash';
+  apply.onclick = () => {
+    state.lip.color = h.lip; setOn('lip', true);
+    state.hair.mode = 2; state.hair.a = h.hair; state.hair.b = h.accent;
+    state.hair.aName = { name: 'Libosga mos ton', level: rgb2hex(h.hair).toUpperCase() };
+    state.hair.bName = { name: 'Aksent', level: rgb2hex(h.accent).toUpperCase() };
+    $('#hairMode').querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.v === '2')));
+    $('#hairBWrap').hidden = false;
+    setOn('hair', true); updateMaster();
+    toast('Libosingizga mos obraz qo\'llandi');
+  };
+  out.appendChild(apply);
+});
+
+// ------------------------------------------------------------------ OBRAZ RETSEPTI (chat uchun)
+const HAIR_TECH = { 1: 'To\'liq bo\'yash', 2: 'Ombre', 3: 'Balayage' };
+const BROW_SHAPE = { natural: 'Tabiiy', arch: 'Arka', bold: 'Qalin', soft: 'Yumshoq' };
+const LIP_FINISH = ['Mat', 'Satin', 'Glyanets'];
+
+function lookItems() {
+  const items = [];
+  const h = state.hair;
+  if (h.on) {
+    let v = `${HAIR_TECH[h.mode]} · ${h.aName.name}${h.aName.level ? ` (${h.aName.level})` : ''}`;
+    if (h.mode > 1) v += ` → ${h.bName.name}`;
+    items.push({ label: 'Soch', value: v, color: rgb2hex(h.a) });
+  }
+  if (state.brow.on) items.push({ label: 'Qosh', value: `${BROW_SHAPE[state.brow.shape]} · ${state.brow.strokes ? 'Mikroblading' : 'Pudra'}`, color: rgb2hex(state.brow.color) });
+  if (state.lip.on) items.push({ label: 'Lab', value: `${LIP_FINISH[state.lip.finish]} · ${rgb2hex(state.lip.color).toUpperCase()}`, color: rgb2hex(state.lip.color) });
+  if (state.nails.on) items.push({ label: 'Tirnoq', value: `${state.nails.name} · ${NAIL_DESIGNS[state.nails.design]} · ${NAIL_SHAPES[state.nails.shape].label}`, color: state.nails.color });
+  if (state.henna.on) items.push({ label: 'Xina', value: `${HENNA_STYLES[state.henna.style]} · ${state.henna.name}`, color: rgb2hex(state.henna.color) });
+  return items;
+}
+
+async function getLook() {
+  if (!source) return null;
+  const items = lookItems();
+  if (!items.length) return null;
+  // Suratni kichraytirib JPEG qilamiz — chatda tez yuklanadi
+  const max = 1280, s = Math.min(1, max / Math.max(canvas.width, canvas.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(canvas.width * s);
+  c.height = Math.round(canvas.height * s);
+  c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+  return { blob, items };
+}
+
+// ------------------------------------------------------------------ BO'LIMLAR (Ko'zgu / Parvarish / Chat)
+const chat = initChat({ getLook, toast: (m) => toast(m), showChat: () => showView('chat') });
+const care = initCare();
+
+function showView(name) {
+  const apply = () => {
+    document.querySelectorAll('.view-btn').forEach((b) => {
+      if (b.dataset.view === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    ['mirror', 'care', 'chat'].forEach((v) => ($(`#view-${v}`).hidden = v !== name));
+    $('#toast').classList.remove('on');
+    // Toast har doim ko'rinadigan joyda bo'lsin
+    (name === 'mirror' ? stage : document.body).appendChild($('#toast'));
+    $('#toast').classList.toggle('floating', name !== 'mirror');
+  };
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);
+  else apply();
+  if (name === 'chat') chat.onShow();
+  if (name === 'care') care.onShow();
+  const target = name === 'mirror' ? '' : `#${name}`;
+  if (location.hash !== target) try { history.replaceState(null, '', target || location.pathname); } catch {}
+}
+document.querySelectorAll('.view-btn').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
+const viewFromHash = () => (['care', 'chat'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'mirror');
+if (viewFromHash() !== 'mirror') showView(viewFromHash());
+addEventListener('hashchange', () => showView(viewFromHash()));
+
+$('#btnShare').addEventListener('click', async () => {
+  if (!lookItems().length) return toast('Avval biror rang yoki dizaynni yoqing');
+  const r = await chat.shareLook();
+  if (r === 'login') showView('chat');
+});
+
+renderHeroArt();
+
+// PWA: service worker (push bildirishnomalar va AI modellarni keshlash)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('SW:', e)));
+}

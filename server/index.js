@@ -1,0 +1,532 @@
+// MIRRA chat serveri: usta ↔ mijoz real vaqtli suhbat.
+// Node.js (http + ws) + SQLite (node:sqlite, qo'shimcha bog'liqliksiz).
+// Imkoniyatlar: matn, rasm (ko'zgudan surat), "obraz kartasi" (aniq retsept),
+// band qilish taklifi (usta vaqt/narx taklif qiladi, mijoz tasdiqlaydi),
+// "yozmoqda…" ko'rsatkichi, o'qildi belgisi, onlayn holat, o'qilmaganlar soni.
+
+import http from 'node:http';
+import { randomBytes, randomUUID, randomInt, timingSafeEqual, createHash } from 'node:crypto';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import { openDb } from './db.js';
+import { TOPICS, fetchTopic, parseYoutubeId, fetchVideoStats, usefulness } from './youtube.js';
+import { sendSms, smsConfigured } from './sms.js';
+import { telegramConfigured, botUsername, startBot, tgSend, tgEscape } from './telegram.js';
+import { initPush, sendPush } from './push.js';
+import { paymentConfig, depositAmount, paymentUrl, handlePayme, handleClick } from './payments.js';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT ?? 8787);
+const DIST = path.join(ROOT, '..', 'dist');
+const UPLOADS = process.env.UPLOADS_DIR || path.join(ROOT, 'uploads');
+await mkdir(UPLOADS, { recursive: true });
+const PROD = process.env.NODE_ENV === 'production';
+// DEMO_MODE=1: SMS ulanmagan bo'lsa ham kirish kodi ekranda ko'rsatiladi (taqdimot uchun; haqiqiy foydalanuvchilar uchun o'chiring)
+const DEV_OTP = !smsConfigured() && (!PROD || process.env.DEMO_MODE === '1');
+const PUBLIC_URL = (process.env.PUBLIC_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
+
+const db = openDb(process.env.DB_PATH || path.join(ROOT, 'mirra.db'));
+const VAPID_PUBLIC = initPush(process.env.VAPID_FILE || path.join(ROOT, 'vapid.json'));
+const OTP_SECRET = process.env.OTP_SECRET || randomBytes(16).toString('hex');
+const YT_KEY = process.env.YOUTUBE_API_KEY || '';
+const ADMIN_CODE = process.env.ADMIN_CODE || 'mirra-admin';
+if (!process.env.ADMIN_CODE) console.warn('⚠  ADMIN_CODE o\'rnatilmagan — dev uchun "mirra-admin" ishlatilmoqda. Productionda albatta o\'zgartiring!');
+
+// ------------------------------------------------------------------ yordamchilar
+const json = (res, code, data) => {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(data));
+};
+const readBody = (req, limit) => new Promise((resolve, reject) => {
+  const chunks = [];
+  let size = 0;
+  req.on('data', (c) => {
+    size += c.length;
+    if (size > limit) { reject(Object.assign(new Error('too_large'), { code: 413 })); req.destroy(); return; }
+    chunks.push(c);
+  });
+  req.on('end', () => resolve(Buffer.concat(chunks)));
+  req.on('error', reject);
+});
+const adminAttempts = new Map();
+const safeEqual = (a, b) => {
+  const h = (x) => createHash('sha256').update(String(x)).digest();
+  return timingSafeEqual(h(a), h(b));
+};
+const authUser = (token) => (token ? db.userByToken(token) : null);
+const bearer = (req) => (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '') || null;
+// Telefonni bir xil ko'rinishga keltirish: "90 123 45 67", "998901234567" -> "+998901234567"
+const normPhone = (raw) => {
+  let d = String(raw ?? '').replace(/[^\d]/g, '');
+  if (d.length === 9) d = '998' + d;
+  return d ? '+' + d : '';
+};
+const readJson = async (req, limit = 10_000) => JSON.parse((await readBody(req, limit)).toString() || '{}');
+const otpHash = (phone, code) => createHash('sha256').update(`${OTP_SECRET}:${phone}:${code}`).digest('hex');
+const MASTER_NOT_FOUND = 'Bu raqam ustalar ro\'yxatida yo\'q. Salon administratoriga murojaat qiling.';
+// Oddiy xotiradagi rate-limit (bitta server nusxasi uchun yetarli)
+const buckets = new Map();
+function rateOk(key, max, windowMs) {
+  const now = Date.now();
+  const b = buckets.get(key) ?? { n: 0, reset: now + windowMs };
+  if (now > b.reset) { b.n = 0; b.reset = now + windowMs; }
+  b.n++;
+  buckets.set(key, b);
+  return b.n <= max;
+}
+setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (now > b.reset) buckets.delete(k); }, 600_000).unref();
+
+function finishLogin(res, { role, phone, name, specialty, tgChatId }) {
+  const user = db.upsertUser({ role, phone, name, specialty });
+  if (tgChatId) db.setTelegram(user.id, tgChatId);
+  const token = randomBytes(24).toString('hex');
+  db.createSession(token, user.id);
+  return json(res, 200, { user, token });
+}
+const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
+
+// Rasm turi magic-bytes bo'yicha (kengaytmaga ishonmaymiz)
+function imageType(buf) {
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  if (buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP') return 'webp';
+  return null;
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
+  '.wasm': 'application/wasm', '.tflite': 'application/octet-stream', '.task': 'application/octet-stream',
+  '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon',
+};
+
+async function serveFile(res, file, cache = 'no-cache') {
+  try {
+    const data = await readFile(file);
+    res.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream', 'cache-control': cache });
+    res.end(data);
+  } catch {
+    json(res, 404, { error: 'not_found' });
+  }
+}
+
+// ------------------------------------------------------------------ HTTP API
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const p = url.pathname;
+  try {
+    // ================= KIRISH =================
+    // Qaysi usullar yoqilgan: Telegram (bepul), SMS (Eskiz), dev (kod ekranda)
+    if (req.method === 'GET' && p === '/api/auth/methods') {
+      return json(res, 200, { telegram: telegramConfigured(), bot: botUsername() ?? null, sms: smsConfigured() || DEV_OTP, dev: DEV_OTP });
+    }
+
+    // 1-qadam: SMS kod so'rash
+    if (req.method === 'POST' && p === '/api/auth/request') {
+      const b = await readJson(req);
+      const role = b.role === 'master' ? 'master' : 'client';
+      const phone = normPhone(clean(b.phone, 20));
+      if (!/^\+998\d{9}$/.test(phone)) return json(res, 400, { error: 'Telefon raqamini +998 XX XXX XX XX ko\'rinishida kiriting' });
+      if (!smsConfigured() && !DEV_OTP) return json(res, 503, { error: 'SMS xizmati sozlanmagan. Telegram orqali kiring.' });
+      if (role === 'master' && !db.masterExists(phone)) return json(res, 403, { error: MASTER_NOT_FOUND });
+      const ip = req.socket.remoteAddress ?? '?';
+      if (!rateOk(`otp-ip:${ip}`, 10, 3600_000)) return json(res, 429, { error: 'Juda ko\'p so\'rov. Birozdan keyin urinib ko\'ring.' });
+      const prev = db.otpGet(phone, role);
+      if (prev && Date.now() - prev.created_at < 60_000) return json(res, 429, { error: 'Kodni qayta so\'rash uchun 1 daqiqa kuting', retryIn: Math.ceil((60_000 - (Date.now() - prev.created_at)) / 1000) });
+      const code = String(randomInt(100000, 1000000));
+      db.otpSave(phone, role, otpHash(phone, code), 5 * 60_000);
+      try {
+        if (smsConfigured()) await sendSms(phone, `MIRRA: tasdiqlash kodingiz ${code}. Kodni hech kimga bermang.`);
+      } catch (e) {
+        console.error(e.message);
+        return json(res, 502, { error: 'SMS yuborib bo\'lmadi. Telegram orqali kirib ko\'ring.' });
+      }
+      return json(res, 200, { ok: true, ...(DEV_OTP ? { devCode: code } : {}) });
+    }
+
+    // 2-qadam: kodni tekshirish
+    if (req.method === 'POST' && p === '/api/auth/verify') {
+      const b = await readJson(req);
+      const role = b.role === 'master' ? 'master' : 'client';
+      const phone = normPhone(clean(b.phone, 20));
+      const rec = db.otpGet(phone, role);
+      if (!rec || rec.expires_at < Date.now()) return json(res, 400, { error: 'Kod eskirgan. Yangi kod so\'rang.' });
+      if (rec.attempts >= 5) { db.otpDelete(phone, role); return json(res, 429, { error: 'Urinishlar tugadi. Yangi kod so\'rang.' }); }
+      if (!safeEqual(otpHash(phone, String(b.code ?? '').trim()), rec.code_hash)) {
+        db.otpAttempt(phone, role);
+        return json(res, 400, { error: `Kod noto'g'ri. Yana ${4 - rec.attempts} ta urinish qoldi.` });
+      }
+      db.otpDelete(phone, role);
+      return finishLogin(res, { role, phone, name: clean(b.name, 60), specialty: clean(b.specialty, 80) });
+    }
+
+    // Telegram orqali kirish (bepul)
+    if (req.method === 'POST' && p === '/api/auth/telegram/start') {
+      if (!telegramConfigured()) return json(res, 503, { error: 'Telegram bot sozlanmagan' });
+      const b = await readJson(req);
+      const ip = req.socket.remoteAddress ?? '?';
+      if (!rateOk(`tg-ip:${ip}`, 20, 3600_000)) return json(res, 429, { error: 'Juda ko\'p so\'rov' });
+      const nonce = randomBytes(12).toString('hex');
+      db.nonceCreate(nonce, { role: b.role === 'master' ? 'master' : 'client', name: clean(b.name, 60), specialty: clean(b.specialty, 80) }, 10 * 60_000);
+      return json(res, 200, { nonce, url: `https://t.me/${botUsername()}?start=${nonce}` });
+    }
+    if (req.method === 'GET' && p === '/api/auth/telegram/poll') {
+      const n = db.nonceGet(String(url.searchParams.get('nonce') ?? ''));
+      if (!n) return json(res, 410, { error: 'Havola eskirgan. Qaytadan urinib ko\'ring.' });
+      if (!n.phone) return json(res, 202, { pending: true });
+      db.nonceDelete(n.nonce);
+      if (n.role === 'master' && !db.masterExists(n.phone)) return json(res, 403, { error: MASTER_NOT_FOUND });
+      return finishLogin(res, { role: n.role, phone: n.phone, name: n.name, specialty: n.specialty, tgChatId: n.tg_chat_id });
+    }
+
+    // ================= TO'LOV TIZIMLARI (callback'lar — tashqi serverlardan) =================
+    if (req.method === 'POST' && p === '/api/payments/payme') {
+      let body;
+      try { body = JSON.parse((await readBody(req, 20_000)).toString()); } catch { return json(res, 200, { error: { code: -32700, message: { uz: 'JSON xato', ru: 'Ошибка парсинга', en: 'Parse error' } }, id: null }); }
+      return json(res, 200, payme(req.headers.authorization, body));
+    }
+    const clickStage = p.match(/^\/api\/payments\/click\/(prepare|complete)$/);
+    if (req.method === 'POST' && clickStage) {
+      const raw = (await readBody(req, 20_000)).toString();
+      const ct = req.headers['content-type'] ?? '';
+      const f = ct.includes('json') ? JSON.parse(raw || '{}') : Object.fromEntries(new URLSearchParams(raw));
+      return json(res, 200, click(clickStage[1], f));
+    }
+    if (req.method === 'GET' && p === '/api/payments/config') {
+      const c = paymentConfig();
+      return json(res, 200, { payme: c.payme, click: c.click, depositPercent: c.depositPercent });
+    }
+
+    // --- Parvarish moduli (ochiq)
+    if (req.method === 'GET' && p === '/api/care') {
+      const videos = db.careVideos().map((v) => ({ ...v, score: usefulness(v) }));
+      const byTopic = Object.fromEntries(Object.keys(TOPICS).map((t) => [t,
+        videos.filter((v) => v.topic === t).sort((a, b) => b.pinned - a.pinned || b.score - a.score)]));
+      return json(res, 200, { topics: TOPICS, videos: byTopic, live: Boolean(YT_KEY) });
+    }
+
+    // --- Admin kirish (maxfiy kod bilan)
+    if (req.method === 'POST' && p === '/api/admin/login') {
+      const ip = req.socket.remoteAddress ?? '?';
+      const att = adminAttempts.get(ip) ?? { n: 0, until: 0 };
+      if (att.until > Date.now()) return json(res, 429, { error: 'Juda ko\'p urinish. 15 daqiqadan keyin qayta urinib ko\'ring.' });
+      const b = JSON.parse((await readBody(req, 2_000)).toString() || '{}');
+      await new Promise((r) => setTimeout(r, 400)); // kod tanlashni sekinlashtirish
+      if (typeof b.code !== 'string' || !safeEqual(b.code, ADMIN_CODE)) {
+        att.n++;
+        if (att.n >= 8) { att.until = Date.now() + 15 * 60_000; att.n = 0; }
+        adminAttempts.set(ip, att);
+        return json(res, 401, { error: 'Kod noto\'g\'ri' });
+      }
+      adminAttempts.delete(ip);
+      const user = db.ensureAdmin();
+      const token = randomBytes(24).toString('hex');
+      db.createSession(token, user.id);
+      return json(res, 200, { user, token });
+    }
+
+    if (p.startsWith('/api/admin/')) {
+      const me = authUser(bearer(req));
+      if (!me || me.role !== 'admin') return json(res, 403, { error: 'forbidden' });
+      return adminRoute(req, res, p, url);
+    }
+
+    if (p.startsWith('/api/')) {
+      const me = authUser(bearer(req));
+      if (!me) return json(res, 401, { error: 'unauthorized' });
+
+      if (req.method === 'GET' && p === '/api/me') return json(res, 200, { user: me, telegram: Boolean(db.telegramOf(me.id)) });
+
+      // Web Push obunasi
+      if (req.method === 'GET' && p === '/api/push/key') return json(res, 200, { key: VAPID_PUBLIC });
+      if (req.method === 'POST' && p === '/api/push/subscribe') {
+        const sub = await readJson(req);
+        if (typeof sub?.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) return json(res, 400, { error: 'bad_subscription' });
+        db.pushSave(me.id, { endpoint: sub.endpoint.slice(0, 1000), keys: { p256dh: String(sub.keys.p256dh).slice(0, 200), auth: String(sub.keys.auth).slice(0, 100) } });
+        return json(res, 200, { ok: true });
+      }
+
+      // Oldindan to'lov uchun buyurtma
+      if (req.method === 'POST' && p === '/api/orders') {
+        const b = await readJson(req);
+        const provider = b.provider === 'click' ? 'click' : 'payme';
+        if (!paymentConfig()[provider]) return json(res, 400, { error: 'Bu to\'lov tizimi hali ulanmagan' });
+        const booking = db.message(String(b.bookingId ?? ''));
+        const conv = booking && db.conversation(booking.conv_id);
+        if (!conv || booking.kind !== 'booking' || conv.client_id !== me.id) return json(res, 404, { error: 'Band qilish topilmadi' });
+        if (booking.meta.status !== 'accepted') return json(res, 400, { error: 'Avval band qilishni tasdiqlang' });
+        if (!booking.meta.price) return json(res, 400, { error: 'Narx ko\'rsatilmagan' });
+        let order = db.orderForBooking(booking.id);
+        if (order?.status === 'paid') return json(res, 409, { error: 'Allaqachon to\'langan' });
+        if (!order) order = db.createOrder({ bookingId: booking.id, clientId: conv.client_id, masterId: conv.master_id, amount: depositAmount(booking.meta.price) });
+        return json(res, 200, { order: { id: order.id, amount: order.amount }, url: paymentUrl(provider, order, `${PUBLIC_URL}/#chat`) });
+      }
+
+      if (req.method === 'GET' && p === '/api/masters') {
+        return json(res, 200, { masters: db.masters().map((m) => ({ ...m, online: online.has(m.id) })) });
+      }
+
+      if (req.method === 'GET' && p === '/api/conversations') {
+        const list = db.conversationsFor(me).map((c) => ({ ...c, online: online.has(c.other.id) }));
+        return json(res, 200, { conversations: list });
+      }
+
+      if (req.method === 'POST' && p === '/api/conversations') {
+        const b = JSON.parse((await readBody(req, 2_000)).toString() || '{}');
+        if (me.role !== 'client') return json(res, 403, { error: 'Faqat mijoz yangi suhbat ochadi' });
+        const master = db.user(b.masterId);
+        if (!master || master.role !== 'master') return json(res, 404, { error: 'Usta topilmadi' });
+        return json(res, 200, { conversation: db.openConversation(me.id, master.id) });
+      }
+
+      const m = p.match(/^\/api\/conversations\/([\w-]+)\/messages$/);
+      if (req.method === 'GET' && m) {
+        const conv = db.conversation(m[1]);
+        if (!conv || (conv.client_id !== me.id && conv.master_id !== me.id)) return json(res, 404, { error: 'not_found' });
+        const before = url.searchParams.get('before');
+        return json(res, 200, { messages: db.messages(conv.id, before ? Number(before) : null, 50) });
+      }
+
+      if (req.method === 'POST' && p === '/api/upload') {
+        const buf = await readBody(req, 6 * 1024 * 1024);
+        const type = imageType(buf);
+        if (!type) return json(res, 415, { error: 'Faqat PNG, JPEG yoki WEBP rasm' });
+        const name = `${randomUUID()}.${type}`;
+        await writeFile(path.join(UPLOADS, name), buf);
+        return json(res, 200, { url: `/uploads/${name}` });
+      }
+      return json(res, 404, { error: 'not_found' });
+    }
+
+    if (req.method === 'GET' && p.startsWith('/uploads/')) {
+      const name = path.basename(p);
+      if (!/^[\w-]+\.(png|jpg|webp)$/.test(name)) return json(res, 404, { error: 'not_found' });
+      return serveFile(res, path.join(UPLOADS, name), 'public, max-age=31536000, immutable');
+    }
+
+    // Production: Vite build (dist) ni beramiz
+    if (req.method === 'GET' && existsSync(DIST)) {
+      const file = path.join(DIST, path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
+      if (p === '/admin' || p === '/admin/') return serveFile(res, path.join(DIST, 'admin.html'));
+      if (file.startsWith(DIST) && existsSync(file) && !file.endsWith(path.sep) && !file.endsWith(DIST)) return serveFile(res, file);
+      return serveFile(res, path.join(DIST, 'index.html'));
+    }
+    json(res, 404, { error: 'not_found' });
+  } catch (e) {
+    if (e.code === 413) return json(res, 413, { error: 'Fayl juda katta (6 MB gacha)' });
+    if (e instanceof SyntaxError) return json(res, 400, { error: 'bad_json' });
+    console.error(e);
+    json(res, 500, { error: 'server_error' });
+  }
+});
+
+// ------------------------------------------------------------------ ADMIN API
+async function adminRoute(req, res, p, url) {
+  const body = async () => JSON.parse((await readBody(req, 20_000)).toString() || '{}');
+  if (req.method === 'GET' && p === '/api/admin/stats') {
+    return json(res, 200, { ...db.stats(), online: online.size, youtube: Boolean(YT_KEY) });
+  }
+  if (req.method === 'GET' && p === '/api/admin/users') {
+    const role = url.searchParams.get('role') === 'master' ? 'master' : 'client';
+    return json(res, 200, { users: db.users(role).map((u) => ({ ...u, online: online.has(u.id) })) });
+  }
+  if (req.method === 'POST' && p === '/api/admin/masters') {
+    const b = await body();
+    const name = clean(b.name, 60), phone = normPhone(clean(b.phone, 20));
+    if (!name || phone.length < 7) return json(res, 400, { error: 'Ism va telefon kerak' });
+    try {
+      return json(res, 200, { user: db.createMaster({ name, phone, specialty: clean(b.specialty, 80), bio: clean(b.bio, 300) }) });
+    } catch (e) { return json(res, e.status ?? 500, { error: e.message }); }
+  }
+  let m = p.match(/^\/api\/admin\/users\/([\w-]+)$/);
+  if (m && req.method === 'PATCH') {
+    const b = await body();
+    const rating = b.rating == null ? null : Math.max(0, Math.min(5, Number(b.rating)));
+    return json(res, 200, { user: db.updateMaster(m[1], { name: b.name ? clean(b.name, 60) : null, specialty: b.specialty ? clean(b.specialty, 80) : null, bio: b.bio ? clean(b.bio, 300) : null, rating }) });
+  }
+  if (m && req.method === 'DELETE') {
+    for (const ws of online.get(m[1]) ?? []) ws.close(4001, 'deleted');
+    db.deleteUser(m[1]);
+    return json(res, 200, { ok: true });
+  }
+  if (req.method === 'GET' && p === '/api/admin/bookings') return json(res, 200, { bookings: db.bookings() });
+
+  if (req.method === 'GET' && p === '/api/admin/care') {
+    return json(res, 200, { topics: TOPICS, videos: db.careVideos().map((v) => ({ ...v, score: usefulness(v) })), youtube: Boolean(YT_KEY) });
+  }
+  if (req.method === 'POST' && p === '/api/admin/care') {
+    const b = await body();
+    const id = parseYoutubeId(b.url);
+    if (!id) return json(res, 400, { error: 'YouTube havolasi noto\'g\'ri' });
+    if (!TOPICS[b.topic]) return json(res, 400, { error: 'Mavzuni tanlang' });
+    let stats = null;
+    if (YT_KEY) { try { stats = await fetchVideoStats(id, YT_KEY); } catch (e) { console.warn(e.message); } }
+    db.careUpsert({
+      topic: b.topic, youtube_id: id, source: 'manual',
+      title: stats?.title ?? (clean(b.title, 200) || 'YouTube video'),
+      channel: stats?.channel ?? (clean(b.channel, 100) || null),
+      views: stats?.views ?? null, likes: stats?.likes ?? null, comments: stats?.comments ?? null, published_at: stats?.published_at ?? null,
+    });
+    return json(res, 200, { ok: true, withStats: Boolean(stats) });
+  }
+  if (req.method === 'POST' && p === '/api/admin/care/sync') {
+    if (!YT_KEY) return json(res, 400, { error: 'YOUTUBE_API_KEY o\'rnatilmagan. README dagi yo\'riqnomaga qarang.' });
+    const result = {};
+    for (const topic of Object.keys(TOPICS)) {
+      try {
+        const vids = await fetchTopic(topic, YT_KEY);
+        db.careClearApi(topic);
+        vids.forEach((v) => db.careUpsert(v));
+        result[topic] = vids.length;
+      } catch (e) { result[topic] = `xato: ${e.message}`; }
+    }
+    return json(res, 200, { result });
+  }
+  m = p.match(/^\/api\/admin\/care\/([\w-]+)$/);
+  if (m && req.method === 'DELETE') { db.careDelete(m[1]); return json(res, 200, { ok: true }); }
+  if (m && req.method === 'PATCH') { const b = await body(); db.carePin(m[1], !!b.pinned); return json(res, 200, { ok: true }); }
+  return json(res, 404, { error: 'not_found' });
+}
+
+// ------------------------------------------------------------------ WebSocket
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
+/** userId -> Set<WebSocket> (bir foydalanuvchi bir nechta qurilmada bo'lishi mumkin) */
+const online = new Map();
+
+const sendTo = (userId, msg) => {
+  const data = JSON.stringify(msg);
+  for (const ws of online.get(userId) ?? []) if (ws.readyState === 1) ws.send(data);
+};
+const peersOf = (userId) => db.contactsOf(userId);
+const broadcastPresence = (userId, isOnline) => {
+  for (const peer of peersOf(userId)) sendTo(peer, { type: 'presence', userId, online: isOnline });
+};
+
+const KINDS = new Set(['text', 'image', 'look', 'booking']);
+
+wss.on('connection', (ws, req) => {
+  const token = new URL(req.url, 'http://x').searchParams.get('token');
+  const me = authUser(token);
+  if (!me) { ws.close(4001, 'unauthorized'); return; }
+
+  if (!online.has(me.id)) { online.set(me.id, new Set()); broadcastPresence(me.id, true); }
+  online.get(me.id).add(ws);
+  ws.isAlive = true;
+  ws.on('pong', () => (ws.isAlive = true));
+
+  // Oddiy rate-limit: 20 xabar / 10 soniya
+  let bucket = 20;
+  const refill = setInterval(() => (bucket = Math.min(20, bucket + 2)), 1000);
+
+  ws.on('message', (raw) => {
+    let ev;
+    try { ev = JSON.parse(raw); } catch { return; }
+    const conv = ev.convId ? db.conversation(ev.convId) : null;
+    const inConv = conv && (conv.client_id === me.id || conv.master_id === me.id);
+    const other = inConv ? (conv.client_id === me.id ? conv.master_id : conv.client_id) : null;
+
+    if (ev.type === 'send' && inConv) {
+      if (--bucket < 0) return ws.send(JSON.stringify({ type: 'error', error: 'Juda tez yozyapsiz, biroz kuting' }));
+      const kind = KINDS.has(ev.kind) ? ev.kind : 'text';
+      if (kind === 'booking' && me.role !== 'master') return;
+      const body = clean(ev.body, 2000);
+      let meta = null;
+      if (kind === 'image') {
+        const u = String(ev.meta?.url ?? '');
+        if (!/^\/uploads\/[\w-]+\.(png|jpg|webp)$/.test(u)) return;
+        meta = { url: u };
+      } else if (kind === 'look') {
+        meta = sanitizeLook(ev.meta);
+      } else if (kind === 'booking') {
+        meta = {
+          date: clean(ev.meta?.date, 10), time: clean(ev.meta?.time, 5),
+          service: clean(ev.meta?.service, 80), price: Math.max(0, Math.min(1e9, Number(ev.meta?.price) || 0)),
+          duration: Math.max(0, Math.min(600, Number(ev.meta?.duration) || 0)), status: 'pending',
+        };
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date) || !/^\d{2}:\d{2}$/.test(meta.time)) return;
+      }
+      if (!body && kind === 'text') return;
+      const msg = db.addMessage({ convId: conv.id, senderId: me.id, kind, body, meta, clientId: clean(ev.clientId, 40) });
+      sendTo(me.id, { type: 'message', message: msg });
+      sendTo(other, { type: 'message', message: msg });
+      if (!online.has(other)) notifyOffline(other, me, msg);
+    }
+
+    if (ev.type === 'typing' && inConv) sendTo(other, { type: 'typing', convId: conv.id, userId: me.id });
+
+    if (ev.type === 'read' && inConv) {
+      const at = db.markRead(conv.id, me.id);
+      if (at) sendTo(other, { type: 'read', convId: conv.id, userId: me.id, at });
+    }
+
+    if (ev.type === 'booking_reply') {
+      const msg = db.message(ev.messageId);
+      const c = msg && db.conversation(msg.conv_id);
+      if (!c || c.client_id !== me.id || msg.kind !== 'booking' || msg.meta.status !== 'pending') return;
+      const updated = db.updateMeta(msg.id, { ...msg.meta, status: ev.accept ? 'accepted' : 'declined' });
+      sendTo(c.client_id, { type: 'message_update', message: updated });
+      sendTo(c.master_id, { type: 'message_update', message: updated });
+    }
+  });
+
+  ws.on('close', () => {
+    clearInterval(refill);
+    const set = online.get(me.id);
+    set?.delete(ws);
+    if (set && set.size === 0) { online.delete(me.id); broadcastPresence(me.id, false); }
+  });
+});
+
+// ------------------------------------------------------------------ BILDIRISHNOMALAR (bepul: Web Push + Telegram)
+const PREVIEW = { image: '📷 Rasm', look: '✦ Obraz kartasi', booking: '📅 Band qilish taklifi' };
+async function notifyOffline(userId, from, msg) {
+  const text = PREVIEW[msg.kind] ?? msg.body.slice(0, 120);
+  for (const sub of db.pushSubs(userId)) {
+    const r = await sendPush(sub, { title: from.name, body: text, url: '/#chat', tag: msg.conv_id });
+    if (r === 'gone') db.pushDelete(sub.endpoint);
+  }
+  const chat = db.telegramOf(userId);
+  if (chat && telegramConfigured()) tgSend(chat, `💬 <b>${tgEscape(from.name)}</b>: ${tgEscape(text)}\n\n${PUBLIC_URL}/#chat`);
+}
+
+// To'lov tasdiqlanganda: band qilish kartasini yangilaymiz va ustaga xabar beramiz
+function onPaid(order) {
+  const booking = db.message(order.booking_id);
+  if (!booking) return;
+  const updated = db.updateMeta(booking.id, { ...booking.meta, payment: { status: 'paid', amount: order.amount, provider: order.provider, at: order.paid_at } });
+  for (const uid of [order.client_id, order.master_id]) sendTo(uid, { type: 'message_update', message: updated });
+  const client = db.user(order.client_id);
+  const note = { id: 'paid', kind: 'text', conv_id: booking.conv_id, body: `✅ Oldindan to'lov qabul qilindi: ${order.amount.toLocaleString('ru-RU')} so'm` };
+  if (!online.has(order.master_id)) notifyOffline(order.master_id, client ?? { name: 'Mijoz' }, note);
+}
+const payme = handlePayme({ db, onPaid });
+const click = handleClick({ db, onPaid });
+
+function sanitizeLook(m = {}) {
+  const hex = (v) => (/^#[0-9a-f]{6}$/i.test(v) ? v : null);
+  const out = { items: [] };
+  for (const it of (Array.isArray(m.items) ? m.items : []).slice(0, 8)) {
+    out.items.push({ label: clean(it.label, 40), value: clean(it.value, 120), color: hex(it.color) });
+  }
+  const u = String(m.image ?? '');
+  if (/^\/uploads\/[\w-]+\.(png|jpg|webp)$/.test(u)) out.image = u;
+  return out;
+}
+
+// O'lik ulanishlarni tozalash
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) { ws.terminate(); continue; }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 30_000);
+
+startBot({ db, normPhone, publicUrl: PUBLIC_URL });
+server.listen(PORT, () => console.log(`MIRRA serveri: http://localhost:${PORT}`));
+
+// To'g'ri to'xtash (Docker, systemd)
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { server.close(); process.exit(0); });
