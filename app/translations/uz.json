@@ -729,5 +729,12 @@
   "academy.guide_free": "Bepul",
   "academy.guide_start": "Qo'llanmani boshlash",
   "academy.crafts_title": "Kasblar",
-  "academy.crafts_lead": "Noldan o'rganib, uydan daromad topish mumkin bo'lgan hunarlar."
+  "academy.crafts_lead": "Noldan o'rganib, uydan daromad topish mumkin bo'lgan hunarlar.",
+  "studio.measure_badge": "1-qadam · Hammasidan oldin",
+  "studio.measure_why": "Andoza va mato hisobi faqat to'g'ri o'lcham bilan aniq chiqadi. Avval shu qo'llanmani o'qing — keyin istalgan kiyimni tanlang.",
+  "studio.measure_fact_count": "7 ta asosiy o'lcham",
+  "studio.measure_fact_time": "10 daqiqa",
+  "studio.measure_fact_tool": "Faqat santimetr lenta",
+  "studio.measure_cta": "O'lcham olishni o'rganish",
+  "studio.garments_title": "Kiyim andozalari"
 }

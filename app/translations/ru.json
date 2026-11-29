@@ -729,5 +729,12 @@
   "academy.guide_free": "Бесплатно",
   "academy.guide_start": "Начать руководство",
   "academy.crafts_title": "Профессии",
-  "academy.crafts_lead": "Ремёсла, которые можно освоить с нуля и зарабатывать из дома."
+  "academy.crafts_lead": "Ремёсла, которые можно освоить с нуля и зарабатывать из дома.",
+  "studio.measure_badge": "Шаг 1 · Прежде всего",
+  "studio.measure_why": "Выкройка и расчёт ткани точны только при правильных мерках. Сначала прочитайте это руководство — потом выбирайте изделие.",
+  "studio.measure_fact_count": "7 основных мерок",
+  "studio.measure_fact_time": "10 минут",
+  "studio.measure_fact_tool": "Нужна только сантиметровая лента",
+  "studio.measure_cta": "Научиться снимать мерки",
+  "studio.garments_title": "Выкройки одежды"
 }

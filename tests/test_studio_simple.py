@@ -62,3 +62,12 @@ def test_calculation_page_validates(client):
     page = html.unescape(resp.get_data(as_text=True))
     assert resp.status_code == 400 and "oralig'ida" in page and "Mato enini ro'yxatdan tanlang" in page
     assert client.get("/studiya/uy-buyumlari/yoq").status_code == 404
+
+
+def test_measuring_guide_is_first_and_featured(client):
+    page = html.unescape(client.get("/studiya/").get_data(as_text=True))
+    feature = page.index("measure-feature")
+    assert feature < page.index("Kiyim andozalari") < page.index("Oddiy ko'ylak")
+    assert page.count('href="/studiya/olcham-olish"') >= 1
+    simple = page[page.index("Oddiy va foydali"):]
+    assert "/studiya/olcham-olish" not in simple  # not repeated in the list below

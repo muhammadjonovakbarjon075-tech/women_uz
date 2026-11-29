@@ -1061,3 +1061,11 @@ hr.stitch {
 .craft-hero--guide h1 { color: #FFFFFF; }
 .craft-hero--guide .lead { color: #E4DAFB; }
 .craft-hero--guide .craft-hero-frame { background: rgb(255 255 255 / .08); border-color: rgb(230 194 92 / .35); }
+
+/* studio: measuring guide comes first and stands apart */
+.measure-feature-art { width: min(100%, 230px); border-radius: 40% 40% 32% 32%; padding: 18px 26px; }
+.measure-feature-art svg { width: 100%; height: auto; display: block; }
+.measure-feature-art .mf-body { fill: rgb(255 255 255 / .12); stroke: rgb(255 255 255 / .35); stroke-width: 2; }
+.measure-feature-art .mf-line line { stroke: #E6C25C; stroke-width: 3; stroke-dasharray: 6 5; }
+.measure-feature-art .mf-num circle { fill: #E6C25C; }
+.measure-feature-art .mf-num text { fill: #1D1238; font: 700 13px var(--font-body); text-anchor: middle; }
