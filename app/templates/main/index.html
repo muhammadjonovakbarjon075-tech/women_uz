@@ -127,7 +127,7 @@
     {% endfor %}
     <ul class="mini-list">
       {% for a in guide_articles %}
-        <li><a href="{{ url_for('mahalla.guide_article', slug=a.slug) }}"><span class="mini-title">{{ a.title }}</span></a></li>
+        <li><a href="{{ url_for('mahalla.guide_article', slug=a.slug) }}"><span class="mini-title">{{ a|guide_text('title') }}</span></a></li>
       {% endfor %}
     </ul>
   </section>

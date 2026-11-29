@@ -36,8 +36,8 @@
       <li>
         <a class="guide-card guide-card--{{ a.category }}" href="{{ url_for('mahalla.guide_article', slug=a.slug) }}">
           <span class="guide-tag">{{ t('guide.cat.' ~ a.category) }}</span>
-          <h2>{{ a.title }}</h2>
-          <p>{{ a.summary }}</p>
+          <h2>{{ a|guide_text('title') }}</h2>
+          <p>{{ a|guide_text('summary') }}</p>
         </a>
       </li>
     {% endfor %}

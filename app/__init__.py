@@ -74,6 +74,10 @@ def create_app(config_name: str | None = None) -> Flask:
 
     app.add_template_filter(st, "st")
     app.add_template_filter(st_svg, "st_svg")
+    from .services.guide import guide_text, hotline_text
+
+    app.add_template_filter(guide_text, "guide_text")
+    app.add_template_filter(hotline_text, "hotline_text")
 
     @app.context_processor
     def inject_helpers():

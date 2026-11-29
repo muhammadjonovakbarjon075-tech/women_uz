@@ -43,10 +43,13 @@ def public_articles(category: str | None = None, q: str | None = None):
     if category in GUIDE_CATEGORIES:
         stmt = stmt.where(GuideArticle.category == category)
     q = clean_text(q, max_len=60)
-    if q:
-        like = f"%{q.lower()}%"
-        stmt = stmt.where(or_(GuideArticle.title.ilike(like), GuideArticle.summary.ilike(like), GuideArticle.body.ilike(like)))
-    return db.session.scalars(stmt).all()
+    if not q:
+        return db.session.scalars(stmt).all()
+    # match the text the visitor actually sees (Uzbek, or the Russian version of built-in articles)
+    needle = q.lower()
+    return [a for a in db.session.scalars(stmt).all()
+            if any(needle in (v or "").lower() for f in ("title", "summary", "body")
+                   for v in (getattr(a, f), guide_text(a, f)))]
 
 
 def hotlines():
@@ -143,3 +146,41 @@ def seed_guide() -> dict[str, int]:
             created["hotlines"] += 1
     db.session.commit()
     return created
+
+
+# ---------------------------------------------------------------- Russian version of the built-in texts
+
+def _same(a: str | None, b: str | None) -> bool:
+    return " ".join((a or "").split()) == " ".join((b or "").split())
+
+
+def guide_text(article, field: str) -> str:
+    """Russian title/summary/body for a built-in article while its Uzbek text is still the original;
+    an article the admin rewrote (or added) is shown as written."""
+    value = getattr(article, field)
+    from ..i18n import current_language
+    if current_language() != "ru":
+        return value
+    from ..content import rights_guide as g
+    from ..content.rights_guide_ru import ARTICLES_RU
+    original = next((a for a in g.ARTICLES if a["slug"] == article.slug), None)
+    ru = ARTICLES_RU.get(article.slug)
+    if original and ru and _same(value, original.get(field)):
+        return ru[field]
+    return value
+
+
+def hotline_text(hotline, field: str) -> str:
+    value = getattr(hotline, field)
+    from ..i18n import current_language
+    if current_language() != "ru":
+        return value
+    from ..content import rights_guide as g
+    from ..content.rights_guide_ru import HOTLINES_RU
+    original = next((h for h in g.HOTLINES if h[0] == hotline.number), None)
+    ru = HOTLINES_RU.get(hotline.number)
+    if original and ru:
+        idx = {"label": 1, "description": 2}[field]
+        if _same(value, original[idx]):
+            return ru[idx - 1]
+    return value

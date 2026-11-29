@@ -194,3 +194,27 @@ def test_csv_template_round_trip(client, admin):
     assert stats == {"added": 2, "skipped": 0, "invalid": 0}
     client.post("/kirish/chiqish")
     assert client.get("/mahalla/admin/namuna.csv").status_code in (302, 403)
+
+
+def test_guide_follows_language_and_admin_edits(client, app):
+    from app.content.rights_guide_ru import ARTICLES_RU, HOTLINES_RU
+    from app.content import rights_guide as g
+    from app.models import GuideArticle
+    from app.services import guide as guide_svc
+    assert set(ARTICLES_RU) == {a["slug"] for a in g.ARTICLES}
+    assert set(HOTLINES_RU) == {h[0] for h in g.HOTLINES}
+    guide_svc.seed_guide()
+    page = html.unescape(client.get("/mahalla/huquq/aliment").get_data(as_text=True))
+    assert "Aliment: bolalar uchun ta'minot" in page and "Алименты" not in page
+    client.post("/til/ru")
+    page = html.unescape(client.get("/mahalla/huquq/aliment").get_data(as_text=True))
+    assert "Алименты: содержание детей" in page and "Семейного кодекса" in page and "Aliment: bolalar" not in page
+    page = html.unescape(client.get("/mahalla/huquq").get_data(as_text=True))
+    assert "Телефон доверия для женщин" in page and "Защита от насилия: охранный ордер" in page
+    assert "Алименты" in html.unescape(client.get("/mahalla/huquq?q=алимент").get_data(as_text=True))
+    # once the admin rewrites the Uzbek text, the outdated translation is no longer shown
+    art = db.session.scalar(select(GuideArticle).where(GuideArticle.slug == "aliment"))
+    art.title = "Aliment: yangilangan tartib"
+    db.session.commit()
+    page = html.unescape(client.get("/mahalla/huquq/aliment").get_data(as_text=True))
+    assert "Aliment: yangilangan tartib" in page and "Алименты: содержание детей" not in page

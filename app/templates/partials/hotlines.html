@@ -6,8 +6,8 @@
         {% for h in hotlines %}
           <li>
             <a class="hotline-num" href="tel:{{ h.number|replace(' ', '') }}">{{ h.number }}</a>
-            <span class="hotline-label">{{ h.label }}</span>
-            {% if h.description and not compact %}<span class="hotline-desc">{{ h.description }}</span>{% endif %}
+            <span class="hotline-label">{{ h|hotline_text('label') }}</span>
+            {% if h.description and not compact %}<span class="hotline-desc">{{ h|hotline_text('description') }}</span>{% endif %}
           </li>
         {% endfor %}
       </ul>

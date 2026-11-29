@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% from "partials/hotlines.html" import hotline_strip with context %}
-{% block title %}{{ a.title }}{% endblock %}
+{% block title %}{{ a|guide_text('title') }}{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('mahalla.guide') }}">← {{ t('guide.title') }}</a></p>
 <div class="article-layout">
   <article class="guide-article">
     <a class="guide-tag guide-tag--{{ a.category }}" href="{{ url_for('mahalla.guide', bolim=a.category) }}">{{ t('guide.cat.' ~ a.category) }}</a>
     {% if not a.published %}<span class="badge badge--muted">{{ t('opp.status.draft') }}</span>{% endif %}
-    <h1>{{ a.title }}</h1>
-    <p class="lead">{{ a.summary }}</p>
+    <h1>{{ a|guide_text('title') }}</h1>
+    <p class="lead">{{ a|guide_text('summary') }}</p>
     <div class="prose guide-body">{{ body }}</div>
     <aside class="sources" aria-labelledby="src-h">
       <h2 id="src-h">{{ t('guide.sources') }}</h2>
@@ -30,7 +30,7 @@
     {% if related %}
       <section class="related">
         <h2>{{ t('guide.related') }}</h2>
-        <ul>{% for r in related %}<li><a href="{{ url_for('mahalla.guide_article', slug=r.slug) }}">{{ r.title }}</a></li>{% endfor %}</ul>
+        <ul>{% for r in related %}<li><a href="{{ url_for('mahalla.guide_article', slug=r.slug) }}">{{ r|guide_text('title') }}</a></li>{% endfor %}</ul>
       </section>
     {% endif %}
   </div>

@@ -228,7 +228,7 @@ def guide_article(slug):
     if article is None or (not article.published and not (current_user.is_authenticated and current_user.has_role("admin"))):
         abort(404)
     related = [a for a in guide_svc.public_articles(article.category) if a.id != article.id][:3]
-    return render_template("mahalla/guide_article.html", a=article, body=guide_svc.render_body(article.body),
+    return render_template("mahalla/guide_article.html", a=article, body=guide_svc.render_body(guide_svc.guide_text(article, "body")),
                            hotlines=guide_svc.hotlines(), related=related)
 
 
