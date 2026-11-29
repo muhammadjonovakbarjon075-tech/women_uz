@@ -1,7 +1,7 @@
 """Built-in courses. Order here = order of crafts on the Academy page."""
-from . import baking, beads, calligraphy, chocoberry, gypsum, knitting, resin, salon, sewing, smm, stylist
+from . import baking, beads, calligraphy, chocoberry, gypsum, knitting, mentors, resin, salon, sewing, smm, stylist
 
-ALL_COURSES = [sewing, beads, baking, smm, chocoberry, resin, gypsum, calligraphy, knitting, salon, stylist]
+ALL_COURSES = [mentors, sewing, beads, baking, smm, chocoberry, resin, gypsum, calligraphy, knitting, salon, stylist]
 
 # The platform owner reviewed the built-in courses and approved all of them on this date.
 # Built-in lessons are therefore seeded as "approved". The weekly `flask check-videos` still

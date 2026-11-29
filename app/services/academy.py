@@ -302,18 +302,19 @@ def seed_academy() -> dict[str, int]:
     created = {"crafts": 0, "lessons": 0, "approved": 0}
     for pos, course in enumerate(ALL_COURSES):
         if get_craft(course.CRAFT["slug"]) is None:
-            db.session.add(Craft(position=pos, **course.CRAFT))
+            db.session.add(Craft(position=getattr(course, "POSITION", pos), **course.CRAFT))
             created["crafts"] += 1
     db.session.flush()
 
     for course in ALL_COURSES:
         craft = get_craft(course.CRAFT["slug"])
         existing = {lesson.title: lesson for lesson in craft.lessons}
+        note = getattr(course, "APPROVAL_NOTE", OWNER_APPROVAL_NOTE)
         for pos, item in enumerate(course.LESSONS, start=1):
             lesson = existing.get(item["title"])
             if lesson is not None:
                 if lesson.author_id is None and lesson.status == "unchecked" and not lesson.review_note:
-                    lesson.status, lesson.review_note, lesson.reviewed_at = "approved", OWNER_APPROVAL_NOTE, approved_at
+                    lesson.status, lesson.review_note, lesson.reviewed_at = "approved", note, approved_at
                     created["approved"] += 1
                 continue
             video = item["video"]
@@ -321,7 +322,7 @@ def seed_academy() -> dict[str, int]:
                 craft=craft, position=pos, level=item["level"], title=item["title"], theory=item["theory"],
                 task=item["task"], youtube_id=video["id"], video_title=video["title"],
                 video_channel=video["channel"], video_lang=video["lang"], why_chosen=video["why"],
-                status="approved", review_note=OWNER_APPROVAL_NOTE, reviewed_at=approved_at,
+                status="approved", review_note=note, reviewed_at=approved_at,
             )
             for qpos, (text, options, correct) in enumerate(item["quiz"]):
                 lesson.questions.append(QuizQuestion(position=qpos, text=text, options=options, correct=correct))

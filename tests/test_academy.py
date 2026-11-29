@@ -60,7 +60,7 @@ def test_seed_is_idempotent_and_owner_approved(seeded):
     assert all(len(lesson.questions) == 3 and lesson.youtube_id for lesson in seeded.lessons)
     again = svc.seed_academy()
     assert again == {"crafts": 0, "lessons": 0, "approved": 0}
-    assert db.session.scalar(select(db.func.count(Craft.id))) == 11
+    assert db.session.scalar(select(db.func.count(Craft.id))) == 12
     for slug, n in {"xattotlik": 10, "toquvchilik": 10, "gozallik-saloni": 10, "stilist": 8,
                     "handmade": 8, "pazandalik": 10, "smm": 10}.items():
         assert len(svc.get_craft(slug).lessons) == n
@@ -279,7 +279,7 @@ def test_csv_export(client, seeded, admin):
     text = resp.data.decode("utf-8-sig")
     assert resp.mimetype == "text/csv"
     assert text.splitlines()[0].startswith("id,kasb,tartib")
-    assert len(text.strip().splitlines()) == 1 + 18 + 12 + 12 + 10 + 38 + 28
+    assert len(text.strip().splitlines()) == 1 + 8 + 18 + 12 + 12 + 10 + 38 + 28  # +8: ayol mentorlar
     assert "fVnH5MvEQsg" in text
 
 
@@ -287,7 +287,7 @@ def test_check_all_videos_demotes_dead(seeded):
     approve_all(seeded)
     dead = seeded.lessons[3].youtube_id
     stats = svc.check_all_videos(verify_video=lambda vid: VideoCheck("missing" if vid == dead else "ok"))
-    assert stats == {"ok": 18 + 12 + 12 + 10 + 38 + 28 - 1, "missing": 1, "error": 0}
+    assert stats == {"ok": 8 + 18 + 12 + 12 + 10 + 38 + 28 - 1, "missing": 1, "error": 0}
     assert seeded.lessons[3].status == "unchecked" and "ochilmadi" in seeded.lessons[3].review_note
     assert seeded.lessons[2].status == "approved"
 
@@ -469,3 +469,17 @@ def test_supply_link_district(client, seeded, admin):
     assert [(l.region, l.district) for l in links] == [("Samarqand", "Urgut tumani"), ("Samarqand", None)]
     public = html.unescape(client.get("/akademiya/tikuvchilik").get_data(as_text=True))
     assert "Urgut tumani, Samarqand" in public
+
+
+def test_mentors_course_is_first_and_complete(client, seeded):
+    crafts = svc.list_crafts()
+    assert crafts[0].slug == "ayol-mentorlar"
+    mentors = crafts[0]
+    assert len(mentors.lessons) == 8
+    assert all(l.status == "approved" and "so'rovi" in l.review_note for l in mentors.lessons)
+    assert all(len(l.questions) == 3 and len(l.youtube_id) == 11 for l in mentors.lessons)
+    assert len({l.youtube_id for l in mentors.lessons}) == 8
+    page = html.unescape(client.get("/akademiya/").get_data(as_text=True))
+    assert page.index("Ayol mentorlar") < page.index("Tikuvchilik")
+    first = html.unescape(client.get(f"/akademiya/ayol-mentorlar/dars/{mentors.lessons[0].id}").get_data(as_text=True))
+    assert "WBrmNHYTjss" in first and "Shohida Ibragimova" in first
