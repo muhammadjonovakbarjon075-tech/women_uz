@@ -77,8 +77,25 @@ def layout_svg(result: dict) -> str:
     return "".join(parts)
 
 
-def pattern_pdf(pieces: list[Piece], *, seam: float, hem: float, title: str, fonts_dir) -> bytes:
-    """All pieces at 1:1 scale, tiled over A4 pages with page labels and a 10 cm test square."""
+PDF_TEXT_UZ = {
+    "sheets": "Andoza 1:1 masshtabda, {rows} qator × {cols} ustun = {n} varaq.",
+    "print": "Chop etishda «Haqiqiy o'lcham / 100%» ni tanlang (moslashtirish o'chirilgan bo'lsin).",
+    "square_check": "Pastdagi kvadrat aniq 10 × 10 sm bo'lishi kerak — chizg'ich bilan tekshiring.",
+    "join": "Varaqlarni harf-raqam bo'yicha (A1, A2, B1...) yonma-yon qo'yib, chiziqlar ustma-ust tushadigan qilib yopishtiring.",
+    "allowance": "Tikuv zaxirasi qo'shilgan: choklarga {seam} sm, etakka {hem} sm. Uzuq chiziq — tikiladigan chiziq.",
+    "estimate": "Bu taxminiy andoza: avval arzon matodan sinab ko'ring.",
+    "square_label": "10 × 10 sm sinov kvadrati",
+    "on_fold": " · buklamaga",
+}
+
+
+def pattern_pdf(pieces: list[Piece], *, seam: float, hem: float, title: str, fonts_dir,
+                text: dict | None = None, name=lambda s: s) -> bytes:
+    """All pieces at 1:1 scale, tiled over A4 pages with page labels and a 10 cm test square.
+
+    `text` overrides the instruction lines (PDF_TEXT_UZ keys) and `name` translates piece names.
+    """
+    tx = {**PDF_TEXT_UZ, **(text or {})}
     margin, gap = 10, 3  # mm
     # lay pieces side by side on one big canvas (cm -> mm)
     items, x = [], 0.0
@@ -105,17 +122,13 @@ def pattern_pdf(pieces: list[Piece], *, seam: float, hem: float, title: str, fon
     pdf.cell(0, 8, title)
     pdf.set_font("Sans", "", 10)
     pdf.set_xy(margin, margin + 12)
-    pdf.multi_cell(page_w, 5.5,
-                   f"Andoza 1:1 masshtabda, {rows} qator × {cols} ustun = {rows * cols} varaq.\n"
-                   "Chop etishda «Haqiqiy o'lcham / 100%» ni tanlang (moslashtirish o'chirilgan bo'lsin).\n"
-                   "Pastdagi kvadrat aniq 10 × 10 sm bo'lishi kerak — chizg'ich bilan tekshiring.\n"
-                   "Varaqlarni harf-raqam bo'yicha (A1, A2, B1...) yonma-yon qo'yib, chiziqlar ustma-ust tushadigan qilib yopishtiring.\n"
-                   f"Tikuv zaxirasi qo'shilgan: choklarga {seam:g} sm, etakka {hem:g} sm. Uzuq chiziq — tikiladigan chiziq.\n"
-                   "Bu taxminiy andoza: avval arzon matodan sinab ko'ring.")
+    pdf.multi_cell(page_w, 5.5, "\n".join([
+        tx["sheets"].format(rows=rows, cols=cols, n=rows * cols), tx["print"], tx["square_check"], tx["join"],
+        tx["allowance"].format(seam=f"{seam:g}", hem=f"{hem:g}"), tx["estimate"]]))
     pdf.set_draw_color(0, 0, 0)
     pdf.rect(margin, margin + 70, 100, 100)
     pdf.set_xy(margin, margin + 172)
-    pdf.cell(100, 6, "10 × 10 sm sinov kvadrati", align="C")
+    pdf.cell(100, 6, tx["square_label"], align="C")
 
     for r in range(rows):
         for c in range(cols):
@@ -156,10 +169,10 @@ def pattern_pdf(pieces: list[Piece], *, seam: float, hem: float, title: str, fon
                 if margin < cx < margin + page_w - 30 and margin < cy < margin + page_h - 10:
                     pdf.set_font("Sans", "B", 11)
                     pdf.set_xy(cx - 25, cy - 4)
-                    pdf.cell(50, 6, p.name, align="C")
+                    pdf.cell(50, 6, name(p.name), align="C")
                     pdf.set_font("Sans", "", 8)
                     pdf.set_xy(cx - 25, cy + 2)
-                    pdf.cell(50, 5, f"× {p.qty}" + (" · buklamaga" if p.on_fold else ""), align="C")
+                    pdf.cell(50, 5, f"× {p.qty}" + (tx["on_fold"] if p.on_fold else ""), align="C")
             # page clip: white-out outside printable area so tiles join cleanly
             pdf.set_fill_color(255, 255, 255)
             pdf.rect(0, 0, 210, margin, "F")

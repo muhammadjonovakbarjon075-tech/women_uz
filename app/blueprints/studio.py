@@ -11,6 +11,7 @@ from ..models import MeasurementProfile
 from ..studio import garments as G
 from ..studio import guides, render
 from ..studio import simple as S
+from ..studio.i18n import st
 from ..studio.formulas import layout as L
 from ..studio.formulas import measurements as M
 from ..studio.formulas import dress, pants, skirt
@@ -178,8 +179,9 @@ def pattern_pdf(slug):
         abort(400)
     opts = _options(request.form, g["key"])
     built = _build(g, m, opts)
+    text = {k: t(f"studio.pdf_{k}") for k in render.PDF_TEXT_UZ}
     pdf = render.pattern_pdf(built["pieces"], seam=opts["seam"], hem=opts["hem"],
-                             title=f"Women UZ — {g['name']} andozasi", fonts_dir=FONTS)
+                             title=t("studio.pdf_title", name=st(g["name"])), fonts_dir=FONTS, text=text, name=st)
     return Response(pdf, mimetype="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="women-uz-{slug}-andoza.pdf"'})
 

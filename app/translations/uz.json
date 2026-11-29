@@ -702,5 +702,14 @@
   "studio.err_number": "Raqam yozing: {r} oralig'ida.",
   "studio.err_width": "Mato enini ro'yxatdan tanlang.",
   "studio.cm": "sm",
-  "mfy.csv_template": "Namuna faylni yuklab olish (barcha viloyat va tumanlar bilan) — Excel'da oching, «name» ustuniga MFY nomlarini yozing va shu yerga yuklang. Nomi bo'sh qatorlar o'tkazib yuboriladi."
+  "mfy.csv_template": "Namuna faylni yuklab olish (barcha viloyat va tumanlar bilan) — Excel'da oching, «name» ustuniga MFY nomlarini yozing va shu yerga yuklang. Nomi bo'sh qatorlar o'tkazib yuboriladi.",
+  "studio.pdf_title": "Women UZ — {name} andozasi",
+  "studio.pdf_sheets": "Andoza 1:1 masshtabda, {rows} qator × {cols} ustun = {n} varaq.",
+  "studio.pdf_print": "Chop etishda «Haqiqiy o'lcham / 100%» ni tanlang (moslashtirish o'chirilgan bo'lsin).",
+  "studio.pdf_square_check": "Pastdagi kvadrat aniq 10 × 10 sm bo'lishi kerak — chizg'ich bilan tekshiring.",
+  "studio.pdf_join": "Varaqlarni harf-raqam bo'yicha (A1, A2, B1...) yonma-yon qo'yib, chiziqlar ustma-ust tushadigan qilib yopishtiring.",
+  "studio.pdf_allowance": "Tikuv zaxirasi qo'shilgan: choklarga {seam} sm, etakka {hem} sm. Uzuq chiziq — tikiladigan chiziq.",
+  "studio.pdf_estimate": "Bu taxminiy andoza: avval arzon matodan sinab ko'ring.",
+  "studio.pdf_square_label": "10 × 10 sm sinov kvadrati",
+  "studio.pdf_on_fold": " · buklamaga"
 }

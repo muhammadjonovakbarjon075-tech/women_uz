@@ -62,3 +62,23 @@ def test_pattern_drawings_follow_language(client):
     page = html.unescape(client.post("/studiya/kuylak", data=FORM).get_data(as_text=True))
     assert "ПЕРЕД" in page and "СПИНКА" in page and "СГИБ" in page
     assert "OLD BO'LAK" not in page and "BUKLAMA" not in page
+
+
+def test_pattern_pdf_follows_language(client, monkeypatch):
+    from app.studio import render
+
+    from .test_studio import FORM
+    seen = {}
+    real = render.pattern_pdf
+
+    def spy(pieces, **kw):
+        seen.update(kw)
+        return real(pieces, **kw)
+
+    monkeypatch.setattr(render, "pattern_pdf", spy)
+    client.post("/til/ru")
+    resp = client.post("/studiya/kuylak/andoza.pdf", data=FORM)
+    assert resp.status_code == 200 and resp.data[:4] == b"%PDF"
+    assert seen["title"] == "Women UZ — выкройка: Простое платье"
+    from app.studio.i18n import st
+    assert "см" in seen["text"]["square_label"] and seen["name"] is st
