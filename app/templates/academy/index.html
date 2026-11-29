@@ -9,6 +9,36 @@
   </div>
 </header>
 
+{% for craft, lessons, done, info in guides %}
+  <section class="guide-feature" aria-labelledby="guide-{{ craft.slug }}">
+    <div class="guide-feature-text">
+      <p class="guide-badge"><span aria-hidden="true">✦</span> {{ t('academy.guide_badge') }}</p>
+      <h2 id="guide-{{ craft.slug }}"><a href="{{ url_for('academy.craft', slug=craft.slug) }}">{{ craft.name }}</a></h2>
+      <p class="guide-feature-lead">{{ craft.description }}</p>
+      <p class="guide-note">{{ t('academy.guide_note') }}</p>
+      <ul class="guide-facts">
+        <li>{{ t('academy.lessons_count', n=lessons|length) }}</li>
+        <li>{{ t('academy.guide_mentor_count', n=info.mentors|length) }}</li>
+        <li>{{ t('academy.guide_free') }}</li>
+      </ul>
+      {% if info.mentors %}<p class="guide-mentors"><strong>{{ t('academy.guide_mentors') }}:</strong> {{ info.mentors|join(', ') }}</p>{% endif %}
+      {% if lessons and current_user.is_authenticated %}
+        <div class="tape-progress guide-progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ lessons|length }}" aria-valuenow="{{ done|length }}" aria-label="{{ t('academy.progress', done=done|length, total=lessons|length) }}">
+          <span data-pct="{{ (100 * done|length / lessons|length)|round|int }}"></span>
+        </div>
+      {% endif %}
+      {% if lessons %}
+        <a class="btn btn--gold btn--large" href="{{ url_for('academy.craft', slug=craft.slug) }}">{{ t('academy.continue') if done else t('academy.guide_start') }}</a>
+      {% endif %}
+    </div>
+    <a class="guide-feature-art" href="{{ url_for('academy.craft', slug=craft.slug) }}" tabindex="-1" aria-hidden="true">{{ craft_visual(craft.slug, 'hero') }}</a>
+  </section>
+{% endfor %}
+
+<header class="section-head">
+  <h2 class="section-title section-title--first">{{ t('academy.crafts_title') }}</h2>
+  <p class="muted">{{ t('academy.crafts_lead') }}</p>
+</header>
 <ul class="craft-list">
   {% for craft, lessons, done in data %}
     <li class="craft-card{% if not lessons %} craft-card--empty{% endif %}">

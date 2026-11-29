@@ -18,12 +18,16 @@ bp = Blueprint("academy", __name__)
 @bp.get("/")
 def index():
     crafts = svc.list_crafts()
-    data = []
+    data, guides = [], []
     for craft in crafts:
         lessons = svc.approved_lessons(craft)
         done = svc.completed_ids(current_user, lessons)
-        data.append((craft, lessons, done))
-    return render_template("academy/index.html", data=data)
+        info = svc.guide_info(craft)
+        if info is not None:
+            guides.append((craft, lessons, done, info))
+        else:
+            data.append((craft, lessons, done))
+    return render_template("academy/index.html", data=data, guides=guides)
 
 
 @bp.get("/<slug>")
@@ -35,7 +39,7 @@ def craft(slug):
     return render_template(
         "academy/craft.html", craft=craft, lessons=lessons, done=done,
         next_lesson=svc.next_lesson(lessons, done), cert=cert, levels=LESSON_LEVELS,
-        supplies=svc.supply_links(craft),
+        supplies=svc.supply_links(craft), guide=svc.guide_info(craft),
     )
 
 

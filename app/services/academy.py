@@ -24,6 +24,17 @@ def list_crafts():
     return db.session.scalars(select(Craft).order_by(Craft.position, Craft.id)).all()
 
 
+def guide_info(craft_or_slug) -> dict | None:
+    """Mentor guides (not crafts) are shown separately: returns {"mentors": [...]} or None for a craft."""
+    from ..content import ALL_COURSES
+
+    slug = getattr(craft_or_slug, "slug", craft_or_slug)
+    for course in ALL_COURSES:
+        if course.CRAFT["slug"] == slug and getattr(course, "GUIDE", False):
+            return {"mentors": list(getattr(course, "MENTORS", []))}
+    return None
+
+
 def get_craft(slug: str) -> Craft | None:
     return db.session.scalar(select(Craft).where(Craft.slug == slug))
 

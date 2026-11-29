@@ -5,11 +5,19 @@
 {% block title %}{{ craft.name }}{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('academy.index') }}">← {{ t('academy.title') }}</a></p>
-<header class="page-head craft-hero">
+<header class="page-head craft-hero{% if guide %} craft-hero--guide{% endif %}">
   <div>
-    <p class="eyebrow">{{ t('academy.title') }}</p>
+    {% if guide %}
+      <p class="guide-badge"><span aria-hidden="true">✦</span> {{ t('academy.guide_badge') }}</p>
+    {% else %}
+      <p class="eyebrow">{{ t('academy.title') }}</p>
+    {% endif %}
     <h1>{{ craft.name }}</h1>
     <p class="lead">{{ craft.description }}</p>
+    {% if guide %}
+      <p class="guide-note">{{ t('academy.guide_note') }}</p>
+      {% if guide.mentors %}<p class="guide-mentors"><strong>{{ t('academy.guide_mentors') }}:</strong> {{ guide.mentors|join(', ') }}</p>{% endif %}
+    {% endif %}
   </div>
   <figure class="craft-hero-media">
     <div class="craft-hero-frame" aria-hidden="true">{{ craft_visual(craft.slug, 'hero') }}</div>

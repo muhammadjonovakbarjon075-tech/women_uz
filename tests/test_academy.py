@@ -483,3 +483,14 @@ def test_mentors_course_is_first_and_complete(client, seeded):
     assert page.index("Ayol mentorlar") < page.index("Tikuvchilik")
     first = html.unescape(client.get(f"/akademiya/ayol-mentorlar/dars/{mentors.lessons[0].id}").get_data(as_text=True))
     assert "WBrmNHYTjss" in first and "Shohida Ibragimova" in first
+
+
+def test_mentor_guide_shown_apart_from_crafts(client, seeded):
+    page = html.unescape(client.get("/akademiya/").get_data(as_text=True))
+    assert 'class="guide-feature"' in page and "Bu kasb emas" in page
+    assert page.index("guide-feature") < page.index(">Kasblar<") < page.index("Tikuvchilik")
+    craft_list = page[page.index(">Kasblar<"):]
+    assert "Ayol mentorlar" not in craft_list
+    guide_page = html.unescape(client.get("/akademiya/ayol-mentorlar").get_data(as_text=True))
+    assert "craft-hero--guide" in guide_page and "Shohida Ibragimova, Nargiz Sattarova" in guide_page
+    assert "craft-hero--guide" not in client.get("/akademiya/tikuvchilik").get_data(as_text=True)

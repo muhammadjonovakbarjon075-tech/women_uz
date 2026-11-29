@@ -1014,3 +1014,50 @@ hr.stitch {
 .mfy-contact { margin-bottom: var(--space); }
 .admin-split > * { min-width: 0; }
 .code-sample { max-width: 100%; overflow-x: auto; }
+
+/* ---- Academy: mentor guide (not a craft) — stands apart from the craft cards ---- */
+.guide-feature {
+  position: relative; display: grid; gap: 20px; align-items: center; overflow: hidden;
+  margin: 8px 0 calc(var(--space) * 1.5); padding: clamp(22px, 5vw, 40px);
+  border-radius: calc(var(--radius-lg) + 6px); color: #F6F1FF;
+  background: radial-gradient(120% 140% at 100% 0%, #6A3DC2 0%, rgb(106 61 194 / 0) 55%),
+              linear-gradient(135deg, #1D1238 0%, #2E1A5C 55%, #3E2580 100%);
+  border: 1px solid rgb(230 194 92 / .55);
+  box-shadow: 0 24px 60px -28px rgb(29 18 56 / .85), inset 0 1px 0 rgb(255 255 255 / .08);
+}
+.guide-feature::after {
+  content: ""; position: absolute; inset: auto -60px -80px auto; width: 240px; height: 240px; border-radius: 50%;
+  background: radial-gradient(circle, rgb(230 194 92 / .28), rgb(230 194 92 / 0) 70%); pointer-events: none;
+}
+@media (min-width: 820px) { .guide-feature { grid-template-columns: 1.35fr 1fr; } }
+.guide-feature h2 { margin: 6px 0 8px; font-size: clamp(1.6rem, 4.6vw, 2.3rem); line-height: 1.15; }
+.guide-feature h2 a { color: #FFFFFF; text-decoration: none; }
+.guide-feature h2 a:hover, .guide-feature h2 a:focus-visible { text-decoration: underline; text-decoration-color: #E6C25C; }
+.guide-feature-lead { color: #E4DAFB; font-size: 1.05rem; max-width: 60ch; }
+.guide-badge {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 6px 14px; border-radius: 999px;
+  background: rgb(230 194 92 / .16); border: 1px solid rgb(230 194 92 / .6); color: #F3D98A;
+  font-weight: 700; font-size: .9rem; letter-spacing: .02em;
+}
+.guide-note { margin: 12px 0; padding: 10px 14px; border-radius: var(--radius); background: rgb(255 255 255 / .08); color: #F6F1FF; max-width: 62ch; }
+.guide-facts { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 0 12px; }
+.guide-facts li { padding: 5px 12px; border-radius: 999px; background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .18); font-weight: 600; font-size: .92rem; }
+.guide-mentors { color: #E4DAFB; margin: 0 0 16px; }
+.guide-mentors strong { color: #F3D98A; }
+.guide-progress { max-width: 360px; margin-bottom: 14px; background: rgb(255 255 255 / .15); }
+.guide-feature-art { display: block; justify-self: center; width: min(100%, 340px); padding: 14px; border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 255 255 / .14), rgb(255 255 255 / .03) 70%); border: 1px solid rgb(230 194 92 / .35); }
+.guide-feature-art .craft-art { width: 100%; height: auto; display: block; }
+.section-head { margin: 0 0 14px; }
+.section-title--first { margin-top: 0; }
+
+/* craft page of a guide */
+.craft-hero--guide {
+  padding: clamp(20px, 4vw, 32px); border-radius: calc(var(--radius-lg) + 6px); color: #F6F1FF;
+  background: radial-gradient(120% 140% at 100% 0%, #6A3DC2 0%, rgb(106 61 194 / 0) 55%),
+              linear-gradient(135deg, #1D1238 0%, #2E1A5C 55%, #3E2580 100%);
+  border: 1px solid rgb(230 194 92 / .55);
+}
+.craft-hero--guide h1 { color: #FFFFFF; }
+.craft-hero--guide .lead { color: #E4DAFB; }
+.craft-hero--guide .craft-hero-frame { background: rgb(255 255 255 / .08); border-color: rgb(230 194 92 / .35); }

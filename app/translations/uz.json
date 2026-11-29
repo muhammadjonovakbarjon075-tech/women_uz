@@ -721,5 +721,13 @@
   "err.mfy_phone": "Telefon raqamini to'liq yozing: 9 ta raqam, masalan 66 123 45 67.",
   "err.mfy_address": "Manzilni to'liqroq yozing.",
   "err.faol_not_found": "Bu raqam bilan saytda ro'yxatdan o'tgan foydalanuvchi yo'q. «Faol» ustuni faolni biriktirish uchun: faol avval saytda ro'yxatdan o'tadi. MFY idorasining telefonini «Aloqa» ustuniga yozing.",
-  "mfy.admin_help": "«Aloqa» — MFY idorasining telefoni va manzili, saytda hammaga ko'rinadi. «Faol» — saytda ro'yxatdan o'tgan xotin-qizlar faolini mahallaga biriktirish (uning shaxsiy raqami saytda ko'rsatilmaydi)."
+  "mfy.admin_help": "«Aloqa» — MFY idorasining telefoni va manzili, saytda hammaga ko'rinadi. «Faol» — saytda ro'yxatdan o'tgan xotin-qizlar faolini mahallaga biriktirish (uning shaxsiy raqami saytda ko'rsatilmaydi).",
+  "academy.guide_badge": "Biznesga qadam · Mentorlar qo'llanmasi",
+  "academy.guide_note": "Bu kasb emas — o'z ishini boshlamoqchi bo'lgan ayollar uchun tajribali ayol mentorlardan qo'llanma: pul, maqsad, savdo va xatolardan saboq.",
+  "academy.guide_mentors": "Mentorlar",
+  "academy.guide_mentor_count": "{n} ta ayol mentor",
+  "academy.guide_free": "Bepul",
+  "academy.guide_start": "Qo'llanmani boshlash",
+  "academy.crafts_title": "Kasblar",
+  "academy.crafts_lead": "Noldan o'rganib, uydan daromad topish mumkin bo'lgan hunarlar."
 }

@@ -23,12 +23,12 @@ def index():
     from ..models import Lesson, Order
     from ..services import academy, guide, opportunities
 
-    crafts = academy.list_crafts()
+    crafts = [c for c in academy.list_crafts() if academy.guide_info(c) is None]  # mentor guides are not crafts
     lesson_counts = dict(db.session.execute(
         select(Lesson.craft_id, func.count(Lesson.id)).where(Lesson.status == "approved").group_by(Lesson.craft_id)).all())
     stats = {
         "crafts": len(crafts),
-        "lessons": sum(lesson_counts.values()),
+        "lessons": sum(lesson_counts.get(c.id, 0) for c in crafts),
         "orders": db.session.scalar(select(func.count(Order.id)).where(Order.status == "open")) or 0,
         "opportunities": opportunities.counts_by_scope()["all"],
         "guide": len(guide.public_articles()),

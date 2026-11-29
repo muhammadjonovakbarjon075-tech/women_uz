@@ -8,6 +8,8 @@ tekshiruvda ko'rib chiqishi mumkin.
 """
 
 POSITION = -1  # Academy sahifasida birinchi kurs
+GUIDE = True  # kasb emas: biznesga qadam qo'yuvchilar uchun qo'llanma (alohida dizaynda ko'rsatiladi)
+MENTORS = ["Shohida Ibragimova", "Nargiz Sattarova"]
 APPROVAL_NOTE = "Platforma egasining so'rovi bilan qo'shildi (2026-11-29)."
 
 CRAFT = {
