@@ -16,6 +16,8 @@ Mijoz salonga borishdan oldin yangi qiyofasini kamerada jonli ko'radi va yoqqan 
 | | Kirish Telegram yoki SMS kod orqali, maxfiylik siyosatiga rozilik bilan. **Hisobni o'chirish** — barcha suhbatlar va rasmlar butunlay o'chadi |
 | **Admin** (`/admin`) | Statistika, ustalarni qo'shish va tahrirlash, mijozlar, band qilishlar, parvarish videolarini boshqarish (YouTube sinxronlash) |
 
+**Ikki tilli:** o'zbek va rus tillari. Tepada **UZ / RU** tugmasi bor, brauzer tili ruscha bo'lsa sayt o'zi rus tilida ochiladi. Interfeys, parvarish maslahatlari, sanalar, server xabarlari, Telegram bot, bildirishnomalar, admin panel va maxfiylik siyosati tarjima qilingan. Yangi matn qo'shganda `src/i18n.js` lug'atiga ikkala tilda yozing: `npm test` biror tarjima tushib qolsa, buni darhol ko'rsatadi.
+
 Barcha AI hisob-kitoblari (soch segmentatsiyasi, yuzdagi 468 nuqta, qo'ldagi 21 nuqta) **brauzerning o'zida** bajariladi: kamera tasviri serverga yuborilmaydi.
 
 ## Tez boshlash (Windows, macOS, Linux)
@@ -55,7 +57,7 @@ Sinab ko'rish uchun:
 
 > Kamera faqat `localhost` yoki `https://` manzilida ishlaydi (brauzer xavfsizlik talabi).
 
-**Tekshirish:** `npm run check` buyrug'i ESLint, 26 ta testni (server API va unit) yurgizadi va production build'ni yig'adi.
+**Tekshirish:** `npm run check` buyrug'i ESLint va 33 ta testni (server API, unit, tarjima to'liqligi) yurgizadi va production build'ni yig'adi.
 
 **Sozlamalar:** `.env.example` faylini `.env` nomi bilan nusxalang va kerakli kalitlarni to'ldiring (Telegram bot, YouTube, to'lovlar). Bo'sh qoldirilsa ham loyiha ishlaydi.
 
@@ -141,9 +143,10 @@ server/
 npm test
 ```
 
-26 ta test:
+33 ta test:
 
-- **Server (18 ta):** rozilik, OTP kirish, ruxsatlar, WebSocket chat, begona suhbatdan himoya, band qilish, yaqin yozilishlar, Payme (to'liq oqim va xatolar), Click (imzo, prepare va complete), yuklash xavfsizligi, push, xavfsizlik sarlavhalari, hisobni o'chirish (rasmlar bilan), admin.
+- **Tarjima (6 ta):** har bir kalit ikkala tilda bor; HTML va JS'dagi barcha kalitlar lug'atda mavjud; ranglar nomlari, ruscha sanalar va server xatolari tarjima qilingan.
+- **Server (19 ta):** ruscha xato xabarlari, rozilik, OTP kirish, ruxsatlar, WebSocket chat, begona suhbatdan himoya, band qilish, yaqin yozilishlar, Payme (to'liq oqim va xatolar), Click (imzo, prepare va complete), yuklash xavfsizligi, push, xavfsizlik sarlavhalari, hisobni o'chirish (rasmlar bilan), admin.
 - **Unit (8 ta):** o'zbekcha formatlash, rang konversiyalari, k-means, teri ohangi, libos garmoniyasi, YouTube havolalari va foydalilik ko'rsatkichi, zaklad summasi va Payme havolasi.
 
 ```bash

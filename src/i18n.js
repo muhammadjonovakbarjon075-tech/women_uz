@@ -154,6 +154,8 @@ export const DICT = {
   'cam.fail': ["Kamerani ochib bo'lmadi. Surat yuklab ko'ring.", 'Не удалось открыть камеру. Попробуйте загрузить фото.'],
   'photo.fail': ["Suratni ochib bo'lmadi", 'Не удалось открыть фото'],
   'shot.saved': ['Surat saqlandi', 'Фото сохранено'],
+  'split.before': ['Oldin', 'До'],
+  'split.after': ['Keyin', 'После'],
   'compare.new': ['Yangi qiyofa', 'Новый образ'],
   'compare.ba': ['Oldin / keyin', 'До / после'],
   'hands.cameraOnly': ["Qo'lsiz rejim kamera bilan ishlaydi", 'Режим «без рук» работает с камерой'],
@@ -457,7 +459,8 @@ export function t(key, vars) {
 export const tn = (name) => (current === 'ru' ? NAMES_RU[name] ?? name : name);
 
 /** Sahifadagi barcha data-i18n* atributlarini qo'llash */
-export function applyI18n(root = document) {
+export function applyI18n(root = globalThis.document) {
+  if (!root) return; // brauzerdan tashqarida (testlar) — DOM yo'q
   root.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   root.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
   root.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });

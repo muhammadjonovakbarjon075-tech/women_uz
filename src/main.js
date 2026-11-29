@@ -7,6 +7,7 @@ import { initChat } from './chat.js';
 import { initCare } from './care.js';
 import { renderHeroArt } from './hero-art.js';
 import { t, tn, applyI18n, onLangChange, mountLangSwitch } from './i18n.js';
+import { goldDust, parallax, cursorGlow, scanBeam, sparkleAt, stickyHeader } from './fx.js';
 import {
   HAIR, LIPS, BROWS, hex2rgb, rgb2hex, kmeans, samplePixels, undertone, outfitHarmony, rgb2hsl,
 } from './palette.js';
@@ -181,6 +182,7 @@ LOOKS.forEach((L) => {
     setOn('hair', true); setOn('lip', true); setOn('brow', true);
     syncControls(L);
     toast(t('look.applied', { name: t(L.key) }));
+    sparkleAt(b);
   });
   $('#looks').appendChild(b);
 });
@@ -262,6 +264,7 @@ async function loadPhoto(file) {
 }
 
 function goLive() {
+  if (!stage.classList.contains('live') || source === photo) scanBeam(stage);
   stage.classList.add('live');
   document.body.classList.add('is-live');
   ['#btnSource', '#btnCompare', '#btnHands', '#btnShot', '#btnOutfit', '#btnShare'].forEach((s) => ($(s).disabled = false));
@@ -435,7 +438,7 @@ function loop(now) {
 
   const scale = Math.min(1, 1600 / Math.max(W, H));
   const cw = Math.round(W * scale), ch = Math.round(H * scale);
-  if (canvas.width !== cw || canvas.height !== ch) { renderer.resize(cw, ch); fitCanvas(); }
+  if (canvas.width !== cw || canvas.height !== ch) { renderer.resize(cw, ch); fitCanvas(); placeKnob(); }
   renderer.uploadFrame(source);
   renderer.draw({
     ...state,
@@ -458,14 +461,35 @@ function fitCanvas() {
   canvas.style.width = `${Math.floor(canvas.width * k)}px`;
   canvas.style.height = `${Math.floor(canvas.height * k)}px`;
 }
-new ResizeObserver(fitCanvas).observe(stage);
+new ResizeObserver(() => { fitCanvas(); placeKnob(); }).observe(stage);
 
 // ------------------------------------------------------------------ oldin / keyin
+// "Oldin / keyin" tutqichi va yorliqlari (kanvas ustida)
+const knob = Object.assign(document.createElement('div'), { className: 'split-knob', hidden: true });
+const tagBefore = Object.assign(document.createElement('div'), { className: 'split-tag', hidden: true });
+const tagAfter = Object.assign(document.createElement('div'), { className: 'split-tag', hidden: true });
+tagBefore.dataset.i18n = 'split.before';
+tagAfter.dataset.i18n = 'split.after';
+stage.append(knob, tagBefore, tagAfter);
+function placeKnob() {
+  const on = state.split >= 0;
+  [knob, tagBefore, tagAfter].forEach((e) => (e.hidden = !on));
+  if (!on) return;
+  const cr = canvas.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  const x = cr.left - sr.left + cr.width * state.split;
+  knob.style.left = `${x}px`;
+  knob.style.top = `${cr.top - sr.top + cr.height / 2}px`;
+  tagBefore.textContent = t('split.before');
+  tagAfter.textContent = t('split.after');
+  tagBefore.style.left = `${cr.left - sr.left + 12}px`;
+  tagAfter.style.right = `${sr.right - cr.right + 12}px`;
+}
 function setCompare(on) {
   state.split = on ? 0.5 : -1;
   $('#btnCompare').setAttribute('aria-pressed', String(on));
   stage.classList.toggle('comparing', on);
   photoDirty = true;
+  placeKnob();
 }
 $('#btnCompare').addEventListener('click', () => setCompare(state.split < 0));
 let dragging = false;
@@ -476,6 +500,7 @@ function moveSplit(e) {
   const r = canvas.getBoundingClientRect();
   state.split = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
   photoDirty = true;
+  placeKnob();
 }
 
 // ------------------------------------------------------------------ surat olish
@@ -491,6 +516,7 @@ function snapshot() {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }, 'image/png');
   toast(t('shot.saved'));
+  sparkleAt($('#btnShot'));
 }
 $('#btnShot').addEventListener('click', snapshot);
 
@@ -623,6 +649,7 @@ function renderOutfit() {
     $('#hairBWrap').hidden = false;
     setOn('hair', true); updateMaster();
     toast(t('outfit.applied'));
+    sparkleAt(apply);
   };
   out.appendChild(apply);
 }
@@ -693,6 +720,10 @@ $('#btnShare').addEventListener('click', async () => {
 });
 
 renderHeroArt();
+goldDust($('#intro'));
+parallax($('#intro'), [...document.querySelectorAll('.ph')]);
+cursorGlow('.habit, .mask, .video, .kpi, .master-card, .look');
+stickyHeader($('.top'));
 
 // Til almashganda: ma'lumotdan qurilgan elementlarni qayta yozamiz
 onLangChange(() => {
@@ -707,6 +738,7 @@ onLangChange(() => {
   if (lastPalette) renderMusePalette(lastPalette);
   renderOutfit();
   if (state.tone) showTone(state.tone);
+  placeKnob();
 });
 
 // PWA: service worker (push bildirishnomalar va AI modellarni keshlash)

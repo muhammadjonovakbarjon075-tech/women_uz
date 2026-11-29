@@ -4,6 +4,7 @@
 
 import { fmtTime, fmtDayLabel as fmtDay, fmtDate, fmtSum, shortMonth } from './format.js';
 import { t, getLang, onLangChange } from './i18n.js';
+import { sparkleAt } from './fx.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, cls, text) => {
@@ -329,7 +330,10 @@ export function initChat({ getLook, toast, showChat }) {
       const list = S.messages.get(ev.message.conv_id);
       const i = list?.findIndex((x) => x.id === ev.message.id) ?? -1;
       if (i >= 0) { list[i] = ev.message; if (S.active?.id === ev.message.conv_id) renderMessages(); }
-      if (ev.message.meta?.status === 'accepted') toast(t('chat.bookingConfirmed'));
+      if (ev.message.meta?.status === 'accepted') {
+        toast(t('chat.bookingConfirmed'));
+        requestAnimationFrame(() => sparkleAt([...document.querySelectorAll('.booking .status.accepted')].pop()));
+      }
     }
     if (ev.type === 'typing' && S.active?.id === ev.convId) showTyping();
     if (ev.type === 'read') {

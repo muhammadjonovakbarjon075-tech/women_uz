@@ -3,6 +3,7 @@ import { CARE as CARE_UZ, EVIDENCE as EVIDENCE_UZ } from './care-data.js';
 import { CARE_RU, EVIDENCE_RU } from './care-data-ru.js';
 import { compact } from './format.js';
 import { t, getLang, onLangChange } from './i18n.js';
+import { sparkleAt } from './fx.js';
 
 const CARE = () => (getLang() === 'ru' ? CARE_RU : CARE_UZ);
 const EVIDENCE = () => (getLang() === 'ru' ? EVIDENCE_RU : EVIDENCE_UZ);
@@ -113,7 +114,10 @@ export function initCare() {
         card.dataset.id = r.id;
         const tick = el('button', 'tick', '');
         tick.setAttribute('aria-label', t('care.done', { title: r.title }));
-        tick.addEventListener('click', () => toggleDone(r.id));
+        tick.addEventListener('click', () => {
+          toggleDone(r.id);
+          if ((state.days[today()] ?? []).includes(r.id)) sparkleAt(tick);
+        });
         const main = el('div', 'habit-main');
         const top = el('div', 'habit-top');
         top.append(el('span', 'when', r.time), evidence(r.ev, r.note));

@@ -71,6 +71,12 @@ test('kirish: maxfiylik siyosatiga rozilik majburiy', async () => {
   assert.match(r.data.error, /rozilik/);
 });
 
+test('kirish: x-lang: ru bo\'lsa xato ruscha qaytadi', async () => {
+  const r = await api('/api/auth/request', { method: 'POST', body: { role: 'client', phone: '1', consent: true }, headers: { 'x-lang': 'ru' } });
+  assert.equal(r.status, 400);
+  assert.equal(r.data.error, 'Введите номер в формате +998 XX XXX XX XX');
+});
+
 test('kirish: noto\'g\'ri raqam formati rad etiladi', async () => {
   const r = await api('/api/auth/request', { method: 'POST', body: { role: 'client', phone: '12345', consent: true } });
   assert.equal(r.status, 400);

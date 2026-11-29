@@ -378,3 +378,152 @@ main:not([hidden]) { animation: fadeIn .35s ease both; }
   .top-right { display: flex !important; }
   .top-right .chip, .top-right .fps { display: none; }
 }
+
+/* =====================================================================
+   DIZAYN 2.0 — "jonli atelye": aurora, tilla chang, 3D, nur effektlari
+   ===================================================================== */
+
+/* Sticky header: aylantirilganda shisha fon */
+.top { position: sticky; top: 0; z-index: 20; transition: background .3s, box-shadow .3s, backdrop-filter .3s; }
+.top.scrolled { background: rgba(255, 241, 246, .72); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 8px 30px -18px rgba(214, 36, 106, .45); }
+
+/* Intro: harakatlanuvchi aurora */
+.intro { isolation: isolate; }
+.intro::before {
+  content: ""; position: absolute; inset: -40%; z-index: -1; pointer-events: none;
+  background:
+    conic-gradient(from 0deg at 60% 40%, rgba(255, 92, 151, .0), rgba(255, 92, 151, .38), rgba(246, 210, 126, .32), rgba(255, 179, 204, .4), rgba(255, 92, 151, .0));
+  filter: blur(60px); opacity: .9;
+  animation: aurora 22s linear infinite;
+}
+@keyframes aurora { to { transform: rotate(360deg); } }
+.dust { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.intro-text, .collage { position: relative; z-index: 1; }
+
+/* Sarlavhadagi urg'u so'z — oqib turuvchi gradient */
+.intro h1 em {
+  background: linear-gradient(100deg, #ff5c97 0%, #e8256f 30%, #f1c15a 50%, #e8256f 70%, #ff5c97 100%);
+  background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shine 5s ease-in-out infinite;
+}
+@keyframes shine { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+/* Kollaj: 3D parallaks + suzish */
+.collage { perspective: 1000px; }
+.ph {
+  transform: translate3d(var(--px, 0), var(--py, 0), 0) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)) rotate(var(--rot, 0deg));
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1), box-shadow .4s;
+  transform-style: preserve-3d;
+}
+.ph:hover { box-shadow: 0 40px 70px -25px rgba(150, 10, 70, .6); }
+.ph-hair { --rot: -4deg; transform: translate3d(var(--px, 0), var(--py, 0), 0) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)) rotate(var(--rot)); }
+.ph-nails { --rot: 5deg; transform: translate3d(var(--px, 0), var(--py, 0), 0) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)) rotate(var(--rot)); }
+.ph-makeup { --rot: -2deg; transform: translate3d(var(--px, 0), var(--py, 0), 0) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)) rotate(var(--rot)); }
+.ph figcaption { transform: translateZ(30px); }
+/* Kartaga yaltiroq "glare" */
+.ph::before {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .45) 48%, transparent 60%);
+  background-size: 250% 100%; background-position: 120% 0; animation: glare 7s ease-in-out infinite;
+}
+.ph-nails::before { animation-delay: -2.3s; }
+.ph-makeup::before { animation-delay: -4.6s; }
+@keyframes glare { 0%, 60% { background-position: 120% 0; } 85%, 100% { background-position: -40% 0; } }
+
+/* AI yuklanish chizig'i */
+.load-msg:not(:empty) { display: flex; align-items: center; gap: 10px; }
+.load-msg:not(:empty)::before {
+  content: ""; width: 80px; height: 4px; border-radius: 4px; flex: none;
+  background: linear-gradient(90deg, rgba(232, 37, 111, .15), #e8256f, rgba(241, 193, 90, .9), rgba(232, 37, 111, .15));
+  background-size: 200% 100%; animation: loadbar 1.1s linear infinite;
+}
+@keyframes loadbar { to { background-position: -200% 0; } }
+
+/* AI skan nuri */
+.scan { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; border-radius: inherit; animation: scanfade 1.6s ease-out forwards; }
+.scan::before {
+  content: ""; position: absolute; left: 0; right: 0; height: 28%; top: -30%;
+  background: linear-gradient(180deg, transparent, rgba(255, 92, 151, .18) 60%, rgba(255, 222, 140, .55) 96%, rgba(255, 255, 255, .95) 100%);
+  box-shadow: 0 12px 40px rgba(255, 210, 120, .5);
+  animation: scanmove 1.4s cubic-bezier(.4, 0, .2, 1) forwards;
+}
+@keyframes scanmove { to { top: 105%; } }
+@keyframes scanfade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Oldin / keyin tutqichi */
+.split-knob {
+  position: absolute; z-index: 5; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  background: rgba(255, 255, 255, .92); backdrop-filter: blur(6px); box-shadow: 0 8px 24px -6px rgba(80, 0, 40, .5);
+  display: grid; place-items: center; color: var(--rose); font-weight: 900; font-size: 15px; letter-spacing: -1px;
+  pointer-events: none; transition: transform .15s;
+}
+.split-knob::after { content: "‹ ›"; }
+.split-tag {
+  position: absolute; z-index: 5; top: 14px; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 800;
+  letter-spacing: .08em; text-transform: uppercase; background: rgba(43, 10, 28, .55); color: #fff; backdrop-filter: blur(6px); pointer-events: none;
+}
+
+/* Rang namunalari: tooltip va tanlanganda to'lqin */
+.sw::after {
+  content: attr(aria-label); position: absolute; left: 50%; top: calc(100% + 6px); transform: translate(-50%, -4px);
+  white-space: nowrap; font-size: 11px; font-weight: 700; color: #fff; background: rgba(43, 10, 28, .85);
+  padding: 3px 8px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 6;
+}
+.sw:hover::after, .sw:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+.sw[aria-pressed="true"]::before {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--rose);
+  animation: ripple .7s ease-out; pointer-events: none;
+}
+@keyframes ripple { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+
+/* Interaktiv kartalar: kursor ortidan yorug'lik */
+.habit, .mask, .video, .kpi, .master-card, .look, .up-item { position: relative; }
+.habit::after, .mask::after, .video::after, .kpi::after, .master-card::after, .look::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(360px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 92, 151, .13), transparent 60%);
+}
+.habit:hover::after, .mask:hover::after, .video:hover::after, .kpi:hover::after, .master-card:hover::after, .look:hover::after { opacity: 1; }
+.habit, .mask { transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s, border-color .3s, background .3s; }
+.habit:hover, .mask:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+
+/* Uchqun portlashi */
+.sparkle-burst { position: fixed; z-index: 100; width: 0; height: 0; pointer-events: none; }
+.sparkle-burst i {
+  position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%;
+  background: radial-gradient(circle, #fff6d6, #f1c15a 60%, transparent 70%);
+  animation: burst .9s cubic-bezier(.2, .8, .3, 1) var(--d) forwards; opacity: 0;
+}
+.sparkle-burst i.rose { background: radial-gradient(circle, #fff, #ff5c97 60%, transparent 70%); }
+@keyframes burst {
+  0% { transform: translate(0, 0) scale(.4); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+}
+
+/* Panel sarlavhalari va tablar: silliq o'tish */
+.tab { transition: color .2s; }
+.tab[aria-selected="true"]::after { animation: tabin .35s cubic-bezier(.2, .8, .2, 1); }
+@keyframes tabin { from { transform: scaleX(.2); opacity: 0; } }
+.seg button { transition: color .2s, background .25s, box-shadow .25s; }
+
+/* Kamera tugmasi: "jonli" puls (soya bilan — tugma overflow:hidden bo'lgani uchun) */
+#btnCamera { animation: pulse 2.4s ease-out infinite; }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(232, 37, 111, .5), 0 10px 24px -10px rgba(232, 37, 111, .8); }
+  70%, 100% { box-shadow: 0 0 0 16px rgba(232, 37, 111, 0), 0 10px 24px -10px rgba(232, 37, 111, .8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro::before, .intro h1 em, .ph::before, #btnCamera, .load-msg::before { animation: none !important; }
+}
+
+/* Sahna faol bo'lmaguncha kanvas joy egallamasin (mobilda bo'sh blok paydo bo'lardi) */
+.stage:not(.live) #view { position: absolute; width: 1px !important; height: 1px !important; }
+
+@media (max-width: 900px) {
+  .top { gap: 10px; padding-top: 10px; }
+  .brand { order: 1; }
+  .top-right { order: 2; margin-left: auto; }
+  .views { order: 3; width: 100%; justify-content: space-between; }
+  .view-btn { flex: 1; justify-content: center; padding: 8px 6px; }
+  .logo { font-size: 24px; }
+}
