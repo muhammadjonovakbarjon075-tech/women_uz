@@ -27,7 +27,7 @@ from . import ValidationError
 MAX_INPUT_CHARS = 2000
 HISTORY_MESSAGES = 12          # last N messages sent to the model as context
 MAX_OUTPUT_TOKENS = 1024
-REQUEST_TIMEOUT = (10, 30)     # connect, read (no first byte in 30 s -> try the next provider)
+REQUEST_TIMEOUT = (10, 25)     # connect, read (no first byte in 30 s -> try the next provider)
 RETRY_NEXT_MODEL = {404, 429, 500, 503}  # Gemini answers that mean "try another model"
 GEMINI_THINKING_BUDGET = 512   # tokens; long "thinking" before the first word made answers time out
 
@@ -96,8 +96,9 @@ class GeminiProvider(Provider):
 
     def __init__(self):
         self.key = os.environ.get("GEMINI_API_KEY", "")
-        self.model = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
-        fallbacks = os.environ.get("GEMINI_FALLBACK_MODELS", "gemini-flash-lite-latest,gemini-2.5-flash")
+        # Lite first: fastest and least often overloaded; the bigger models are the fallbacks.
+        self.model = os.environ.get("GEMINI_MODEL", "gemini-flash-lite-latest")
+        fallbacks = os.environ.get("GEMINI_FALLBACK_MODELS", "gemini-flash-latest,gemini-2.5-flash")
         self.models = list(dict.fromkeys([self.model] + [m.strip() for m in fallbacks.split(",") if m.strip()]))
 
     def available(self) -> bool:
@@ -116,12 +117,18 @@ class GeminiProvider(Provider):
         last_error = None
         for model in self.models:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent"
-            resp = self._post(url, body)
-            if resp.status_code == 400 and "thinking" in resp.text.lower():
-                # this model does not accept a thinking budget: ask again with the model's defaults
-                resp.close()
-                body["generationConfig"].pop("thinkingConfig", None)
+            try:
                 resp = self._post(url, body)
+                if resp.status_code == 400 and "thinking" in resp.text.lower():
+                    # this model does not accept a thinking budget: ask again with the model's defaults
+                    resp.close()
+                    body["generationConfig"].pop("thinkingConfig", None)
+                    resp = self._post(url, body)
+            except (requests.Timeout, requests.ConnectionError) as exc:
+                # no answer in time: the model is overloaded, try the next one
+                last_error = exc
+                logger.warning("Gemini model %s did not answer: %s", model, describe_error(exc))
+                continue
             if resp.status_code in RETRY_NEXT_MODEL:
                 # busy, rate-limited or unknown model: try the next model before giving up on Gemini
                 last_error = requests.HTTPError(f"{model}: HTTP {resp.status_code}", response=resp)

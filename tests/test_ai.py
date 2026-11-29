@@ -328,3 +328,39 @@ def test_gemini_all_models_busy_raises(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "g")
     with pytest.raises(svc.AIUnavailable):
         list(svc.stream_with_fallback([svc.GeminiProvider()], [{"role": "user", "content": "x"}]))
+
+
+def test_gemini_timeout_falls_back_to_next_model(monkeypatch):
+    import requests
+
+    class R:
+        status_code, text = 200, ""
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def raise_for_status(self):
+            pass
+
+        def iter_lines(self, decode_unicode=True):
+            return iter(['data: {"candidates":[{"content":{"parts":[{"text":"Tez javob"}]}}]}'])
+
+    def fake_post(url, **kw):
+        if "slow-model" in url:
+            raise requests.ReadTimeout("Read timed out. (read timeout=25)")
+        return R()
+
+    monkeypatch.setattr(svc.requests, "post", fake_post)
+    monkeypatch.setenv("GEMINI_API_KEY", "g")
+    monkeypatch.setenv("GEMINI_MODEL", "slow-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "fast-model")
+    assert "".join(svc.GeminiProvider().stream([{"role": "user", "content": "x"}], "sys")) == "Tez javob"
+
+
+def test_gemini_default_model_order(monkeypatch):
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.delenv("GEMINI_FALLBACK_MODELS", raising=False)
+    assert svc.GeminiProvider().models == ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash"]

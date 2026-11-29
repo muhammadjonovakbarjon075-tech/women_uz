@@ -61,7 +61,7 @@ python -m pytest
 | `GEMINI_API_KEY` | AI uchun | Google AI Studio'dan olinadi. Bo'lmasa, Gemini o'tkazib yuboriladi. |
 | `GROQ_API_KEY` | AI uchun | console.groq.com'dan olinadi. Zaxira provayder. |
 | `AI_PROVIDERS` | yo'q | Tartib: `gemini,groq` (default). Kalitsiz sinash uchun: `fake`. |
-| `GEMINI_MODEL` / `GROQ_MODEL` | yo'q | Default `gemini-flash-latest` / `openai/gpt-oss-120b` — ishga tushirishdan oldin tekshiring. |
+| `GEMINI_MODEL` / `GROQ_MODEL` | yo'q | Default `gemini-flash-lite-latest` (band bo'lsa `GEMINI_FALLBACK_MODELS`) / `openai/gpt-oss-120b` — ishga tushirishdan oldin tekshiring. |
 | `AI_DAILY_LIMIT` | yo'q | Bir foydalanuvchiga kunlik savollar soni (default 30). |
 | `TELEGRAM_BOT_TOKEN` | bot uchun | @BotFather'dan olinadi |
 | `SITE_URL` | bot uchun | Bot havolalarida ishlatiladigan sayt manzili |
