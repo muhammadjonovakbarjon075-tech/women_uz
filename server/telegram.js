@@ -31,6 +31,26 @@ export const tgSend = (chatId, text, extra = {}) =>
 const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 export { esc as tgEscape };
 
+// Bot matnlari: foydalanuvchining Telegram tiliga qarab (language_code)
+const TXT = {
+  uz: {
+    welcome: '🌸 <b>MIRRA</b>ga xush kelibsiz!\n\nKirishni tasdiqlash uchun pastdagi tugma orqali telefon raqamingizni ulashing.',
+    share: '📱 Raqamni ulashish',
+    info: (url) => `🌸 Bu <b>MIRRA</b> boti. Kirish uchun saytdagi «Telegram orqali kirish» tugmasini bosing:\n${url}/#chat`,
+    own: '⚠️ Iltimos, tugma orqali <b>o\'z</b> raqamingizni ulashing.',
+    expired: 'Kirish havolasi eskirgan. Saytda «Telegram orqali kirish» tugmasini qayta bosing.',
+    ok: '✅ Raqam tasdiqlandi! Saytga qayting — siz avtomatik kirasiz.\n\nYangi xabarlar haqida shu yerda xabar beraman.',
+  },
+  ru: {
+    welcome: '🌸 Добро пожаловать в <b>MIRRA</b>!\n\nЧтобы подтвердить вход, поделитесь номером телефона кнопкой ниже.',
+    share: '📱 Поделиться номером',
+    info: (url) => `🌸 Это бот <b>MIRRA</b>. Чтобы войти, нажмите «Войти через Telegram» на сайте:\n${url}/#chat`,
+    own: '⚠️ Пожалуйста, поделитесь <b>своим</b> номером через кнопку.',
+    expired: 'Ссылка для входа устарела. Нажмите «Войти через Telegram» на сайте ещё раз.',
+    ok: '✅ Номер подтверждён! Вернитесь на сайт — вход выполнится автоматически.\n\nЗдесь я буду сообщать о новых сообщениях.',
+  },
+};
+
 /** @param {{ db: any, normPhone: (s:string)=>string, publicUrl: string }} deps */
 export function startBot({ db, normPhone, publicUrl }) {
   if (!telegramConfigured()) return;
@@ -41,16 +61,17 @@ export function startBot({ db, normPhone, publicUrl }) {
     const m = u.message;
     if (!m?.chat) return;
     const chatId = m.chat.id;
+    const T = String(m.from?.language_code ?? '').startsWith('ru') ? TXT.ru : TXT.uz;
 
     if (typeof m.text === 'string' && m.text.startsWith('/start')) {
       const nonce = m.text.split(' ')[1]?.trim();
       if (nonce && db.nonceGet(nonce)) {
         db.nonceBindChat(nonce, chatId);
-        await tgSend(chatId, '🌸 <b>MIRRA</b>ga xush kelibsiz!\n\nKirishni tasdiqlash uchun pastdagi tugma orqali telefon raqamingizni ulashing.', {
-          reply_markup: { keyboard: [[{ text: '📱 Raqamni ulashish', request_contact: true }]], resize_keyboard: true, one_time_keyboard: true },
+        await tgSend(chatId, T.welcome, {
+          reply_markup: { keyboard: [[{ text: T.share, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true },
         });
       } else {
-        await tgSend(chatId, `🌸 Bu <b>MIRRA</b> boti. Kirish uchun saytdagi «Telegram orqali kirish» tugmasini bosing:\n${publicUrl}/#chat`);
+        await tgSend(chatId, T.info(publicUrl));
       }
       return;
     }
@@ -58,16 +79,16 @@ export function startBot({ db, normPhone, publicUrl }) {
     if (m.contact) {
       // Faqat o'z raqamini ulashganini qabul qilamiz (boshqa odamning kontaktini emas)
       if (m.contact.user_id !== m.from?.id) {
-        await tgSend(chatId, '⚠️ Iltimos, tugma orqali <b>o\'z</b> raqamingizni ulashing.');
+        await tgSend(chatId, T.own);
         return;
       }
       const pending = db.nonceByChat(chatId);
       if (!pending) {
-        await tgSend(chatId, 'Kirish havolasi eskirgan. Saytda «Telegram orqali kirish» tugmasini qayta bosing.', { reply_markup: { remove_keyboard: true } });
+        await tgSend(chatId, T.expired, { reply_markup: { remove_keyboard: true } });
         return;
       }
       db.nonceVerify(pending.nonce, normPhone(m.contact.phone_number));
-      await tgSend(chatId, '✅ Raqam tasdiqlandi! Saytga qayting — siz avtomatik kirasiz.\n\nYangi xabarlar haqida shu yerda xabar beraman.', {
+      await tgSend(chatId, T.ok, {
         reply_markup: { remove_keyboard: true },
       });
     }

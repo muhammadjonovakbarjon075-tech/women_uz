@@ -17,6 +17,7 @@ import { sendSms, smsConfigured } from './sms.js';
 import { telegramConfigured, botUsername, startBot, tgSend, tgEscape } from './telegram.js';
 import { initPush, sendPush } from './push.js';
 import { paymentConfig, depositAmount, paymentUrl, handlePayme, handleClick } from './payments.js';
+import { tr, langOf, NOTE } from './i18n.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 8787);
@@ -61,6 +62,7 @@ const SECURITY_HEADERS = {
   ...(process.env.NODE_ENV === 'production' ? { 'strict-transport-security': 'max-age=31536000; includeSubDomains' } : {}),
 };
 const json = (res, code, data) => {
+  if (data && typeof data.error === 'string' && res.lang === 'ru') data = { ...data, error: tr(data.error, 'ru') };
   res.writeHead(code, { ...SECURITY_HEADERS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(data));
 };
@@ -112,8 +114,9 @@ async function removeUploads(urls = []) {
   }
 }
 
-function finishLogin(res, { role, phone, name, specialty, tgChatId }) {
+function finishLogin(res, { role, phone, name, specialty, tgChatId, lang }) {
   const user = db.upsertUser({ role, phone, name, specialty });
+  db.setLang(user.id, lang);
   if (tgChatId) db.setTelegram(user.id, tgChatId);
   db.setConsent(user.id); // rozilik login boshlanishida tekshirilgan
   const token = randomBytes(24).toString('hex');
@@ -153,6 +156,7 @@ async function serveFile(res, file, cache = 'no-cache') {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
+  res.lang = langOf(req);
   try {
     // ================= KIRISH =================
     // Qaysi usullar yoqilgan: Telegram (bepul), SMS (Eskiz), dev (kod ekranda)
@@ -197,7 +201,7 @@ const server = http.createServer(async (req, res) => {
         return json(res, 400, { error: `Kod noto'g'ri. Yana ${4 - rec.attempts} ta urinish qoldi.` });
       }
       db.otpDelete(phone, role);
-      return finishLogin(res, { role, phone, name: clean(b.name, 60), specialty: clean(b.specialty, 80) });
+      return finishLogin(res, { role, phone, name: clean(b.name, 60), specialty: clean(b.specialty, 80), lang: res.lang });
     }
 
     // Telegram orqali kirish (bepul)
@@ -217,7 +221,7 @@ const server = http.createServer(async (req, res) => {
       if (!n.phone) return json(res, 202, { pending: true });
       db.nonceDelete(n.nonce);
       if (n.role === 'master' && !db.masterExists(n.phone)) return json(res, 403, { error: MASTER_NOT_FOUND });
-      return finishLogin(res, { role: n.role, phone: n.phone, name: n.name, specialty: n.specialty, tgChatId: n.tg_chat_id });
+      return finishLogin(res, { role: n.role, phone: n.phone, name: n.name, specialty: n.specialty, tgChatId: n.tg_chat_id, lang: res.lang });
     }
 
     // ================= TO'LOV TIZIMLARI (callback'lar — tashqi serverlardan) =================
@@ -275,6 +279,7 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith('/api/')) {
       const me = authUser(bearer(req));
       if (!me) return json(res, 401, { error: 'unauthorized' });
+      if (req.headers['x-lang'] && me.lang !== res.lang) db.setLang(me.id, res.lang); // bildirishnomalar shu tilda keladi
 
       if (req.method === 'GET' && p === '/api/me') return json(res, 200, { user: me, telegram: Boolean(db.telegramOf(me.id)) });
 
@@ -487,7 +492,7 @@ wss.on('connection', (ws, req) => {
     const other = inConv ? (conv.client_id === me.id ? conv.master_id : conv.client_id) : null;
 
     if (ev.type === 'send' && inConv) {
-      if (--bucket < 0) return ws.send(JSON.stringify({ type: 'error', error: 'Juda tez yozyapsiz, biroz kuting' }));
+      if (--bucket < 0) return ws.send(JSON.stringify({ type: 'error', error: tr('Juda tez yozyapsiz, biroz kuting', db.langOf(me.id)) }));
       const kind = KINDS.has(ev.kind) ? ev.kind : 'text';
       if (kind === 'booking' && me.role !== 'master') return;
       const body = clean(ev.body, 2000);
@@ -539,9 +544,9 @@ wss.on('connection', (ws, req) => {
 });
 
 // ------------------------------------------------------------------ BILDIRISHNOMALAR (bepul: Web Push + Telegram)
-const PREVIEW = { image: '📷 Rasm', look: '✦ Obraz kartasi', booking: '📅 Band qilish taklifi' };
 async function notifyOffline(userId, from, msg) {
-  const text = PREVIEW[msg.kind] ?? msg.body.slice(0, 120);
+  const L = NOTE[db.langOf(userId)] ?? NOTE.uz;
+  const text = L[msg.kind] ?? msg.body.slice(0, 120);
   for (const sub of db.pushSubs(userId)) {
     const r = await sendPush(sub, { title: from.name, body: text, url: '/#chat', tag: msg.conv_id });
     if (r === 'gone') db.pushDelete(sub.endpoint);
@@ -557,8 +562,9 @@ function onPaid(order) {
   const updated = db.updateMeta(booking.id, { ...booking.meta, payment: { status: 'paid', amount: order.amount, provider: order.provider, at: order.paid_at } });
   for (const uid of [order.client_id, order.master_id]) sendTo(uid, { type: 'message_update', message: updated });
   const client = db.user(order.client_id);
-  const note = { id: 'paid', kind: 'text', conv_id: booking.conv_id, body: `✅ Oldindan to'lov qabul qilindi: ${order.amount.toLocaleString('ru-RU')} so'm` };
-  if (!online.has(order.master_id)) notifyOffline(order.master_id, client ?? { name: 'Mijoz' }, note);
+  const L = NOTE[db.langOf(order.master_id)] ?? NOTE.uz;
+  const note = { id: 'paid', kind: 'text', conv_id: booking.conv_id, body: L.paid(order.amount.toLocaleString('ru-RU')) };
+  if (!online.has(order.master_id)) notifyOffline(order.master_id, client ?? { name: L.client }, note);
 }
 const payme = handlePayme({ db, onPaid });
 const click = handleClick({ db, onPaid });

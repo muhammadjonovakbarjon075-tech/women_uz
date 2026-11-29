@@ -128,6 +128,7 @@ export function openDb(file) {
   const cols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
   if (!cols.includes('tg_chat_id')) db.exec('ALTER TABLE users ADD COLUMN tg_chat_id TEXT');
   if (!cols.includes('consent_at')) db.exec('ALTER TABLE users ADD COLUMN consent_at INTEGER');
+  if (!cols.includes('lang')) db.exec("ALTER TABLE users ADD COLUMN lang TEXT DEFAULT 'uz'");
 
   const q = (sql) => db.prepare(sql);
   const now = () => Date.now();
@@ -138,7 +139,7 @@ export function openDb(file) {
     insertUser: q('INSERT INTO users (id, role, name, phone, specialty, bio, rating, is_demo, created_at) VALUES (?,?,?,?,?,?,?,?,?)'),
     updateUser: q('UPDATE users SET name = COALESCE(NULLIF(?, \'\'), name), specialty = COALESCE(NULLIF(?, \'\'), specialty) WHERE id = ?'),
     session: q('INSERT INTO sessions (token, user_id, created_at) VALUES (?,?,?)'),
-    byToken: q('SELECT u.id, u.role, u.name, u.phone, u.specialty, u.bio, u.rating FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.created_at > ?'),
+    byToken: q('SELECT u.id, u.role, u.name, u.phone, u.specialty, u.bio, u.rating, u.lang FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.created_at > ?'),
     masters: q('SELECT id, name, specialty, bio, rating, is_demo FROM users WHERE role = \'master\' ORDER BY rating DESC, name'),
     conv: q('SELECT * FROM conversations WHERE id = ?'),
     convPair: q('SELECT * FROM conversations WHERE client_id = ? AND master_id = ?'),
@@ -293,6 +294,8 @@ export function openDb(file) {
     clickTxn: (id) => db.prepare('SELECT * FROM click_txns WHERE click_trans_id = ?').get(id) ?? null,
     clickUpdate: (id, status) => db.prepare('UPDATE click_txns SET status = ? WHERE click_trans_id = ?').run(status, id),
 
+    setLang: (userId, lang) => db.prepare('UPDATE users SET lang = ? WHERE id = ?').run(lang === 'ru' ? 'ru' : 'uz', userId),
+    langOf: (userId) => db.prepare('SELECT lang FROM users WHERE id = ?').get(userId)?.lang ?? 'uz',
     setConsent: (userId) => db.prepare('UPDATE users SET consent_at = COALESCE(consent_at, ?) WHERE id = ?').run(now(), userId),
     // Foydalanuvchining yaqin (bugundan boshlab) band qilishlari — usta va mijoz uchun
     upcomingBookings(userId, fromDate) {

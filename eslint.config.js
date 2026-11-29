@@ -23,6 +23,8 @@ export default [
       eqeqeq: ['error', 'smart'],
       'no-implicit-globals': 'error',
       'prefer-const': 'warn',
+      // Tashqi nomni (masalan, tarjima funksiyasi t) to'sib qo'yadigan o'zgaruvchilarni taqiqlaymiz
+      'no-shadow': ['error', { hoist: 'functions', allow: ['_', 'e', 'p', 'r', 'd', 's', 'm', 'b', 'i', 'k', 'x', 'c', 'n', 'v'] }],
     },
   },
 ];

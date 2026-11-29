@@ -12,25 +12,25 @@ export class Vision {
   mode = 'VIDEO';
 
   async init(onProgress = () => {}) {
-    onProgress('AI dvigatel yuklanmoqda…');
+    onProgress('ai.engine');
     const fileset = await FilesetResolver.forVisionTasks(`${import.meta.env.BASE_URL}wasm`);
 
     const make = async (delegate) => {
-      onProgress('Soch modeli tayyorlanmoqda…');
+      onProgress('ai.hair');
       this.segmenter = await ImageSegmenter.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: `${import.meta.env.BASE_URL}models/selfie_multiclass_256x256.tflite`, delegate },
         runningMode: 'VIDEO',
         outputCategoryMask: false,
         outputConfidenceMasks: true,
       });
-      onProgress('Yuz modeli tayyorlanmoqda…');
+      onProgress('ai.face');
       this.face = await FaceLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: `${import.meta.env.BASE_URL}models/face_landmarker.task`, delegate },
         runningMode: 'VIDEO',
         numFaces: 1,
         outputFaceBlendshapes: true,
       });
-      onProgress('Qo\'l modeli tayyorlanmoqda…');
+      onProgress('ai.hand');
       this.hands = await HandLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: `${import.meta.env.BASE_URL}models/hand_landmarker.task`, delegate },
         runningMode: 'VIDEO',

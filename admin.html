@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="uz">
+<html lang="uz" data-title-key="adm.title">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -15,11 +15,15 @@
   <!-- Kirish -->
   <section id="adminLogin" class="a-login">
     <form id="adminLoginForm" class="a-login-card">
+      <div class="lang-switch login-lang" role="group" aria-label="Tilni tanlash" data-i18n-aria="lang.switch">
+        <button type="button" data-lang="uz" aria-pressed="true">UZ</button>
+        <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+      </div>
       <span class="logo">MIRRA</span>
-      <p class="eyebrow">Boshqaruv paneli</p>
-      <label class="field"><span>Administrator kodi</span><input id="adminCode" type="password" autocomplete="current-password" required /></label>
+      <p class="eyebrow" data-i18n="adm.panel">Boshqaruv paneli</p>
+      <label class="field"><span data-i18n="adm.code">Administrator kodi</span><input id="adminCode" type="password" autocomplete="current-password" required /></label>
       <p id="adminError" class="error" role="alert"></p>
-      <button class="btn gold wide" type="submit">Kirish</button>
+      <button class="btn gold wide" type="submit" data-i18n="adm.login">Kirish</button>
     </form>
   </section>
 
@@ -28,28 +32,32 @@
       <span class="logo">MIRRA</span>
       <p class="eyebrow">Admin</p>
       <nav class="a-nav" id="adminNav">
-        <button data-sec="dash" aria-current="page">◈ Umumiy ko'rinish</button>
-        <button data-sec="masters">✂ Ustalar</button>
-        <button data-sec="clients">♡ Mijozlar</button>
-        <button data-sec="bookings">📅 Band qilishlar</button>
-        <button data-sec="care">▶ Parvarish videolari</button>
+        <button data-sec="dash" aria-current="page" data-i18n="adm.dash">◈ Umumiy ko'rinish</button>
+        <button data-sec="masters" data-i18n="adm.masters">✂ Ustalar</button>
+        <button data-sec="clients" data-i18n="adm.clients">♡ Mijozlar</button>
+        <button data-sec="bookings" data-i18n="adm.bookings">📅 Band qilishlar</button>
+        <button data-sec="care" data-i18n="adm.care">▶ Parvarish videolari</button>
       </nav>
-      <a class="a-link" href="/">← Ilovaga qaytish</a>
-      <button class="a-link" id="adminLogout">Chiqish</button>
+      <div class="lang-switch" role="group" aria-label="Tilni tanlash" data-i18n-aria="lang.switch">
+        <button type="button" data-lang="uz" aria-pressed="true">UZ</button>
+        <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+      </div>
+      <a class="a-link" href="/" data-i18n="adm.back">← Ilovaga qaytish</a>
+      <button class="a-link" id="adminLogout" data-i18n="logout">Chiqish</button>
     </aside>
 
     <main class="a-main">
       <!-- DASHBOARD -->
       <section data-sec="dash">
-        <header class="a-head"><h1>Umumiy ko'rinish</h1><button class="btn ghost sm" id="refreshBtn">↻ Yangilash</button></header>
+        <header class="a-head"><h1 data-i18n="adm.dashTitle">Umumiy ko'rinish</h1><button class="btn ghost sm" id="refreshBtn" data-i18n="adm.refresh">↻ Yangilash</button></header>
         <div class="kpis" id="kpis"></div>
         <div class="a-grid2">
           <div class="a-card">
-            <h3>So'nggi 14 kun — xabarlar</h3>
-            <div id="chart" class="chart" role="img" aria-label="Kunlik xabarlar grafigi"></div>
+            <h3 data-i18n="adm.chart">So'nggi 14 kun — xabarlar</h3>
+            <div id="chart" class="chart" role="img" aria-label="Kunlik xabarlar grafigi" data-i18n-aria="adm.chartAria"></div>
           </div>
           <div class="a-card">
-            <h3>Band qilishlar holati</h3>
+            <h3 data-i18n="adm.bkStatus">Band qilishlar holati</h3>
             <div id="bookingSummary" class="bk-summary"></div>
           </div>
         </div>
@@ -57,24 +65,24 @@
 
       <!-- USTALAR -->
       <section data-sec="masters" hidden>
-        <header class="a-head"><h1>Ustalar</h1><button class="btn gold sm" id="addMasterBtn">+ Usta qo'shish</button></header>
+        <header class="a-head"><h1 data-i18n="adm.mastersTitle">Ustalar</h1><button class="btn gold sm" id="addMasterBtn" data-i18n="adm.addMaster">+ Usta qo'shish</button></header>
         <div class="a-card table-wrap"><table class="a-table" id="mastersTable"></table></div>
       </section>
 
       <!-- MIJOZLAR -->
       <section data-sec="clients" hidden>
-        <header class="a-head"><h1>Mijozlar</h1></header>
+        <header class="a-head"><h1 data-i18n="adm.clientsTitle">Mijozlar</h1></header>
         <div class="a-card table-wrap"><table class="a-table" id="clientsTable"></table></div>
       </section>
 
       <!-- BAND QILISHLAR -->
       <section data-sec="bookings" hidden>
-        <header class="a-head"><h1>Band qilishlar</h1>
+        <header class="a-head"><h1 data-i18n="adm.bookingsTitle">Band qilishlar</h1>
           <div class="seg sm" id="bkFilter">
-            <button data-v="all" aria-checked="true">Hammasi</button>
-            <button data-v="pending" aria-checked="false">Kutilmoqda</button>
-            <button data-v="accepted" aria-checked="false">Tasdiqlangan</button>
-            <button data-v="declined" aria-checked="false">Rad etilgan</button>
+            <button data-v="all" aria-checked="true" data-i18n="adm.all">Hammasi</button>
+            <button data-v="pending" aria-checked="false" data-i18n="adm.st.pending">Kutilmoqda</button>
+            <button data-v="accepted" aria-checked="false" data-i18n="adm.st.accepted">Tasdiqlangan</button>
+            <button data-v="declined" aria-checked="false" data-i18n="adm.st.declined">Rad etilgan</button>
           </div>
         </header>
         <div class="a-card table-wrap"><table class="a-table" id="bookingsTable"></table></div>
@@ -82,15 +90,15 @@
 
       <!-- PARVARISH -->
       <section data-sec="care" hidden>
-        <header class="a-head"><h1>Parvarish videolari</h1><button class="btn gold sm" id="syncBtn">⟳ YouTube bilan sinxronlash</button></header>
+        <header class="a-head"><h1 data-i18n="adm.careTitle">Parvarish videolari</h1><button class="btn gold sm" id="syncBtn" data-i18n="adm.sync">⟳ YouTube bilan sinxronlash</button></header>
         <p class="hint" id="ytState"></p>
         <form class="a-card add-video" id="addVideoForm">
-          <h3>Videoni qo'lda qo'shish</h3>
+          <h3 data-i18n="adm.addVideo">Videoni qo'lda qo'shish</h3>
           <div class="add-row">
-            <input id="videoUrl" placeholder="https://www.youtube.com/watch?v=…" required aria-label="YouTube havolasi" />
-            <select id="videoTopic" aria-label="Mavzu"></select>
-            <input id="videoTitle" placeholder="Sarlavha (API kaliti bo'lmasa)" aria-label="Sarlavha" />
-            <button class="btn ghost sm" type="submit">Qo'shish</button>
+            <input id="videoUrl" placeholder="https://www.youtube.com/watch?v=…" required aria-label="YouTube havolasi" data-i18n-aria="adm.videoUrl" />
+            <select id="videoTopic" aria-label="Mavzu" data-i18n-aria="adm.topic"></select>
+            <input id="videoTitle" placeholder="Sarlavha (API kaliti bo'lmasa)" aria-label="Sarlavha" data-i18n-ph="adm.videoTitle" data-i18n-aria="adm.videoTitle" />
+            <button class="btn ghost sm" type="submit" data-i18n="adm.add">Qo'shish</button>
           </div>
         </form>
         <div id="careAdmin" class="care-admin"></div>
@@ -100,24 +108,24 @@
 
   <dialog id="masterDialog" class="sheet">
     <form id="masterForm" class="form">
-      <header><h3 id="masterDialogTitle">Usta qo'shish</h3><button type="button" class="icon-btn" data-close aria-label="Yopish">✕</button></header>
+      <header><h3 id="masterDialogTitle" data-i18n="adm.masterAdd">Usta qo'shish</h3><button type="button" class="icon-btn" data-close aria-label="Yopish" data-i18n-aria="close">✕</button></header>
       <input type="hidden" id="mId" />
-      <label class="field"><span>Ism familiya</span><input id="mName" required maxlength="60" /></label>
-      <label class="field" id="mPhoneField"><span>Telefon (usta shu raqam bilan kiradi)</span><input id="mPhone" type="tel" required /></label>
-      <label class="field"><span>Mutaxassislik</span><input id="mSpec" maxlength="80" placeholder="Kolorist · balayage" /></label>
-      <label class="field"><span>Qisqacha</span><input id="mBio" maxlength="300" /></label>
-      <label class="field"><span>Reyting (0–5)</span><input id="mRating" type="number" min="0" max="5" step="0.1" /></label>
+      <label class="field"><span data-i18n="adm.fullName">Ism familiya</span><input id="mName" required maxlength="60" /></label>
+      <label class="field" id="mPhoneField"><span data-i18n="adm.phoneHint">Telefon (usta shu raqam bilan kiradi)</span><input id="mPhone" type="tel" required /></label>
+      <label class="field"><span data-i18n="adm.spec">Mutaxassislik</span><input id="mSpec" maxlength="80" placeholder="Kolorist · balayage" data-i18n-ph="adm.specPh" /></label>
+      <label class="field"><span data-i18n="adm.bio">Qisqacha</span><input id="mBio" maxlength="300" /></label>
+      <label class="field"><span data-i18n="adm.rating">Reyting (0–5)</span><input id="mRating" type="number" min="0" max="5" step="0.1" /></label>
       <p class="error" id="masterError" role="alert"></p>
-      <button class="btn gold wide" type="submit">Saqlash</button>
+      <button class="btn gold wide" type="submit" data-i18n="adm.save">Saqlash</button>
     </form>
   </dialog>
 
   <dialog id="confirmDialog" class="sheet">
-    <h3>Ishonchingiz komilmi?</h3>
+    <h3 data-i18n="adm.sure">Ishonchingiz komilmi?</h3>
     <p class="hint" id="confirmText"></p>
     <div class="confirm-actions">
-      <button class="btn ghost" data-close>Bekor qilish</button>
-      <button class="btn danger" id="confirmYes">O'chirish</button>
+      <button class="btn ghost" data-close data-i18n="adm.cancel">Bekor qilish</button>
+      <button class="btn danger" id="confirmYes" data-i18n="adm.delete">O'chirish</button>
     </div>
   </dialog>
 

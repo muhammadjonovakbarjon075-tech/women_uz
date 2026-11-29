@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="uz">
+<html lang="uz" data-title-key="privacy.title">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -21,14 +21,21 @@
     .doc th, .doc td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
     .doc th { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
     .table-wrap { overflow-x: auto; }
-    .back { display: inline-block; margin-bottom: 14px; color: var(--rose); font-weight: 700; text-decoration: none; }
+    .doc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; }
+    .back { display: inline-block; color: var(--rose); font-weight: 700; text-decoration: none; }
     .muted { color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
   <main class="doc">
-    <a class="back" href="/">← MIRRA'ga qaytish</a>
-    <article>
+    <div class="doc-top">
+      <a class="back" href="/" data-i18n="privacy.back">← MIRRA'ga qaytish</a>
+      <div class="lang-switch" role="group" aria-label="Tilni tanlash" data-i18n-aria="lang.switch">
+        <button type="button" data-lang="uz" aria-pressed="true">UZ</button>
+        <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+      </div>
+    </div>
+    <article data-doc-lang="uz">
       <p class="eyebrow">Hujjat</p>
       <h1>Maxfiylik siyosati</h1>
       <p class="muted">Kuchga kirgan sana: 2026-yil 29-noyabr</p>
@@ -49,6 +56,7 @@
             <tr><td>Band qilishlar (sana, vaqt, xizmat, narx)</td><td>Yozilishlarni boshqarish</td></tr>
             <tr><td>Telegram chat raqami (Telegram orqali kirsangiz)</td><td>Kirishni tasdiqlash va yangi xabarlar haqida xabar berish</td></tr>
             <tr><td>Bildirishnoma obunasi (ruxsat bersangiz)</td><td>Ilova yopiq bo'lganda xabar haqida ogohlantirish</td></tr>
+            <tr><td>Interfeys tili</td><td>Bildirishnomalarni siz tanlagan tilda yuborish</td></tr>
             <tr><td>To'lov holati (to'langan summa va vaqt)</td><td>Oldindan to'lovni tasdiqlash. Karta ma'lumotlari bizga kelmaydi, ular faqat Payme yoki Click tomonida qoladi</td></tr>
           </tbody>
         </table>
@@ -76,6 +84,56 @@
       <h2>6. O'zgarishlar</h2>
       <p>Siyosat o'zgarsa, shu sahifada yangi sana bilan e'lon qilamiz.</p>
     </article>
+    <article data-doc-lang="ru" hidden>
+      <p class="eyebrow">Документ</p>
+      <h1>Политика конфиденциальности</h1>
+      <p class="muted">Дата вступления в силу: 29 ноября 2026 г.</p>
+
+      <p>MIRRA — сервис, позволяющий примерить новый образ до визита в салон и связаться с мастером. Здесь простыми словами объясняем, какие данные мы получаем, зачем их используем и как их удалить.</p>
+
+      <h2>1. Камера и фотографии</h2>
+      <p><b>Изображение с камеры в разделе «Зеркало» и загруженные вами фото не покидают ваше устройство.</b> AI, распознающий волосы, лицо и руки, работает прямо в браузере — изображение не отправляется на сервер и не сохраняется.</p>
+      <p>Фото загружается на сервер и становится видно собеседнику, только если вы сами нажали «Отправить мастеру» или прикрепили изображение в чате.</p>
+
+      <h2>2. Какие данные мы храним</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Данные</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td>Имя и номер телефона</td><td>Идентификация аккаунта и показ мастеру, кто ему пишет</td></tr>
+            <tr><td>Сообщения в чате и отправленные фото</td><td>Отображение истории переписки обеим сторонам</td></tr>
+            <tr><td>Записи (дата, время, услуга, цена)</td><td>Управление записями</td></tr>
+            <tr><td>ID чата Telegram (если вы вошли через Telegram)</td><td>Подтверждение входа и уведомления о новых сообщениях</td></tr>
+            <tr><td>Подписка на уведомления (если вы разрешили)</td><td>Оповещения, когда приложение закрыто</td></tr>
+            <tr><td>Язык интерфейса</td><td>Уведомления на выбранном вами языке</td></tr>
+            <tr><td>Статус оплаты (сумма и время)</td><td>Подтверждение предоплаты. Данные карты к нам не поступают — они остаются только у Payme или Click</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Ваш ежедневный план в разделе «Уход» хранится только в браузере (на вашем устройстве).</p>
+
+      <h2>3. Кому передаются данные</h2>
+      <ul>
+        <li>Ваши сообщения видит только мастер (или клиент), с которым вы переписываетесь.</li>
+        <li>Администратор салона видит статистику и список записей для контроля качества сервиса.</li>
+        <li>Для работы сервиса используются внешние сервисы: Telegram (вход и уведомления), Eskiz.uz (SMS, если подключено), Payme и Click (оплата), службы уведомлений браузеров, хостинг сервера.</li>
+        <li>Мы не продаём ваши данные для рекламы и не передаём их третьим лицам.</li>
+      </ul>
+
+      <h2>4. Сколько хранятся данные</h2>
+      <p>Данные хранятся, пока существует ваш аккаунт. Сессия входа действует 30 дней, коды подтверждения удаляются через 5 минут.</p>
+
+      <h2>5. Ваши права</h2>
+      <ul>
+        <li><b>Удаление аккаунта:</b> в разделе «Чат» внизу левой панели есть кнопка «Удалить аккаунт». После нажатия ваш аккаунт, все переписки, фото и записи удаляются сразу и безвозвратно.</li>
+        <li><b>Отключение уведомлений:</b> в настройках браузера или блокировкой бота в Telegram.</li>
+        <li>По вопросам обращайтесь к администратору салона.</li>
+      </ul>
+
+      <h2>6. Изменения</h2>
+      <p>При изменении политики мы опубликуем её на этой странице с новой датой.</p>
+    </article>
   </main>
+  <script type="module" src="/src/privacy.js"></script>
 </body>
 </html>

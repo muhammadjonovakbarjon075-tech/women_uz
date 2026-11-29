@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="uz">
+<html lang="uz" data-title-key="meta.title">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -22,16 +22,20 @@
   <header class="top">
     <div class="brand">
       <span class="logo">MIRRA</span>
-      <span class="tag">AI go'zallik ko'zgusi</span>
+      <span class="tag" data-i18n="tagline">AI go'zallik ko'zgusi</span>
     </div>
-    <nav class="views" aria-label="Bo'limlar">
-      <button class="view-btn" data-view="mirror" aria-current="page">Ko'zgu</button>
-      <button class="view-btn" data-view="care">Parvarish</button>
-      <button class="view-btn" data-view="chat">Chat <span id="unreadBadge" class="badge" hidden>0</span></button>
+    <nav class="views" aria-label="Bo'limlar" data-i18n-aria="nav.aria">
+      <button class="view-btn" data-view="mirror" aria-current="page" data-i18n="nav.mirror">Ko'zgu</button>
+      <button class="view-btn" data-view="care" data-i18n="nav.care">Parvarish</button>
+      <button class="view-btn" data-view="chat"><span data-i18n="nav.chat">Chat</span> <span id="unreadBadge" class="badge" hidden>0</span></button>
     </nav>
     <div class="top-right">
       <span id="undertone" class="chip" hidden></span>
-      <span id="fps" class="fps" title="Kadr/soniya"></span>
+      <span id="fps" class="fps" title="Kadr/soniya" data-i18n-title="fps.title"></span>
+      <div class="lang-switch" role="group" aria-label="Tilni tanlash" data-i18n-aria="lang.switch">
+        <button type="button" data-lang="uz" aria-pressed="true">UZ</button>
+        <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+      </div>
     </div>
   </header>
 
@@ -39,78 +43,76 @@
   <main class="layout" id="view-mirror">
     <section class="stage-wrap">
       <div id="stage" class="stage">
-        <canvas id="view" width="1280" height="720" aria-label="Jonli ko'rinish"></canvas>
+        <canvas id="view" width="1280" height="720" aria-label="Jonli ko'rinish" data-i18n-aria="stage.aria"></canvas>
 
         <div id="intro" class="intro">
           <div class="intro-text">
-            <p class="eyebrow">Salonga borishdan oldin</p>
-            <h1>Yangi qiyofangizni <em>hoziroq</em> ko'ring</h1>
-            <p class="lead">Soch rangi, qosh, lab, shellac va xina — kamerada, real vaqtda. Yoqqanini bir bosishda ustangizga yuboring.</p>
+            <p class="eyebrow" data-i18n="intro.eyebrow">Salonga borishdan oldin</p>
+            <h1 data-i18n-html="intro.title">Yangi qiyofangizni <em>hoziroq</em> ko'ring</h1>
+            <p class="lead" data-i18n="intro.lead">Soch rangi, qosh, lab, shellac va xina — kamerada, real vaqtda. Yoqqanini bir bosishda ustangizga yuboring.</p>
             <div class="intro-actions">
-              <button id="btnCamera" class="btn gold">Kamerani yoqish</button>
-              <label class="btn ghost" for="photoInput">Surat yuklash</label>
+              <button id="btnCamera" class="btn gold" data-i18n="intro.camera">Kamerani yoqish</button>
+              <label class="btn ghost" for="photoInput" data-i18n="intro.upload">Surat yuklash</label>
             </div>
             <p id="loadMsg" class="load-msg" role="status" aria-live="polite"></p>
-            <p class="privacy">🔒 Tasvir qurilmangizda qayta ishlanadi va serverga yuborilmaydi.</p>
+            <p class="privacy" data-i18n="intro.privacy">🔒 Tasvir qurilmangizda qayta ishlanadi va serverga yuborilmaydi.</p>
           </div>
           <div class="collage" aria-hidden="true">
-            <figure class="ph ph-hair"><img src="/images/hair.jpg" alt="" /><figcaption>Balayage</figcaption></figure>
-            <figure class="ph ph-nails"><img src="/images/nails.jpg" alt="" /><figcaption>Shellac</figcaption></figure>
-            <figure class="ph ph-makeup"><img src="/images/makeup.jpg" alt="" /><figcaption>Make-up</figcaption></figure>
+            <figure class="ph ph-hair"><img src="/images/hair.jpg" alt="" /><figcaption data-i18n="hero.balayage">Balayage</figcaption></figure>
+            <figure class="ph ph-nails"><img src="/images/nails.jpg" alt="" /><figcaption data-i18n="hero.shellac">Shellac</figcaption></figure>
+            <figure class="ph ph-makeup"><img src="/images/makeup.jpg" alt="" /><figcaption data-i18n="hero.makeup">Make-up</figcaption></figure>
           </div>
         </div>
 
         <div id="smileRing" class="smile-ring" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" /></svg><span>😊</span></div>
-        <div id="handTip" class="hand-tip" hidden>✋ Qo'lingizni kaftning orqa tomoni bilan kameraga ko'rsating</div>
+        <div id="handTip" class="hand-tip" hidden data-i18n="hand.tip">✋ Qo'lingizni kaftning orqa tomoni bilan kameraga ko'rsating</div>
         <div id="flash" class="flash"></div>
         <div id="toast" class="toast" role="status" aria-live="polite"></div>
       </div>
 
-      <div class="toolbar" role="toolbar" aria-label="Sahna boshqaruvi">
-        <button id="btnSource" class="tool" disabled>📷 Kamera</button>
-        <label class="tool" for="photoInput">🖼 Surat</label>
+      <div class="toolbar" role="toolbar" aria-label="Sahna boshqaruvi" data-i18n-aria="toolbar.aria">
+        <button id="btnSource" class="tool" disabled data-i18n="tool.camera">📷 Kamera</button>
+        <label class="tool" for="photoInput" data-i18n="tool.photo">🖼 Surat</label>
         <input id="photoInput" type="file" accept="image/*" hidden />
-        <button id="btnCompare" class="tool" aria-pressed="false" disabled>◐ Oldin / keyin</button>
-        <button id="btnHands" class="tool" aria-pressed="false" disabled title="Qoshni ko'taring — keyingi rang. Og'iz ochiq — oldin/keyin. Jilmaying — surat.">🙌 Qo'lsiz</button>
+        <button id="btnCompare" class="tool" aria-pressed="false" disabled data-i18n="tool.compare">◐ Oldin / keyin</button>
+        <button id="btnHands" class="tool" aria-pressed="false" disabled title="" data-i18n-title="tool.hands.title" data-i18n="tool.hands">🙌 Qo'lsiz</button>
         <span class="spacer"></span>
-        <button id="btnShot" class="tool" disabled>⤓ Saqlash</button>
-        <button id="btnShare" class="tool gold" disabled>✉ Ustaga yuborish</button>
+        <button id="btnShot" class="tool" disabled data-i18n="tool.save">⤓ Saqlash</button>
+        <button id="btnShare" class="tool gold" disabled data-i18n="tool.share">✉ Ustaga yuborish</button>
       </div>
-      <p id="handsHint" class="hands-hint" hidden>
-        <b>Qo'lsiz rejim:</b> qoshni ko'taring → keyingi rang · og'izni oching → oldin/keyin · 1 soniya jilmaying → surat
-      </p>
+      <p id="handsHint" class="hands-hint" hidden data-i18n-html="hands.hint"></p>
     </section>
 
     <aside class="panel">
       <nav class="tabs" role="tablist">
-        <button role="tab" class="tab" aria-selected="true" data-tab="hair">Soch</button>
-        <button role="tab" class="tab" aria-selected="false" data-tab="brow">Qosh</button>
-        <button role="tab" class="tab" aria-selected="false" data-tab="lip">Lab</button>
-        <button role="tab" class="tab" aria-selected="false" data-tab="nails">Tirnoq</button>
-        <button role="tab" class="tab" aria-selected="false" data-tab="muse">Ilhom</button>
+        <button role="tab" class="tab" aria-selected="true" data-tab="hair" data-i18n="tab.hair">Soch</button>
+        <button role="tab" class="tab" aria-selected="false" data-tab="brow" data-i18n="tab.brow">Qosh</button>
+        <button role="tab" class="tab" aria-selected="false" data-tab="lip" data-i18n="tab.lip">Lab</button>
+        <button role="tab" class="tab" aria-selected="false" data-tab="nails" data-i18n="tab.nails">Tirnoq</button>
+        <button role="tab" class="tab" aria-selected="false" data-tab="muse" data-i18n="tab.muse">Ilhom</button>
       </nav>
 
       <!-- SOCH -->
       <div class="pane" data-pane="hair">
         <div class="row-head">
-          <h2>Soch rangi</h2>
-          <label class="switch"><input id="hairOn" type="checkbox" checked aria-label="Soch rangini yoqish" /><span></span></label>
+          <h2 data-i18n="hair.title">Soch rangi</h2>
+          <label class="switch"><input id="hairOn" type="checkbox" checked aria-label="Soch rangini yoqish" data-i18n-aria="hair.on" /><span></span></label>
         </div>
-        <div class="seg" id="hairMode" role="radiogroup" aria-label="Bo'yash texnikasi">
-          <button data-v="1" aria-checked="true" role="radio">To'liq</button>
-          <button data-v="2" aria-checked="false" role="radio">Ombre</button>
-          <button data-v="3" aria-checked="false" role="radio">Balayage</button>
+        <div class="seg" id="hairMode" role="radiogroup" aria-label="Bo'yash texnikasi" data-i18n-aria="hair.mode">
+          <button data-v="1" aria-checked="true" role="radio" data-i18n="hair.full">To'liq</button>
+          <button data-v="2" aria-checked="false" role="radio" data-i18n="hair.ombre">Ombre</button>
+          <button data-v="3" aria-checked="false" role="radio" data-i18n="hair.balayage">Balayage</button>
         </div>
-        <p class="label" id="hairALabel">Asosiy rang</p>
+        <p class="label" id="hairALabel" data-i18n="hair.base">Asosiy rang</p>
         <div class="swatches" id="hairA"></div>
         <div id="hairBWrap" class="stack" hidden>
-          <p class="label">Uchlar / tolalar rangi</p>
+          <p class="label" data-i18n="hair.ends">Uchlar / tolalar rangi</p>
           <div class="swatches" id="hairB"></div>
         </div>
-        <div class="slider"><label for="hairAmt">Intensivlik</label><input id="hairAmt" type="range" min="0" max="100" value="85" /></div>
-        <div class="slider"><label for="hairCustom">O'z rangingiz</label><input id="hairCustom" type="color" value="#7a3b2e" /></div>
+        <div class="slider"><label for="hairAmt" data-i18n="hair.intensity">Intensivlik</label><input id="hairAmt" type="range" min="0" max="100" value="85" /></div>
+        <div class="slider"><label for="hairCustom" data-i18n="hair.custom">O'z rangingiz</label><input id="hairCustom" type="color" value="#7a3b2e" /></div>
         <div class="card master">
-          <p class="eyebrow">Usta uchun karta</p>
+          <p class="eyebrow" data-i18n="master.card">Usta uchun karta</p>
           <p id="masterText">—</p>
         </div>
       </div>
@@ -118,93 +120,93 @@
       <!-- QOSH -->
       <div class="pane" data-pane="brow" hidden>
         <div class="row-head">
-          <h2>Qosh</h2>
-          <label class="switch"><input id="browOn" type="checkbox" aria-label="Qoshni yoqish" /><span></span></label>
+          <h2 data-i18n="brow.title">Qosh</h2>
+          <label class="switch"><input id="browOn" type="checkbox" aria-label="Qoshni yoqish" data-i18n-aria="brow.on" /><span></span></label>
         </div>
-        <p class="label">Shakl</p>
-        <div class="seg" id="browShape" role="radiogroup" aria-label="Qosh shakli">
-          <button data-v="natural" aria-checked="true" role="radio">Tabiiy</button>
-          <button data-v="arch" aria-checked="false" role="radio">Arka</button>
-          <button data-v="bold" aria-checked="false" role="radio">Qalin</button>
-          <button data-v="soft" aria-checked="false" role="radio">Yumshoq</button>
+        <p class="label" data-i18n="label.shape">Shakl</p>
+        <div class="seg" id="browShape" role="radiogroup" aria-label="Qosh shakli" data-i18n-aria="brow.shape">
+          <button data-v="natural" aria-checked="true" role="radio" data-i18n="brow.natural">Tabiiy</button>
+          <button data-v="arch" aria-checked="false" role="radio" data-i18n="brow.arch">Arka</button>
+          <button data-v="bold" aria-checked="false" role="radio" data-i18n="brow.bold">Qalin</button>
+          <button data-v="soft" aria-checked="false" role="radio" data-i18n="brow.soft">Yumshoq</button>
         </div>
-        <p class="label">Texnika</p>
-        <div class="seg" id="browTech" role="radiogroup" aria-label="Texnika">
-          <button data-v="powder" aria-checked="true" role="radio">Pudra</button>
-          <button data-v="micro" aria-checked="false" role="radio">Mikroblading</button>
+        <p class="label" data-i18n="label.technique">Texnika</p>
+        <div class="seg" id="browTech" role="radiogroup" aria-label="Texnika" data-i18n-aria="label.technique">
+          <button data-v="powder" aria-checked="true" role="radio" data-i18n="brow.powder">Pudra</button>
+          <button data-v="micro" aria-checked="false" role="radio" data-i18n="brow.micro">Mikroblading</button>
         </div>
-        <p class="label">Rang</p>
+        <p class="label" data-i18n="label.color">Rang</p>
         <div class="swatches" id="browColors"></div>
-        <div class="slider"><label for="browAmt">To'yinganlik</label><input id="browAmt" type="range" min="0" max="100" value="60" /></div>
+        <div class="slider"><label for="browAmt" data-i18n="brow.saturation">To'yinganlik</label><input id="browAmt" type="range" min="0" max="100" value="60" /></div>
       </div>
 
       <!-- LAB -->
       <div class="pane" data-pane="lip" hidden>
         <div class="row-head">
-          <h2>Lab bo'yog'i</h2>
-          <label class="switch"><input id="lipOn" type="checkbox" aria-label="Lab bo'yog'ini yoqish" /><span></span></label>
+          <h2 data-i18n="lip.title">Lab bo'yog'i</h2>
+          <label class="switch"><input id="lipOn" type="checkbox" aria-label="Lab bo'yog'ini yoqish" data-i18n-aria="lip.on" /><span></span></label>
         </div>
-        <p class="label">Tekstura</p>
-        <div class="seg" id="lipFinish" role="radiogroup" aria-label="Tekstura">
-          <button data-v="0" aria-checked="false" role="radio">Mat</button>
-          <button data-v="1" aria-checked="true" role="radio">Satin</button>
-          <button data-v="2" aria-checked="false" role="radio">Glyanets</button>
+        <p class="label" data-i18n="label.texture">Tekstura</p>
+        <div class="seg" id="lipFinish" role="radiogroup" aria-label="Tekstura" data-i18n-aria="label.texture">
+          <button data-v="0" aria-checked="false" role="radio" data-i18n="lip.matte">Mat</button>
+          <button data-v="1" aria-checked="true" role="radio" data-i18n="lip.satin">Satin</button>
+          <button data-v="2" aria-checked="false" role="radio" data-i18n="lip.gloss">Glyanets</button>
         </div>
-        <p class="label">Rang</p>
+        <p class="label" data-i18n="label.color">Rang</p>
         <div class="swatches" id="lipColors"></div>
-        <div class="slider"><label for="lipAmt">Qoplama</label><input id="lipAmt" type="range" min="0" max="100" value="75" /></div>
-        <p class="label">Tayyor obrazlar</p>
+        <div class="slider"><label for="lipAmt" data-i18n="lip.coverage">Qoplama</label><input id="lipAmt" type="range" min="0" max="100" value="75" /></div>
+        <p class="label" data-i18n="lip.looks">Tayyor obrazlar</p>
         <div class="looks" id="looks"></div>
       </div>
 
       <!-- TIRNOQ + XINA -->
       <div class="pane" data-pane="nails" hidden>
         <div class="row-head">
-          <h2>Shellac</h2>
-          <label class="switch"><input id="nailsOn" type="checkbox" aria-label="Tirnoqlarni yoqish" /><span></span></label>
+          <h2 data-i18n="nails.title">Shellac</h2>
+          <label class="switch"><input id="nailsOn" type="checkbox" aria-label="Tirnoqlarni yoqish" data-i18n-aria="nails.on" /><span></span></label>
         </div>
-        <p class="hint">Qo'lingizni kaftning orqa tomoni bilan kameraga ko'rsating — AI har bir tirnoqni topib, lakni "suradi".</p>
-        <p class="label">Rang</p>
+        <p class="hint" data-i18n="nails.hint">Qo'lingizni kaftning orqa tomoni bilan kameraga ko'rsating — AI har bir tirnoqni topib, lakni "suradi".</p>
+        <p class="label" data-i18n="label.color">Rang</p>
         <div class="swatches" id="nailColors"></div>
-        <p class="label">Dizayn</p>
-        <div class="chips" id="nailDesign" role="radiogroup" aria-label="Tirnoq dizayni"></div>
-        <p class="label">Shakl</p>
-        <div class="seg" id="nailShape" role="radiogroup" aria-label="Tirnoq shakli"></div>
-        <p class="label">Qoplama</p>
-        <div class="seg" id="nailFinish" role="radiogroup" aria-label="Qoplama">
-          <button data-v="gloss" aria-checked="true" role="radio">Glyanets</button>
-          <button data-v="matte" aria-checked="false" role="radio">Mat top</button>
+        <p class="label" data-i18n="label.design">Dizayn</p>
+        <div class="chips" id="nailDesign" role="radiogroup" aria-label="Tirnoq dizayni" data-i18n-aria="nails.design"></div>
+        <p class="label" data-i18n="label.shape">Shakl</p>
+        <div class="seg" id="nailShape" role="radiogroup" aria-label="Tirnoq shakli" data-i18n-aria="nails.shape"></div>
+        <p class="label" data-i18n="label.finish">Qoplama</p>
+        <div class="seg" id="nailFinish" role="radiogroup" aria-label="Qoplama" data-i18n-aria="label.finish">
+          <button data-v="gloss" aria-checked="true" role="radio" data-i18n="nails.gloss">Glyanets</button>
+          <button data-v="matte" aria-checked="false" role="radio" data-i18n="nails.matte">Mat top</button>
         </div>
-        <label class="check"><input id="nailsAlways" type="checkbox" /> Kaft tomonida ham ko'rsatish</label>
+        <label class="check"><input id="nailsAlways" type="checkbox" /> <span data-i18n="nails.always">Kaft tomonida ham ko'rsatish</span></label>
 
         <hr />
         <div class="row-head">
-          <h2>Xina</h2>
-          <label class="switch"><input id="hennaOn" type="checkbox" aria-label="Xinani yoqish" /><span></span></label>
+          <h2 data-i18n="henna.title">Xina</h2>
+          <label class="switch"><input id="hennaOn" type="checkbox" aria-label="Xinani yoqish" data-i18n-aria="henna.on" /><span></span></label>
         </div>
-        <p class="label">Naqsh</p>
-        <div class="seg" id="hennaStyle" role="radiogroup" aria-label="Xina naqshi"></div>
-        <p class="label">Rang</p>
+        <p class="label" data-i18n="henna.pattern">Naqsh</p>
+        <div class="seg" id="hennaStyle" role="radiogroup" aria-label="Xina naqshi" data-i18n-aria="henna.pattern"></div>
+        <p class="label" data-i18n="label.color">Rang</p>
         <div class="swatches" id="hennaColors"></div>
-        <div class="slider"><label for="hennaAmt">To'qlik</label><input id="hennaAmt" type="range" min="0" max="100" value="80" /></div>
+        <div class="slider"><label for="hennaAmt" data-i18n="henna.depth">To'qlik</label><input id="hennaAmt" type="range" min="0" max="100" value="80" /></div>
       </div>
 
       <!-- ILHOM -->
       <div class="pane" data-pane="muse" hidden>
-        <h2>Ilhom pipetkasi</h2>
-        <p class="hint">Istalgan rasmni yuklang: quyosh botishi, anor, sevimli ko'ylagingiz yoki Pinterest'dagi obraz. AI undan ranglarni ajratadi, siz esa ularni sochingiz, labingiz yoki tirnog'ingizda sinab ko'rasiz.</p>
-        <label class="btn ghost wide" for="museInput">Rasm tanlash</label>
+        <h2 data-i18n="muse.title">Ilhom pipetkasi</h2>
+        <p class="hint" data-i18n="muse.hint">Istalgan rasmni yuklang: quyosh botishi, anor, sevimli ko'ylagingiz yoki Pinterest'dagi obraz. AI undan ranglarni ajratadi, siz esa ularni sochingiz, labingiz yoki tirnog'ingizda sinab ko'rasiz.</p>
+        <label class="btn ghost wide" for="museInput" data-i18n="muse.pick">Rasm tanlash</label>
         <input id="museInput" type="file" accept="image/*" hidden />
-        <div id="musePreview" class="muse-preview" hidden><img id="museImg" alt="Ilhom rasmi" /></div>
+        <div id="musePreview" class="muse-preview" hidden><img id="museImg" alt="Ilhom rasmi" data-i18n-alt="muse.alt" /></div>
         <div id="musePalette" class="muse-palette"></div>
         <hr />
-        <h2>Libosimga moslash</h2>
-        <p class="hint">AI kadrdagi kiyimingiz rangini aniqlaydi va unga mos lab rangi hamda soch tonini tavsiya qiladi.</p>
-        <button id="btnOutfit" class="btn ghost wide" disabled>Kiyimimni tahlil qilish</button>
+        <h2 data-i18n="outfit.title">Libosimga moslash</h2>
+        <p class="hint" data-i18n="outfit.hint">AI kadrdagi kiyimingiz rangini aniqlaydi va unga mos lab rangi hamda soch tonini tavsiya qiladi.</p>
+        <button id="btnOutfit" class="btn ghost wide" disabled data-i18n="outfit.btn">Kiyimimni tahlil qilish</button>
         <div id="outfitResult" class="outfit" hidden></div>
       </div>
 
-      <p class="foot">Natija — vizual taxmin. Yakuniy rang sochingizning hozirgi holatiga bog'liq, ustangiz bilan maslahatlashing.</p>
+      <p class="foot" data-i18n="foot.mirror">Natija — vizual taxmin. Yakuniy rang sochingizning hozirgi holatiga bog'liq, ustangiz bilan maslahatlashing.</p>
     </aside>
   </main>
 
@@ -212,20 +214,20 @@
   <main class="care" id="view-care" hidden>
     <section class="care-hero">
       <div>
-        <p class="eyebrow">Kundalik parvarish</p>
-        <h2>Qalin soch, uzun kiprik —<br /><em>har kungi kichik odatlardan</em></h2>
-        <p class="hint">Ilmiy asosi ko'rsatilgan rejalar, uy maskalari va YouTube'dagi eng foydali deb topilgan videolar bir joyda.</p>
+        <p class="eyebrow" data-i18n="care.eyebrow">Kundalik parvarish</p>
+        <h2 data-i18n-html="care.title">Qalin soch, uzun kiprik —<br /><em>har kungi kichik odatlardan</em></h2>
+        <p class="hint" data-i18n="care.lead">Ilmiy asosi ko'rsatilgan rejalar, uy maskalari va YouTube'dagi eng foydali deb topilgan videolar bir joyda.</p>
       </div>
       <div class="streak-card" id="streakCard">
         <span class="streak-num" id="streakNum">0</span>
-        <span class="streak-label">kun ketma-ket</span>
+        <span class="streak-label" data-i18n="care.streak">kun ketma-ket</span>
         <div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="bg" /><circle cx="18" cy="18" r="15.9" class="fg" id="todayRing" /></svg><b id="todayPct">0%</b></div>
-        <small>bugungi reja</small>
+        <small data-i18n="care.today">bugungi reja</small>
       </div>
     </section>
-    <nav class="care-tabs" id="careTabs" role="tablist" aria-label="Parvarish mavzulari"></nav>
+    <nav class="care-tabs" id="careTabs" role="tablist" aria-label="Parvarish mavzulari" data-i18n-aria="care.tabs"></nav>
     <section class="care-body" id="careBody"></section>
-    <p class="foot">Bu ma'lumotlar tibbiy maslahat o'rnini bosmaydi. Kuchli yoki to'satdan boshlangan soch to'kilishida dermatolog yoki trixologga murojaat qiling.</p>
+    <p class="foot" data-i18n="care.disclaimer">Bu ma'lumotlar tibbiy maslahat o'rnini bosmaydi. Kuchli yoki to'satdan boshlangan soch to'kilishida dermatolog yoki trixologga murojaat qiling.</p>
   </main>
 
   <!-- =================================================================== CHAT -->
@@ -233,49 +235,49 @@
     <!-- Kirish -->
     <section id="chatLogin" class="login">
       <div class="login-card">
-        <p class="eyebrow">Usta va mijoz uchun</p>
-        <h2>Ustangiz bilan<br /><em>to'g'ridan-to'g'ri</em></h2>
-        <p class="hint">Obrazingizni yuboring, savol bering, vaqt va narxni shu yerda kelishib oling.</p>
+        <p class="eyebrow" data-i18n="login.eyebrow">Usta va mijoz uchun</p>
+        <h2 data-i18n-html="login.title">Ustangiz bilan<br /><em>to'g'ridan-to'g'ri</em></h2>
+        <p class="hint" data-i18n="login.lead">Obrazingizni yuboring, savol bering, vaqt va narxni shu yerda kelishib oling.</p>
         <!-- 1-qadam: ma'lumotlar -->
         <form id="loginForm" class="form" novalidate>
-          <div class="seg" id="roleSeg" role="radiogroup" aria-label="Rol">
-            <button type="button" data-v="client" aria-checked="true" role="radio">Men mijozman</button>
-            <button type="button" data-v="master" aria-checked="false" role="radio">Men ustaman</button>
+          <div class="seg" id="roleSeg" role="radiogroup" aria-label="Rol" data-i18n-aria="role.aria">
+            <button type="button" data-v="client" aria-checked="true" role="radio" data-i18n="role.client">Men mijozman</button>
+            <button type="button" data-v="master" aria-checked="false" role="radio" data-i18n="role.master">Men ustaman</button>
           </div>
-          <label class="field"><span>Ismingiz</span><input id="loginName" autocomplete="name" maxlength="60" placeholder="Masalan, Aziza" /></label>
-          <label class="field" id="phoneField"><span>Telefon</span><input id="loginPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67" /></label>
-          <label class="field" id="specField" hidden><span>Mutaxassislik</span><input id="loginSpec" maxlength="80" placeholder="Kolorist, brow-master, nail-art…" /></label>
-          <label class="consent"><input type="checkbox" id="loginConsent" /> <span>Telefon raqamim va yozishmalarim xizmat ko'rsatish uchun saqlanishiga roziman. <a href="/privacy.html" target="_blank" rel="noopener">Maxfiylik siyosati</a></span></label>
+          <label class="field"><span data-i18n="field.name">Ismingiz</span><input id="loginName" autocomplete="name" maxlength="60" placeholder="Masalan, Aziza" data-i18n-ph="field.name.ph" /></label>
+          <label class="field" id="phoneField"><span data-i18n="field.phone">Telefon</span><input id="loginPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67" /></label>
+          <label class="field" id="specField" hidden><span data-i18n="field.spec">Mutaxassislik</span><input id="loginSpec" maxlength="80" placeholder="Kolorist, brow-master, nail-art…" data-i18n-ph="field.spec.ph" /></label>
+          <label class="consent"><input type="checkbox" id="loginConsent" /> <span data-i18n-html="consent"></span></label>
           <p id="loginError" class="error" role="alert"></p>
           <button class="btn tg wide" type="button" id="btnTelegram" hidden>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9.8 15.6 9.6 19c.4 0 .6-.2.8-.4l2-1.9 4.1 3c.8.4 1.3.2 1.5-.7l2.7-12.8c.3-1.1-.4-1.6-1.1-1.3L3.7 10.6c-1.1.4-1.1 1-.2 1.3l4.1 1.3 9.5-6c.4-.3.9-.1.6.2"/></svg>
-            Telegram orqali kirish <small>bepul · tez</small>
+            <span data-i18n="login.tg">Telegram orqali kirish</span> <small data-i18n="login.tg.small">bepul · tez</small>
           </button>
-          <button class="btn gold wide" type="submit" id="btnSms" hidden>SMS kod olish</button>
-          <p class="demo-hint" id="demoHint">Ustalar salon administratori qo'shgan raqam bilan kiradi. Demo uchun: <b>+998900000001</b> (Dilnoza Karimova).</p>
+          <button class="btn gold wide" type="submit" id="btnSms" hidden data-i18n="login.sms">SMS kod olish</button>
+          <p class="demo-hint" id="demoHint" data-i18n-html="demo.hint"></p>
         </form>
 
         <!-- 2-qadam: SMS kod -->
         <form id="codeForm" class="form" hidden novalidate>
-          <p class="hint"><b id="codePhone"></b> raqamiga 6 xonali kod yuborildi.</p>
-          <label class="field"><span>Tasdiqlash kodi</span>
+          <p class="hint"><span data-i18n="code.sent">6 xonali kod yuborildi:</span> <b id="codePhone"></b></p>
+          <label class="field"><span data-i18n="code.label">Tasdiqlash kodi</span>
             <input id="codeInput" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" placeholder="••••••" />
           </label>
           <p id="devCode" class="dev-code" hidden></p>
           <p id="codeError" class="error" role="alert"></p>
-          <button class="btn gold wide" type="submit">Tasdiqlash</button>
+          <button class="btn gold wide" type="submit" data-i18n="code.confirm">Tasdiqlash</button>
           <div class="code-actions">
-            <button type="button" class="link-btn" id="btnBackPhone">← Raqamni o'zgartirish</button>
-            <button type="button" class="link-btn" id="btnResend" disabled>Qayta yuborish</button>
+            <button type="button" class="link-btn" id="btnBackPhone" data-i18n="code.back">← Raqamni o'zgartirish</button>
+            <button type="button" class="link-btn" id="btnResend" disabled data-i18n="code.resend">Qayta yuborish</button>
           </div>
         </form>
 
         <!-- Telegram kutish -->
         <div id="tgWait" class="tg-wait" hidden>
           <div class="spinner" aria-hidden="true"></div>
-          <p><b>Telegram'da botni oching</b> va «📱 Raqamni ulashish» tugmasini bosing. Tasdiqlangach, shu yerda avtomatik kirasiz.</p>
-          <a class="btn tg wide" id="tgLink" target="_blank" rel="noopener">Botni ochish</a>
-          <button type="button" class="link-btn" id="btnTgCancel">Bekor qilish</button>
+          <p data-i18n-html="tg.wait"></p>
+          <a class="btn tg wide" id="tgLink" target="_blank" rel="noopener" data-i18n="tg.open">Botni ochish</a>
+          <button type="button" class="link-btn" id="btnTgCancel" data-i18n="tg.cancel">Bekor qilish</button>
         </div>
       </div>
     </section>
@@ -286,42 +288,42 @@
         <div class="me">
           <span class="avatar" id="meAvatar"></span>
           <div class="me-info"><b id="meName"></b><small id="meRole"></small></div>
-          <button class="btn ghost sm" id="btnLogout">Chiqish</button>
+          <button class="btn ghost sm" id="btnLogout" data-i18n="logout">Chiqish</button>
         </div>
-        <button class="btn gold wide" id="btnNewChat" hidden>+ Usta tanlash</button>
-        <button class="notify-btn" id="btnNotify" hidden>🔔 Yangi xabarlar haqida bildirishnoma olish</button>
+        <button class="btn gold wide" id="btnNewChat" hidden data-i18n="chat.newMaster">+ Usta tanlash</button>
+        <button class="notify-btn" id="btnNotify" hidden data-i18n="chat.notify">🔔 Yangi xabarlar haqida bildirishnoma olish</button>
         <section class="upcoming" id="upcoming" hidden>
-          <h4>📅 Yaqin yozilishlar</h4>
+          <h4 data-i18n="chat.upcoming">📅 Yaqin yozilishlar</h4>
           <ul id="upcomingList"></ul>
         </section>
-        <div class="conv-search"><input id="convSearch" type="search" placeholder="Qidirish…" aria-label="Suhbatlarni qidirish" /></div>
+        <div class="conv-search"><input id="convSearch" type="search" placeholder="Qidirish…" aria-label="Suhbatlarni qidirish" data-i18n-ph="chat.search" data-i18n-aria="chat.searchAria" /></div>
         <ul class="conv-list" id="convList"></ul>
         <p class="conn" id="connState" role="status"></p>
-        <button class="link-btn danger-link" id="btnDeleteAccount" type="button">Hisobni o'chirish</button>
+        <button class="link-btn danger-link" id="btnDeleteAccount" type="button" data-i18n="chat.deleteAccount">Hisobni o'chirish</button>
       </aside>
 
       <section class="thread" id="threadPane">
         <div class="empty" id="threadEmpty">
           <p class="eyebrow">MIRRA chat</p>
-          <h3>Suhbatni tanlang</h3>
+          <h3 data-i18n="chat.emptyTitle">Suhbatni tanlang</h3>
           <p class="hint" id="emptyHint">Chap tomondan suhbatni tanlang yoki yangi usta toping.</p>
         </div>
         <div class="thread-inner" id="threadInner" hidden>
           <header class="thread-head">
-            <button class="icon-btn back" id="btnBack" aria-label="Orqaga">‹</button>
+            <button class="icon-btn back" id="btnBack" aria-label="Orqaga" data-i18n-aria="chat.back">‹</button>
             <span class="avatar" id="peerAvatar"></span>
             <div class="peer"><b id="peerName"></b><small id="peerStatus"></small></div>
-            <button class="btn ghost sm" id="btnBooking" hidden>📅 Band qilish taklifi</button>
+            <button class="btn ghost sm" id="btnBooking" hidden data-i18n="chat.bookingBtn">📅 Band qilish taklifi</button>
           </header>
           <div class="messages" id="messages" aria-live="polite"></div>
-          <div class="typing" id="typing" hidden><i></i><i></i><i></i> yozmoqda</div>
+          <div class="typing" id="typing" hidden><i></i><i></i><i></i> <span data-i18n="chat.typing">yozmoqda</span></div>
           <div class="quick" id="quickReplies"></div>
           <form class="composer" id="composer">
-            <label class="icon-btn" for="attachInput" title="Rasm biriktirish" aria-label="Rasm biriktirish">📎</label>
+            <label class="icon-btn" for="attachInput" title="Rasm biriktirish" aria-label="Rasm biriktirish" data-i18n-title="chat.attach" data-i18n-aria="chat.attach">📎</label>
             <input id="attachInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
-            <button type="button" class="icon-btn" id="btnSendLook" title="Ko'zgudagi obrazni yuborish" aria-label="Obrazni yuborish">✦</button>
-            <textarea id="msgInput" rows="1" maxlength="2000" placeholder="Xabar yozing…" aria-label="Xabar"></textarea>
-            <button class="send" type="submit" aria-label="Yuborish">➤</button>
+            <button type="button" class="icon-btn" id="btnSendLook" title="Ko'zgudagi obrazni yuborish" aria-label="Obrazni yuborish" data-i18n-title="chat.sendLook" data-i18n-aria="chat.sendLook">✦</button>
+            <textarea id="msgInput" rows="1" maxlength="2000" placeholder="Xabar yozing…" aria-label="Xabar" data-i18n-ph="chat.msgPh" data-i18n-aria="chat.msgAria"></textarea>
+            <button class="send" type="submit" aria-label="Yuborish" data-i18n-aria="chat.send">➤</button>
           </form>
         </div>
       </section>
@@ -331,29 +333,29 @@
 
   <!-- Ustalar katalogi -->
   <dialog id="mastersDialog" class="sheet">
-    <header><h3>Ustalar</h3><button class="icon-btn" data-close aria-label="Yopish">✕</button></header>
-    <p class="hint" id="mastersHint">Kim bilan suhbatlashmoqchisiz?</p>
+    <header><h3 data-i18n="chat.mastersTitle">Ustalar</h3><button class="icon-btn" data-close aria-label="Yopish" data-i18n-aria="close">✕</button></header>
+    <p class="hint" id="mastersHint" data-i18n="chat.mastersWho">Kim bilan suhbatlashmoqchisiz?</p>
     <ul class="masters" id="mastersList"></ul>
   </dialog>
 
   <!-- Band qilish taklifi (usta) -->
   <dialog id="bookingDialog" class="sheet">
     <form id="bookingForm" method="dialog" class="form">
-      <header><h3>Band qilish taklifi</h3><button type="button" class="icon-btn" data-close aria-label="Yopish">✕</button></header>
-      <label class="field"><span>Xizmat</span><input id="bkService" required maxlength="80" placeholder="Balayage + soch turmagi" /></label>
+      <header><h3 data-i18n="bk.dialogTitle">Band qilish taklifi</h3><button type="button" class="icon-btn" data-close aria-label="Yopish" data-i18n-aria="close">✕</button></header>
+      <label class="field"><span data-i18n="bk.service">Xizmat</span><input id="bkService" required maxlength="80" placeholder="Balayage + soch turmagi" data-i18n-ph="bk.servicePh" /></label>
       <div class="grid2">
-        <label class="field"><span>Sana</span><input id="bkDate" type="date" required /></label>
-        <label class="field"><span>Vaqt</span><input id="bkTime" type="time" required step="900" /></label>
+        <label class="field"><span data-i18n="bk.date">Sana</span><input id="bkDate" type="date" required /></label>
+        <label class="field"><span data-i18n="bk.time">Vaqt</span><input id="bkTime" type="time" required step="900" /></label>
       </div>
       <div class="grid2">
-        <label class="field"><span>Davomiyligi (daq.)</span><input id="bkDuration" type="number" min="15" step="15" value="120" /></label>
-        <label class="field"><span>Narx (so'm)</span><input id="bkPrice" type="number" min="0" step="10000" placeholder="450000" /></label>
+        <label class="field"><span data-i18n="bk.durationField">Davomiyligi (daq.)</span><input id="bkDuration" type="number" min="15" step="15" value="120" /></label>
+        <label class="field"><span data-i18n="bk.priceField">Narx (so'm)</span><input id="bkPrice" type="number" min="0" step="10000" placeholder="450000" /></label>
       </div>
-      <button class="btn gold wide" type="submit">Taklif yuborish</button>
+      <button class="btn gold wide" type="submit" data-i18n="bk.send">Taklif yuborish</button>
     </form>
   </dialog>
 
-  <dialog id="lightbox" class="lightbox"><img id="lightboxImg" alt="" /><button class="icon-btn" data-close aria-label="Yopish">✕</button></dialog>
+  <dialog id="lightbox" class="lightbox"><img id="lightboxImg" alt="" /><button class="icon-btn" data-close aria-label="Yopish" data-i18n-aria="close">✕</button></dialog>
 
   <script type="module" src="/src/main.js"></script>
 </body>

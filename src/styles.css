@@ -362,3 +362,19 @@ main:not([hidden]) { animation: fadeIn .35s ease both; }
 @media (prefers-reduced-motion: reduce) {
   .logo, .ph, body::before, body::after { animation: none; }
 }
+
+/* ---------- TIL ALMASHTIRGICH (UZ / RU) ---------- */
+.lang-switch {
+  display: inline-flex; padding: 3px; gap: 2px; border-radius: 99px;
+  background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, .9); box-shadow: var(--shadow-sm);
+}
+.lang-switch button {
+  border: 0; background: none; cursor: pointer; font-weight: 800; font-size: 12px; letter-spacing: .06em;
+  padding: 6px 11px; border-radius: 99px; color: var(--muted); transition: color .2s, background .25s;
+}
+.lang-switch button[aria-pressed="true"] { background: var(--rose-grad); color: #fff; box-shadow: 0 4px 12px -4px rgba(232, 37, 111, .7); }
+@media (max-width: 900px) {
+  .top-right { display: flex !important; }
+  .top-right .chip, .top-right .fps { display: none; }
+}

@@ -6,33 +6,37 @@ const el = (tag, cls, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
-import { fmtNum, compact, fmtDate as fmtD, fmtShortDay } from './format.js';
-const fmtDate = (t) => fmtD(t, { year: true, short: true });
-const STATUS = { pending: 'Kutilmoqda', accepted: 'Tasdiqlangan', declined: 'Rad etilgan' };
+import { fmtNum, fmtSum, compact, fmtDate as fmtD, fmtShortDay } from './format.js';
+import { t, getLang, applyI18n, onLangChange, mountLangSwitch } from './i18n.js';
+
+applyI18n();
+document.querySelectorAll('.lang-switch').forEach(mountLangSwitch);
+const fmtDate = (ts) => fmtD(ts, { year: true, short: true });
+const STATUS = (st) => t(`adm.st.${st}`);
 
 let token = null;
 try { token = sessionStorage.getItem('mirra.admin'); } catch {}
 
 let toastT;
 function toast(m) {
-  const t = $('#toast');
-  t.textContent = m;
-  t.classList.add('on');
+  const box = $('#toast');
+  box.textContent = m;
+  box.classList.add('on');
   clearTimeout(toastT);
-  toastT = setTimeout(() => t.classList.remove('on'), 2200);
+  toastT = setTimeout(() => box.classList.remove('on'), 2200);
 }
 
 async function api(path, opts = {}) {
   const res = await fetch(path, {
     ...opts,
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: { 'content-type': 'application/json', 'x-lang': getLang(), ...(token ? { authorization: `Bearer ${token}` } : {}) },
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 403 || res.status === 401) {
     if (path !== '/api/admin/login') logout();
-    throw new Error(data.error || 'Ruxsat yo\'q');
+    throw new Error(data.error || t('adm.noAccess'));
   }
-  if (!res.ok) throw new Error(data.error || `Xatolik (${res.status})`);
+  if (!res.ok) throw new Error(data.error || `Error (${res.status})`);
   return data;
 }
 
@@ -94,12 +98,12 @@ async function loadDash() {
   k.innerHTML = '';
   const accepted = s.bookings.accepted ?? { count: 0, sum: 0 };
   [
-    ['Mijozlar', s.clients, `${s.online} kishi hozir onlayn`],
-    ['Ustalar', s.masters, ''],
-    ['Suhbatlar', s.conversations, ''],
-    ['Xabarlar (24 soat)', s.messages24h, `jami ${fmtNum(s.messages)}`],
-    ['Yuborilgan obrazlar', s.looks, 'ko\'zgudan chatga'],
-    ['Tasdiqlangan band qilishlar', accepted.count, `${fmtNum(accepted.sum)} so'm`, true],
+    [t('adm.kpi.clients'), s.clients, t('adm.kpi.online', { n: s.online })],
+    [t('adm.kpi.masters'), s.masters, ''],
+    [t('adm.kpi.convs'), s.conversations, ''],
+    [t('adm.kpi.msgs'), s.messages24h, t('adm.kpi.total', { n: fmtNum(s.messages) })],
+    [t('adm.kpi.looks'), s.looks, t('adm.kpi.looksSub')],
+    [t('adm.kpi.bookings'), accepted.count, fmtSum(accepted.sum), true],
   ].forEach(([label, v, sub, accent], i) => {
     const c = el('div', `kpi rise${accent ? ' accent' : ''}`);
     c.style.setProperty('--i', i);
@@ -119,14 +123,14 @@ async function loadDash() {
     days.push({ key, label: fmtShortDay(d), n: map[key] ?? 0 });
   }
   const max = Math.max(1, ...days.map((d) => d.n));
-  if (!days.some((d) => d.n)) chart.append(el('p', 'chart-empty', 'Hali xabarlar yo\'q'));
+  if (!days.some((d) => d.n)) chart.append(el('p', 'chart-empty', t('adm.noMessages')));
   else days.forEach((d, i) => {
     const b = el('div', 'bar');
     const bar = el('i');
     bar.style.height = `${Math.max(2, (d.n / max) * 85)}%`;
     bar.style.setProperty('--i', i);
     bar.dataset.v = d.n ? String(d.n) : '';
-    b.title = `${d.label}: ${d.n} ta xabar`;
+    b.title = t('adm.msgsDay', { d: d.label, n: d.n });
     b.append(bar, el('small', '', d.label));
     chart.append(b);
   });
@@ -143,28 +147,28 @@ async function loadDash() {
     fill.style.width = `${total ? (v / total) * 100 : 0}%`;
     fill.style.background = colors[st];
     track.append(fill);
-    row.append(el('span', '', STATUS[st]), el('b', '', String(v)), track);
+    row.append(el('span', '', STATUS(st)), el('b', '', String(v)), track);
     bs.append(row);
   }
   const tot = el('div', 'bk-total');
-  tot.append(el('span', '', 'Tasdiqlangan tushum'), el('b', '', `${fmtNum(accepted.sum)} so'm`));
+  tot.append(el('span', '', t('adm.revenue')), el('b', '', fmtSum(accepted.sum)));
   bs.append(tot);
 }
 
 // ---------------------------------------------------------------- foydalanuvchilar
 async function loadUsers(role) {
   const { users } = await api(`/api/admin/users?role=${role}`);
-  const t = role === 'master' ? $('#mastersTable') : $('#clientsTable');
-  t.innerHTML = '';
+  const tbl = role === 'master' ? $('#mastersTable') : $('#clientsTable');
+  tbl.innerHTML = '';
   const head = el('thead');
   const hr = el('tr');
-  (role === 'master' ? ['Usta', 'Mutaxassislik', 'Telefon', 'Reyting', 'Suhbatlar', 'Qo\'shilgan', ''] : ['Mijoz', 'Telefon', 'Suhbatlar', 'Ro\'yxatdan o\'tgan', ''])
-    .forEach((h) => hr.append(el('th', '', h)));
+  (role === 'master' ? ['master', 'spec', 'phone', 'rating', 'convs', 'added', ''] : ['client', 'phone', 'convs', 'registered', ''])
+    .forEach((h) => hr.append(el('th', '', h ? t(`adm.col.${h}`) : '')));
   head.append(hr);
   const body = el('tbody');
   if (!users.length) {
     const tr = el('tr', 'empty-row');
-    const td = el('td', '', role === 'master' ? 'Ustalar yo\'q' : 'Hali mijozlar yo\'q');
+    const td = el('td', '', t(role === 'master' ? 'adm.noMasters' : 'adm.noClients'));
     td.colSpan = 7;
     tr.append(td);
     body.append(tr);
@@ -179,17 +183,17 @@ async function loadUsers(role) {
     const actions = el('td', 'actions');
     if (role === 'master') {
       const edit = el('button', 'icon-btn', '✎');
-      edit.title = 'Tahrirlash';
-      edit.setAttribute('aria-label', `${u.name} — tahrirlash`);
+      edit.title = t('adm.edit');
+      edit.setAttribute('aria-label', `${u.name} — ${t('adm.edit')}`);
       edit.onclick = () => openMaster(u);
       actions.append(edit);
     }
     const del = el('button', 'icon-btn', '🗑');
-    del.title = 'O\'chirish';
-    del.setAttribute('aria-label', `${u.name} — o'chirish`);
+    del.title = t('adm.delete');
+    del.setAttribute('aria-label', `${u.name} — ${t('adm.delete')}`);
     del.onclick = async () => {
-      if (!(await confirmAction(`${u.name} va uning barcha suhbatlari butunlay o'chiriladi.`))) return;
-      try { await api(`/api/admin/users/${u.id}`, { method: 'DELETE' }); toast('O\'chirildi'); loadUsers(role); } catch (e) { toast(e.message); }
+      if (!(await confirmAction(t('adm.deleteUser', { name: u.name })))) return;
+      try { await api(`/api/admin/users/${u.id}`, { method: 'DELETE' }); toast(t('adm.deleted')); loadUsers(role); } catch (e) { toast(e.message); }
     };
     actions.append(del);
     if (role === 'master') {
@@ -200,12 +204,13 @@ async function loadUsers(role) {
     }
     body.append(tr);
   });
-  t.append(head, body);
+  tbl.append(head, body);
 }
 
 $('#addMasterBtn').addEventListener('click', () => openMaster(null));
 function openMaster(u) {
-  $('#masterDialogTitle').textContent = u ? 'Ustani tahrirlash' : 'Usta qo\'shish';
+  $('#masterDialogTitle').dataset.i18n = u ? 'adm.masterEdit' : 'adm.masterAdd';
+  $('#masterDialogTitle').textContent = t($('#masterDialogTitle').dataset.i18n);
   $('#mId').value = u?.id ?? '';
   $('#mName').value = u?.name ?? '';
   $('#mPhone').value = u?.phone ?? '';
@@ -225,7 +230,7 @@ $('#masterForm').addEventListener('submit', async (e) => {
     if (id) await api(`/api/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
     else await api('/api/admin/masters', { method: 'POST', body: JSON.stringify({ ...payload, phone: $('#mPhone').value }) });
     $('#masterDialog').close();
-    toast('Saqlandi');
+    toast(t('adm.saved'));
     loadUsers('master');
   } catch (err) { $('#masterError').textContent = err.message; }
 });
@@ -245,17 +250,17 @@ async function loadBookings() {
   renderBookings();
 }
 function renderBookings() {
-  const t = $('#bookingsTable');
-  t.innerHTML = '';
+  const tbl = $('#bookingsTable');
+  tbl.innerHTML = '';
   const head = el('thead');
   const hr = el('tr');
-  ['Sana va vaqt', 'Xizmat', 'Mijoz', 'Usta', 'Narx', 'Oldindan to\'lov', 'Holat'].forEach((h) => hr.append(el('th', '', h)));
+  ['when', 'service', 'client', 'master', 'price', 'deposit', 'status'].forEach((h) => hr.append(el('th', '', t(`adm.col.${h}`))));
   head.append(hr);
   const body = el('tbody');
   const list = bookings.filter((b) => bkFilter === 'all' || b.meta.status === bkFilter);
   if (!list.length) {
     const tr = el('tr', 'empty-row');
-    const td = el('td', '', 'Band qilishlar yo\'q');
+    const td = el('td', '', t('adm.noBookings'));
     td.colSpan = 7;
     tr.append(td);
     body.append(tr);
@@ -265,13 +270,13 @@ function renderBookings() {
     tr.style.setProperty('--i', i);
     const when = `${fmtD(new Date(`${b.meta.date}T${b.meta.time}`), { short: true })} · ${b.meta.time}`;
     const st = el('td');
-    st.append(el('span', `status ${b.meta.status}`, STATUS[b.meta.status]));
+    st.append(el('span', `status ${b.meta.status}`, STATUS(b.meta.status)));
     tr.append(el('td', '', when), el('td', '', b.meta.service), el('td', '', b.client), el('td', '', b.master),
-      el('td', 'num', b.meta.price ? `${fmtNum(b.meta.price)} so'm` : '—'),
-      el('td', 'num', b.meta.payment?.status === 'paid' ? `✓ ${fmtNum(b.meta.payment.amount)} so'm` : '—'), st);
+      el('td', 'num', b.meta.price ? fmtSum(b.meta.price) : '—'),
+      el('td', 'num', b.meta.payment?.status === 'paid' ? `✓ ${fmtSum(b.meta.payment.amount)}` : '—'), st);
     body.append(tr);
   });
-  t.append(head, body);
+  tbl.append(head, body);
 }
 
 // ---------------------------------------------------------------- parvarish videolari
@@ -279,19 +284,18 @@ let careTopics = {};
 async function loadCare() {
   const r = await api('/api/admin/care');
   careTopics = r.topics;
-  $('#ytState').textContent = r.youtube
-    ? '✓ YouTube API ulangan. Sinxronlash har bir mavzu bo\'yicha eng ko\'p ko\'rilgan videolarni olib, ularni "foydalilik" (layk/ko\'rish nisbati) bo\'yicha saralaydi.'
-    : 'YouTube API kaliti o\'rnatilmagan (YOUTUBE_API_KEY). Videolarni hozircha qo\'lda qo\'shishingiz mumkin. Kalitni qanday olish README faylida yozilgan.';
+  $('#ytState').textContent = t(r.youtube ? 'adm.ytOn' : 'adm.ytOff');
   $('#syncBtn').disabled = !r.youtube;
   const sel = $('#videoTopic');
-  if (!sel.options.length) Object.entries(careTopics).forEach(([k, v]) => sel.append(new Option(v.label, k)));
+  sel.innerHTML = '';
+  Object.keys(careTopics).forEach((k) => sel.append(new Option(t(`topic.${k}`), k)));
   const box = $('#careAdmin');
   box.innerHTML = '';
-  for (const [k, t] of Object.entries(careTopics)) {
+  for (const k of Object.keys(careTopics)) {
     const card = el('div', 'a-card');
-    card.append(el('h3', '', t.label));
+    card.append(el('h3', '', t(`topic.${k}`)));
     const vids = r.videos.filter((v) => v.topic === k).sort((a, b) => b.pinned - a.pinned || b.score - a.score);
-    if (!vids.length) card.append(el('p', 'hint', 'Videolar yo\'q'));
+    if (!vids.length) card.append(el('p', 'hint', t('adm.noVideos')));
     for (const v of vids) {
       const row = el('div', 'v-row');
       const img = el('img');
@@ -302,16 +306,16 @@ async function loadCare() {
       const title = el('b', '', v.title);
       info.append(title);
       const meta = el('small', '', `${v.channel ?? ''} · 👁 ${compact(v.views)} · ♥ ${compact(v.likes)}${v.views && v.likes != null ? ` · ${((v.likes / v.views) * 100).toFixed(1)}%` : ''}`);
-      meta.append(el('span', 'v-src', v.source === 'api' ? 'API' : 'QO\'LDA'));
+      meta.append(el('span', 'v-src', t(v.source === 'api' ? 'adm.src.api' : 'adm.src.manual')));
       info.append(meta);
       const act = el('div', 'actions');
       const pin = el('button', 'icon-btn', v.pinned ? '★' : '☆');
-      pin.title = v.pinned ? 'Tavsiyadan olish' : 'Tavsiya qilish (yuqoriga)';
+      pin.title = t(v.pinned ? 'adm.unpin' : 'adm.pin');
       pin.setAttribute('aria-label', pin.title);
       pin.onclick = async () => { await api(`/api/admin/care/${v.id}`, { method: 'PATCH', body: JSON.stringify({ pinned: !v.pinned }) }); loadCare(); };
       const del = el('button', 'icon-btn', '🗑');
-      del.setAttribute('aria-label', 'O\'chirish');
-      del.onclick = async () => { await api(`/api/admin/care/${v.id}`, { method: 'DELETE' }); toast('O\'chirildi'); loadCare(); };
+      del.setAttribute('aria-label', t('adm.delete'));
+      del.onclick = async () => { await api(`/api/admin/care/${v.id}`, { method: 'DELETE' }); toast(t('adm.deleted')); loadCare(); };
       act.append(pin, del);
       row.append(img, info, act);
       card.append(row);
@@ -323,7 +327,7 @@ $('#addVideoForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
     const r = await api('/api/admin/care', { method: 'POST', body: JSON.stringify({ url: $('#videoUrl').value, topic: $('#videoTopic').value, title: $('#videoTitle').value }) });
-    toast(r.withStats ? 'Qo\'shildi (statistika YouTube\'dan olindi)' : 'Qo\'shildi');
+    toast(t(r.withStats ? 'adm.addedStats' : 'adm.added'));
     $('#videoUrl').value = '';
     $('#videoTitle').value = '';
     loadCare();
@@ -332,14 +336,20 @@ $('#addVideoForm').addEventListener('submit', async (e) => {
 $('#syncBtn').addEventListener('click', async () => {
   const b = $('#syncBtn');
   b.disabled = true;
-  b.textContent = '⟳ Sinxronlanmoqda…';
+  b.textContent = t('adm.syncing');
   try {
     const { result } = await api('/api/admin/care/sync', { method: 'POST' });
-    toast(Object.entries(result).map(([k, v]) => `${careTopics[k]?.label}: ${v}`).join(' · '));
+    toast(Object.entries(result).map(([k, v]) => `${t(`topic.${k}`)}: ${v}`).join(' · '));
     loadCare();
   } catch (err) { toast(err.message); }
   b.disabled = false;
-  b.textContent = '⟳ YouTube bilan sinxronlash';
+  b.textContent = t('adm.sync');
+});
+
+// Til almashganda joriy bo'limni qayta yuklaymiz
+onLangChange(() => {
+  const cur = document.querySelector('#adminNav button[aria-current="page"]')?.dataset.sec;
+  if (token && cur) loaders[cur]().catch(() => {});
 });
 
 if (token) start();

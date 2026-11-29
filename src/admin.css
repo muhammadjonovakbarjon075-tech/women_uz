@@ -115,3 +115,5 @@ dialog[open].sheet { animation: rise .3s both; }
   .a-grid2 { grid-template-columns: 1fr; }
   .add-row { grid-template-columns: 1fr; }
 }
+.a-side .lang-switch { margin: 0 0 10px 6px; align-self: flex-start; }
+.login-lang { align-self: flex-end; margin-bottom: -6px; }
