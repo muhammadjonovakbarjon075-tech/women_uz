@@ -23,6 +23,7 @@
     <p class="hint">{{ t('mfy.csv_hint') }}</p>
     <pre class="code-sample">name,region,district
 Navro'z,Samarqand,Urgut tumani</pre>
+    <p><a href="{{ url_for('mahalla.admin_csv_template') }}">{{ t('mfy.csv_template') }}</a></p>
     <div class="field"><label for="f-file">{{ t('mfy.csv_file') }}</label><input id="f-file" type="file" name="file" accept=".csv,text/csv" required></div>
     <button class="btn" type="submit">{{ t('mfy.csv_upload') }}</button>
   </form>

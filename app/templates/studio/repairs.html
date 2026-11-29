@@ -10,13 +10,13 @@
   </div>
 </header>
 <nav class="chip-row" aria-label="{{ t('studio.repairs_title') }}">
-  {% for r in repairs %}<a class="chip-link" href="#{{ r.slug }}">{{ r.title }}</a>{% endfor %}
+  {% for r in repairs %}<a class="chip-link" href="#{{ r.slug }}">{{ r.title|st }}</a>{% endfor %}
 </nav>
 {% for r in repairs %}
   <section class="repair" id="{{ r.slug }}">
-    <h2>{{ r.title }} <span class="hint">· {{ t('studio.time') }}: {{ r.time }}</span></h2>
-    <p><strong>{{ t('studio.tools') }}:</strong> {{ r.tools|join(', ') }}</p>
-    <ol class="steps">{% for step in r.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+    <h2>{{ r.title|st }} <span class="hint">· {{ t('studio.time') }}: {{ r.time|st }}</span></h2>
+    <p><strong>{{ t('studio.tools') }}:</strong> {{ r.tools|map('st')|join(', ') }}</p>
+    <ol class="steps">{% for step in r.steps %}<li>{{ step|st }}</li>{% endfor %}</ol>
   </section>
 {% endfor %}
 <p class="notice">{{ t('studio.repairs_note') }}</p>

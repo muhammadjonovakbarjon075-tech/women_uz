@@ -70,6 +70,10 @@ def create_app(config_name: str | None = None) -> Flask:
     app.after_request(apply_security_headers)
 
     from .content.craft_photos import craft_photo
+    from .studio.i18n import st, st_svg
+
+    app.add_template_filter(st, "st")
+    app.add_template_filter(st_svg, "st_svg")
 
     @app.context_processor
     def inject_helpers():

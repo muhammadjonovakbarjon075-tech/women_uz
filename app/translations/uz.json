@@ -700,5 +700,7 @@
   "studio.simple_empty": "O'lchamlarni yozib, «Hisoblash» tugmasini bosing.",
   "studio.simple_disclaimer": "Hisob taxminiy. Gulli yoki naqshli matoda naqshni moslash uchun ko'proq mato kerak bo'ladi.",
   "studio.err_number": "Raqam yozing: {r} oralig'ida.",
-  "studio.err_width": "Mato enini ro'yxatdan tanlang."
+  "studio.err_width": "Mato enini ro'yxatdan tanlang.",
+  "studio.cm": "sm",
+  "mfy.csv_template": "Namuna faylni yuklab olish (barcha viloyat va tumanlar bilan) — Excel'da oching, «name» ustuniga MFY nomlarini yozing va shu yerga yuklang. Nomi bo'sh qatorlar o'tkazib yuboriladi."
 }

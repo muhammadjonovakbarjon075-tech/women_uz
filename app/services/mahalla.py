@@ -170,6 +170,8 @@ def import_csv(raw: bytes) -> dict[str, int]:
         if i >= MAX_CSV_ROWS:
             break
         row = {k.strip(): (v or "") for k, v in row.items() if k}
+        if not row.get("name", "").strip():
+            continue  # unfilled line of the template
         name, region, district, errors = _validate_place(row.get("name"), row.get("region", "").strip(), row.get("district"))
         if errors:
             stats["invalid"] += 1

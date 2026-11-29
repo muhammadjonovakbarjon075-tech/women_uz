@@ -31,12 +31,12 @@
     </g>
   </svg>
   <ol class="steps measure-steps">
-    {% for n, name, text in steps %}<li><span><strong>{{ name }}.</strong> {{ text }}</span></li>{% endfor %}
+    {% for n, name, text in steps %}<li><span><strong>{{ name|st }}.</strong> {{ text|st }}</span></li>{% endfor %}
   </ol>
 </div>
 
 <h2>{{ t('studio.tips') }}</h2>
-<ul class="steps-list">{% for tip in tips %}<li>{{ tip }}</li>{% endfor %}</ul>
+<ul class="steps-list">{% for tip in tips %}<li>{{ tip|st }}</li>{% endfor %}</ul>
 <p class="notice">{{ t('studio.measure_next') }}</p>
 <p><a class="btn" href="{{ url_for('studio.index') }}">{{ t('studio.measure_go') }}</a></p>
 {% endblock %}

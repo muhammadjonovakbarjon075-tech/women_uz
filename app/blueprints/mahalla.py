@@ -1,4 +1,4 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from ..extensions import db, limiter
@@ -156,6 +156,24 @@ def admin():
     return render_template("mahalla/admin.html", items=items, faols=faols, regions=REGIONS, region=region,
                            districts=svc.districts(form_region) if form_region else [], all_districts=DISTRICTS,
                            errors=errors, form=form), (400 if errors else 200)
+
+
+@bp.get("/admin/namuna.csv")
+@role_required("admin")
+def admin_csv_template():
+    """Ready-to-fill CSV: the header and every region/district from the built-in list, names left empty."""
+    import csv
+    import io
+
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["name", "region", "district"])
+    for region in REGIONS:
+        for district in DISTRICTS.get(region, ()):
+            w.writerow(["", region, district])
+    data = "\ufeff" + buf.getvalue()  # BOM so Excel opens Uzbek letters correctly
+    return Response(data, mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=mahallalar_namuna.csv"})
 
 
 @bp.post("/admin/csv")

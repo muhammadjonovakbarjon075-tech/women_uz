@@ -10,8 +10,8 @@
 <ul class="craft-list">
   {% for slug, g in garments.items() %}
     <li class="craft-card">
-      <h2><a href="{{ url_for('studio.garment', slug=slug) }}">{{ g.name }}</a></h2>
-      <p class="muted">{{ g.desc }}</p>
+      <h2><a href="{{ url_for('studio.garment', slug=slug) }}">{{ g.name|st }}</a></h2>
+      <p class="muted">{{ g.desc|st }}</p>
       <a class="btn" href="{{ url_for('studio.garment', slug=slug) }}">{{ t('studio.start') }}</a>
     </li>
   {% endfor %}
@@ -36,8 +36,8 @@
 <ul class="craft-list">
   {% for slug, it in home_items.items() %}
     <li class="craft-card">
-      <h2><a href="{{ url_for('studio.home_item', slug=slug) }}">{{ it.name }}</a></h2>
-      <p class="muted">{{ it.desc }}</p>
+      <h2><a href="{{ url_for('studio.home_item', slug=slug) }}">{{ it.name|st }}</a></h2>
+      <p class="muted">{{ it.desc|st }}</p>
       <a class="btn" href="{{ url_for('studio.home_item', slug=slug) }}">{{ t('studio.calculate') }}</a>
     </li>
   {% endfor %}
@@ -47,8 +47,8 @@
 <ul class="craft-list">
   {% for slug, it in patterns.items() %}
     <li class="craft-card">
-      <h2><a href="{{ url_for('studio.simple_pattern', slug=slug) }}">{{ it.name }}</a></h2>
-      <p class="muted">{{ it.desc }}</p>
+      <h2><a href="{{ url_for('studio.simple_pattern', slug=slug) }}">{{ it.name|st }}</a></h2>
+      <p class="muted">{{ it.desc|st }}</p>
       <a class="btn" href="{{ url_for('studio.simple_pattern', slug=slug) }}">{{ t('studio.start') }}</a>
     </li>
   {% endfor %}

@@ -178,3 +178,19 @@ def test_admin_rejects_district_from_other_region(client, admin):
     assert db.session.scalar(select(Mahalla)) is None
     client.post("/mahalla/admin", data={"name": "Navro'z", "region": "Samarqand", "district": "Urgut"})
     assert db.session.scalar(select(Mahalla)).district == "Urgut tumani"
+
+
+def test_csv_template_round_trip(client, admin):
+    login(client, phone="909998877")
+    resp = client.get("/mahalla/admin/namuna.csv")
+    assert resp.status_code == 200 and resp.mimetype == "text/csv"
+    text = resp.get_data(as_text=True).lstrip("﻿")
+    lines = text.strip().splitlines()
+    assert lines[0] == "name,region,district" and len(lines) == 1 + 208
+    # admin fills two names and uploads the whole file back: empty lines are skipped, not counted as errors
+    filled = text.replace(",Samarqand,Urgut tumani", "Navro'z,Samarqand,Urgut tumani", 1)
+    filled = filled.replace(",Andijon,Asaka tumani", "Bahor,Andijon,Asaka tumani", 1)
+    stats = svc.import_csv(filled.encode())
+    assert stats == {"added": 2, "skipped": 0, "invalid": 0}
+    client.post("/kirish/chiqish")
+    assert client.get("/mahalla/admin/namuna.csv").status_code in (302, 403)

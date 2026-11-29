@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% from "partials/forms.html" import error_summary, csrf with context %}
-{% block title %}{{ g.name }} — {{ t('module.studio') }}{% endblock %}
+{% block title %}{{ g.name|st }} — {{ t('module.studio') }}{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('studio.index') }}">← {{ t('module.studio') }}</a></p>
 <header class="page-head">
   <div>
     <p class="eyebrow">{{ t('module.studio') }}</p>
-    <h1>{{ g.name }}</h1>
-    <p class="lead">{{ g.desc }}</p>
+    <h1>{{ g.name|st }}</h1>
+    <p class="lead">{{ g.desc|st }}</p>
   </div>
 </header>
 
@@ -23,8 +23,8 @@
     <div class="measure-grid">
       {% for key, f in fields %}
         <div class="field{% if errors.get(key) %} field--invalid{% endif %}">
-          <label for="f-{{ key }}">{{ f[0] }}, sm</label>
-          <p class="hint" id="h-{{ key }}">{{ f[1] }}</p>
+          <label for="f-{{ key }}">{{ f[0]|st }}, {{ t('studio.cm') }}</label>
+          <p class="hint" id="h-{{ key }}">{{ f[1]|st }}</p>
           <input id="f-{{ key }}" name="{{ key }}" inputmode="decimal" value="{{ form.get(key, '') }}" aria-describedby="h-{{ key }}" {% if errors.get(key) %}aria-invalid="true"{% endif %}>
           {% if errors.get(key) %}
             <p class="error">{% if errors[key] == 'hip_lt_waist' %}{{ t('studio.err_hip') }}{% elif errors[key] == 'too_short' %}{{ t('studio.err_short') }}{% else %}{{ t('studio.err_range', r=errors[key]) }}{% endif %}</p>
@@ -38,7 +38,7 @@
       <div class="field">
         <label for="f-fabric_width">{{ t('studio.fabric_width') }}</label>
         <select id="f-fabric_width" name="fabric_width">
-          {% for w in widths %}<option value="{{ w }}" {% if form.get('fabric_width')|string == w|string %}selected{% endif %}>{{ w }} sm</option>{% endfor %}
+          {% for w in widths %}<option value="{{ w }}" {% if form.get('fabric_width')|string == w|string %}selected{% endif %}>{{ w }} {{ t('studio.cm') }}</option>{% endfor %}
           <option value="custom" {% if form.get('fabric_width') == 'custom' %}selected{% endif %}>{{ t('studio.other_width') }}</option>
         </select>
       </div>
@@ -59,7 +59,7 @@
       <div class="field">
         <label for="f-seam">{{ t('studio.seam') }}</label>
         <select id="f-seam" name="seam">
-          {% for s in ['1', '1.5'] %}<option value="{{ s }}" {% if form.get('seam')|string == s %}selected{% endif %}>{{ s }} sm</option>{% endfor %}
+          {% for s in ['1', '1.5'] %}<option value="{{ s }}" {% if form.get('seam')|string == s %}selected{% endif %}>{{ s }} {{ t('studio.cm') }}</option>{% endfor %}
         </select>
       </div>
     </div>
@@ -77,7 +77,7 @@
   {% if result %}
     <section class="studio-result" aria-labelledby="res-h">
       <h2 id="res-h">{{ t('studio.result') }}</h2>
-      {% for w in result.warnings %}<p class="notice">{{ w }}</p>{% endfor %}
+      {% for w in result.warnings %}<p class="notice">{{ w|st }}</p>{% endfor %}
 
       {% if result.layout %}
         <div class="result-big">
@@ -95,7 +95,7 @@
           <thead><tr><th>{{ t('studio.fabric_width') }}</th><th>{{ t('studio.length') }}</th><th>{{ t('studio.waste_short') }}</th></tr></thead>
           <tbody>
             {% for row in result.widths %}
-              <tr><td>{{ row.fabric_width }} sm</td>
+              <tr><td>{{ row.fabric_width }} {{ t('studio.cm') }}</td>
                 {% if row.ok %}<td>{{ '%.2f'|format(row.length_m) }} m</td><td>{{ row.waste_pct }}%</td>{% else %}<td colspan="2">{{ t('studio.not_fit') }}</td>{% endif %}</tr>
             {% endfor %}
           </tbody>
@@ -104,8 +104,8 @@
       <p class="hint">{{ t('studio.buy_extra') }}</p>
 
       <h3>{{ t('studio.fabric_type') }}</h3>
-      <ul>{% for f in g.fabrics %}<li>{{ f }}</li>{% endfor %}</ul>
-      <p class="hint">{{ g.avoid }}</p>
+      <ul>{% for f in g.fabrics %}<li>{{ f|st }}</li>{% endfor %}</ul>
+      <p class="hint">{{ g.avoid|st }}</p>
     </section>
   {% endif %}
 </div>
@@ -126,15 +126,15 @@
     <div class="piece-grid">
       {% for p, svg in result.pieces %}
         <figure class="piece-card">
-          {{ svg|safe }}
-          <figcaption><strong>{{ p.name }}</strong> — {{ p.qty }} {{ t('studio.pcs') }}{% for n in p.notes %}<br><span class="hint">{{ n }}</span>{% endfor %}</figcaption>
+          {{ svg|st_svg|safe }}
+          <figcaption><strong>{{ p.name|st }}</strong> — {{ p.qty }} {{ t('studio.pcs') }}{% for n in p.notes %}<br><span class="hint">{{ n|st }}</span>{% endfor %}</figcaption>
         </figure>
       {% endfor %}
     </div>
 
     <h3>{{ t('studio.checks') }}</h3>
     <dl class="result-list result-list--narrow">
-      {% for k, v in result.checks.items() %}<div><dt>{{ labels.get(k, k) }}</dt><dd>{{ v }} sm</dd></div>{% endfor %}
+      {% for k, v in result.checks.items() %}<div><dt>{{ labels.get(k, k)|st }}</dt><dd>{{ v }} {{ t('studio.cm') }}</dd></div>{% endfor %}
     </dl>
   </section>
 
@@ -143,7 +143,7 @@
     <section aria-labelledby="lay-h">
       <h2 id="lay-h">{{ t('studio.layout') }}</h2>
       <p class="hint">{{ t('studio.layout_hint') }}</p>
-      <div class="layout-wrap">{{ result.layout_svg|safe }}</div>
+      <div class="layout-wrap">{{ result.layout_svg|st_svg|safe }}</div>
     </section>
   {% endif %}
 
@@ -151,9 +151,9 @@
   <section aria-labelledby="steps-h">
     <h2 id="steps-h">{{ t('studio.steps') }}</h2>
     <h3>{{ t('studio.tools') }}</h3>
-    <ul>{% for tool in g.tools %}<li>{{ tool }}</li>{% endfor %}</ul>
+    <ul>{% for tool in g.tools %}<li>{{ tool|st }}</li>{% endfor %}</ul>
     <ol class="steps-list">
-      {% for title, text in g.steps %}<li><strong>{{ title }}.</strong> {{ text }}</li>{% endfor %}
+      {% for title, text in g.steps %}<li><strong>{{ title|st }}.</strong> {{ text|st }}</li>{% endfor %}
     </ol>
     <p><a href="{{ url_for('academy.craft', slug=g.academy) }}">{{ t('studio.academy_link') }} →</a></p>
   </section>
