@@ -16,9 +16,11 @@ Mijoz salonga borishdan oldin yangi qiyofasini kamerada jonli ko'radi va yoqqan 
 
 Barcha AI hisob-kitoblari (soch segmentatsiyasi, yuzdagi 468 nuqta, qo'ldagi 21 nuqta) **brauzerning o'zida** bajariladi: kamera tasviri serverga yuborilmaydi.
 
-## Ishga tushirish
+## Tez boshlash (Windows, macOS, Linux)
 
-Node.js **22.13** yoki undan yangi versiya kerak (`node:sqlite` uchun).
+Kerak bo'ladi: **Node.js 22.13 yoki yangiroq** — https://nodejs.org dan LTS versiyani o'rnating. Tekshirish: `node -v`.
+
+Zip faylni oching, terminalda loyiha papkasiga kiring va ketma-ket bajaring:
 
 ```bash
 npm install
@@ -28,15 +30,31 @@ npm install
 npm run setup
 ```
 
-Bu buyruq MediaPipe WASM fayllari va AI modellarni (~24 MB) yuklab oladi.
+Bu buyruq MediaPipe WASM fayllarini tayyorlaydi. AI modellar zip ichida allaqachon bor, ular bo'lmasa (~24 MB) internetdan yuklab olinadi.
 
 ```bash
 npm run dev
 ```
 
-So'ng **http://localhost:5173** manzilini oching. Admin panel: **http://localhost:5173/admin.html** (dev uchun kod: `mirra-admin`).
+So'ng brauzerda oching:
+
+| Sahifa | Manzil |
+|---|---|
+| Ilova | **http://localhost:5173** |
+| Admin panel | **http://localhost:5173/admin.html** — kod: `mirra-admin` |
+
+Sinab ko'rish uchun:
+
+- **Mijoz sifatida:** «Chat» bo'limida ismingiz va istalgan raqamni kiriting, «SMS kod olish» tugmasini bosing. Demo rejimida kod ekranda ko'rinadi.
+- **Usta sifatida:** «Men ustaman» → raqam `+998900000001` (demo usta Dilnoza Karimova).
+- **Ikki tomonlama chat:** ikkinchi brauzer oynasini inkognito rejimida oching va boshqa rol bilan kiring.
+- **Ko'zgu:** «Kamerani yoqish» yoki «Surat yuklash» tugmasini bosing.
 
 > Kamera faqat `localhost` yoki `https://` manzilida ishlaydi (brauzer xavfsizlik talabi).
+
+**Tekshirish:** `npm run check` buyrug'i 14 ta server testini yurgizadi va production build'ni yig'adi.
+
+**Sozlamalar:** `.env.example` faylini `.env` nomi bilan nusxalang va kerakli kalitlarni to'ldiring (Telegram bot, YouTube, to'lovlar). Bo'sh qoldirilsa ham loyiha ishlaydi.
 
 ### Production
 
@@ -45,8 +63,10 @@ npm run build
 ```
 
 ```bash
-ADMIN_CODE='kuchli-maxfiy-kod' SEED_DEMO=0 YOUTUBE_API_KEY='...' npm start
+npm start
 ```
+
+Server `http://localhost:8787` manzilida ochiladi (sayt va API bitta portda). Production uchun `.env` ichida `ADMIN_CODE`, `PUBLIC_URL` va `SEED_DEMO=0` ni albatta belgilang.
 
 Server `dist/` papkasini va API'ni bitta portda (`PORT`, standart 8787) beradi. Uni HTTPS orqasida (Nginx yoki Caddy) ishga tushiring.
 

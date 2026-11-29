@@ -11,7 +11,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { openDb } from './db.js';
+import '../scripts/check-node.mjs';
 import { TOPICS, fetchTopic, parseYoutubeId, fetchVideoStats, usefulness } from './youtube.js';
 import { sendSms, smsConfigured } from './sms.js';
 import { telegramConfigured, botUsername, startBot, tgSend, tgEscape } from './telegram.js';
@@ -28,6 +28,8 @@ const PROD = process.env.NODE_ENV === 'production';
 const DEV_OTP = !smsConfigured() && (!PROD || process.env.DEMO_MODE === '1');
 const PUBLIC_URL = (process.env.PUBLIC_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 
+// db.js "node:sqlite" ni yuklaydi — Node versiyasi tekshirilgandan keyin dinamik import
+const { openDb } = await import('./db.js');
 const db = openDb(process.env.DB_PATH || path.join(ROOT, 'mirra.db'));
 const VAPID_PUBLIC = initPush(process.env.VAPID_FILE || path.join(ROOT, 'vapid.json'));
 const OTP_SECRET = process.env.OTP_SECRET || randomBytes(16).toString('hex');
