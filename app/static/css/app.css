@@ -1009,3 +1009,8 @@ hr.stitch {
 .repair { padding: var(--space) 0; border-bottom: 1px solid var(--line); scroll-margin-top: 90px; }
 .repair h2 .hint { font-size: .95rem; font-weight: 400; }
 .section-title { margin-top: calc(var(--space) * 2); }
+.inline-form--stack { flex-direction: column; align-items: stretch; min-width: 220px; }
+.inline-form input { min-height: 40px; padding: 4px 8px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+.mfy-contact { margin-bottom: var(--space); }
+.admin-split > * { min-width: 0; }
+.code-sample { max-width: 100%; overflow-x: auto; }

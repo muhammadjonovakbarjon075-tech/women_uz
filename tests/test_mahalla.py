@@ -186,7 +186,7 @@ def test_csv_template_round_trip(client, admin):
     assert resp.status_code == 200 and resp.mimetype == "text/csv"
     text = resp.get_data(as_text=True).lstrip("﻿")
     lines = text.strip().splitlines()
-    assert lines[0] == "name,region,district" and len(lines) == 1 + 208
+    assert lines[0] == "name,region,district,phone,address" and len(lines) == 1 + 208
     # admin fills two names and uploads the whole file back: empty lines are skipped, not counted as errors
     filled = text.replace(",Samarqand,Urgut tumani", "Navro'z,Samarqand,Urgut tumani", 1)
     filled = filled.replace(",Andijon,Asaka tumani", "Bahor,Andijon,Asaka tumani", 1)
@@ -218,3 +218,43 @@ def test_guide_follows_language_and_admin_edits(client, app):
     db.session.commit()
     page = html.unescape(client.get("/mahalla/huquq/aliment").get_data(as_text=True))
     assert "Aliment: yangilangan tartib" in page and "Алименты: содержание детей" not in page
+
+
+def test_admin_adds_and_edits_office_contacts(client, admin):
+    login(client, phone="909998877")
+    resp = client.post("/mahalla/admin", data={"name": "Navro'z", "region": "Samarqand", "district": "Urgut",
+                                              "phone": "66 123 45 67", "address": "Urgut sh., Navro'z ko'chasi, 12"})
+    assert resp.status_code == 302
+    m = db.session.scalar(select(Mahalla))
+    assert m.phone == "+998661234567" and m.address == "Urgut sh., Navro'z ko'chasi, 12"
+    page = html.unescape(client.get(f"/mahalla/{m.id}").get_data(as_text=True))
+    assert "Navro'z ko'chasi, 12" in page and 'href="tel:+998661234567"' in page and "+998 66 123 45 67" in page
+    # bad phone is rejected with a message, old value kept
+    client.post(f"/mahalla/admin/{m.id}/aloqa", data={"phone": "12345", "address": "Yangi manzil, 5"})
+    assert db.session.get(Mahalla, m.id).phone == "+998661234567"
+    # clearing both removes the contact block
+    client.post(f"/mahalla/admin/{m.id}/aloqa", data={"phone": "", "address": ""})
+    m = db.session.get(Mahalla, m.id)
+    assert m.phone is None and m.address is None
+    assert "tel:" not in client.get(f"/mahalla/{m.id}").get_data(as_text=True)
+    # adding with an invalid phone fails the form
+    assert client.post("/mahalla/admin", data={"name": "Bahor", "region": "Samarqand", "district": "Urgut",
+                                               "phone": "abc"}).status_code == 400
+
+
+def test_only_admin_edits_contacts(client, user):
+    m = mfy()
+    login(client)
+    assert client.post(f"/mahalla/admin/{m.id}/aloqa", data={"phone": "66 123 45 67"}).status_code == 403
+    assert db.session.get(Mahalla, m.id).phone is None
+
+
+def test_csv_with_contacts(app):
+    from app.services import mahalla as s
+    raw = ("name,region,district,phone,address\n"
+           "Navro'z,Samarqand,Urgut,66 123 45 67,\"Urgut sh., 12\"\n"
+           "Bahor,Samarqand,Urgut,123,\n"
+           "Istiqlol,Buxoro,G'ijduvon,,\n").encode()
+    assert s.import_csv(raw) == {"added": 2, "skipped": 0, "invalid": 1}
+    n = db.session.scalar(select(Mahalla).where(Mahalla.name == "Navro'z"))
+    assert n.phone == "+998661234567" and n.address == "Urgut sh., 12"

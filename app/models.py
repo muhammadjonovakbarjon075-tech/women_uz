@@ -314,6 +314,9 @@ class Mahalla(db.Model):
     name: Mapped[str] = mapped_column(String(120))
     region: Mapped[str] = mapped_column(String(40), index=True)
     district: Mapped[str] = mapped_column(String(80), index=True)
+    # Office contacts entered by the admin (public institutional data, not the activist's private phone).
+    phone: Mapped[str | None] = mapped_column(String(20))
+    address: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
     posts: Mapped[list[MahallaPost]] = relationship(

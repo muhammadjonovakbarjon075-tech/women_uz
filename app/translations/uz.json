@@ -468,7 +468,7 @@
   "mfy.add": "MFY qo'shish",
   "mfy.name": "MFY nomi",
   "mfy.csv": "CSV fayldan yuklash",
-  "mfy.csv_hint": "Birinchi qator sarlavha bo'lsin. Viloyat nomi saytdagi ro'yxat bilan aynan bir xil yozilsin. Tumanni «Urgut» yoki «Urgut tumani», shaharni «Samarqand shahri» deb yozing.",
+  "mfy.csv_hint": "Birinchi qator sarlavha bo'lsin. Viloyat nomi saytdagi ro'yxat bilan aynan bir xil yozilsin. Tumanni «Urgut» yoki «Urgut tumani», shaharni «Samarqand shahri» deb yozing. Telefon va manzil ustunlari ixtiyoriy.",
   "mfy.csv_file": "CSV fayl",
   "mfy.csv_upload": "Yuklash",
   "mfy.csv_done": "Qo'shildi: {added}, avval bor edi: {skipped}, xato qatorlar: {invalid}.",
@@ -711,5 +711,13 @@
   "studio.pdf_allowance": "Tikuv zaxirasi qo'shilgan: choklarga {seam} sm, etakka {hem} sm. Uzuq chiziq — tikiladigan chiziq.",
   "studio.pdf_estimate": "Bu taxminiy andoza: avval arzon matodan sinab ko'ring.",
   "studio.pdf_square_label": "10 × 10 sm sinov kvadrati",
-  "studio.pdf_on_fold": " · buklamaga"
+  "studio.pdf_on_fold": " · buklamaga",
+  "mfy.phone": "MFY telefoni",
+  "mfy.phone_hint": "Mahalla idorasining raqami, masalan 66 123 45 67 yoki 90 123 45 67",
+  "mfy.address": "Manzil",
+  "mfy.address_hint": "Masalan: Urgut sh., Navro'z ko'chasi, 12",
+  "mfy.contact": "Aloqa",
+  "mfy.call": "Qo'ng'iroq qilish",
+  "err.mfy_phone": "Telefon raqamini to'liq yozing: 9 ta raqam, masalan 66 123 45 67.",
+  "err.mfy_address": "Manzilni to'liqroq yozing."
 }

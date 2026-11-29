@@ -15,6 +15,17 @@
   {% endif %}
 </header>
 
+{% if m.address or m.phone %}
+  <section class="faol-card mfy-contact" aria-labelledby="mfy-contact-title">
+    <h2 id="mfy-contact-title">{{ t('mfy.contact') }}</h2>
+    {% if m.address %}<p><strong>{{ t('mfy.address') }}:</strong> {{ m.address }}</p>{% endif %}
+    {% if m.phone %}
+      <p><strong>{{ t('mfy.phone') }}:</strong> {{ m.phone[:4] }} {{ m.phone[4:6] }} {{ m.phone[6:9] }} {{ m.phone[9:11] }} {{ m.phone[11:] }}</p>
+      <a class="btn btn--small" href="tel:{{ m.phone }}">{{ t('mfy.call') }}</a>
+    {% endif %}
+  </section>
+{% endif %}
+
 <section class="faol-card">
   <h2>{{ t('mfy.faol') }}</h2>
   {% if faol and faol.faol_public %}

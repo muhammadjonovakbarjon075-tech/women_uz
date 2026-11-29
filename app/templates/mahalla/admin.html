@@ -14,6 +14,8 @@
     {{ select('region', t('auth.region'), errors, pairs(regions), form.get('region') or region, empty_label='—') }}
     {{ select('district', t('mfy.district'), errors, pairs(districts), form.get('district'), empty_label='—') }}
     {{ field('name', t('mfy.name'), errors, form.get('name'), attrs={'maxlength': '120'}) }}
+    {{ field('phone', t('mfy.phone'), errors, form.get('phone'), hint=t('mfy.phone_hint'), attrs={'inputmode': 'tel', 'maxlength': '30'}) }}
+    {{ field('address', t('mfy.address'), errors, form.get('address'), hint=t('mfy.address_hint'), attrs={'maxlength': '200'}) }}
     <button class="btn" type="submit">{{ t('crafts.save') }}</button>
   </form>
 
@@ -21,8 +23,8 @@
     {{ csrf() }}
     <h2>{{ t('mfy.csv') }}</h2>
     <p class="hint">{{ t('mfy.csv_hint') }}</p>
-    <pre class="code-sample">name,region,district
-Navro'z,Samarqand,Urgut tumani</pre>
+    <pre class="code-sample">name,region,district,phone,address
+Navro'z,Samarqand,Urgut tumani,66 123 45 67,"Urgut sh., Navro'z ko'chasi, 12"</pre>
     <p><a href="{{ url_for('mahalla.admin_csv_template') }}">{{ t('mfy.csv_template') }}</a></p>
     <div class="field"><label for="f-file">{{ t('mfy.csv_file') }}</label><input id="f-file" type="file" name="file" accept=".csv,text/csv" required></div>
     <button class="btn" type="submit">{{ t('mfy.csv_upload') }}</button>
@@ -38,13 +40,23 @@ Navro'z,Samarqand,Urgut tumani</pre>
 {% if items %}
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>{{ t('mfy.name') }}</th><th>{{ t('mfy.district') }}</th><th>{{ t('mfy.faol') }}</th></tr></thead>
+      <thead><tr><th>{{ t('mfy.name') }}</th><th>{{ t('mfy.district') }}</th><th>{{ t('mfy.contact') }}</th><th>{{ t('mfy.faol') }}</th></tr></thead>
       <tbody>
         {% for m in items %}
           {% set f = faols[m.id] %}
-          <tr>
+          <tr id="m-{{ m.id }}">
             <td><a href="{{ url_for('mahalla.page', mahalla_id=m.id) }}">{{ m.name }}</a></td>
             <td>{{ m.district }}, {{ m.region }}</td>
+            <td>
+              <form class="inline-form inline-form--stack" method="post" action="{{ url_for('mahalla.admin_contact', mahalla_id=m.id) }}">
+                {{ csrf() }}
+                <label class="sr-only" for="mp-{{ m.id }}">{{ t('mfy.phone') }}</label>
+                <input id="mp-{{ m.id }}" name="phone" inputmode="tel" maxlength="30" value="{{ m.phone or '' }}" placeholder="{{ t('mfy.phone') }}">
+                <label class="sr-only" for="ma-{{ m.id }}">{{ t('mfy.address') }}</label>
+                <input id="ma-{{ m.id }}" name="address" maxlength="200" value="{{ m.address or '' }}" placeholder="{{ t('mfy.address') }}">
+                <button class="btn btn--small" type="submit">{{ t('crafts.save') }}</button>
+              </form>
+            </td>
             <td>
               <form class="inline-form" method="post" action="{{ url_for('mahalla.admin_faol', mahalla_id=m.id) }}">
                 {{ csrf() }}

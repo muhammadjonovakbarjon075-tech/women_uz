@@ -143,7 +143,8 @@ def admin():
     if request.method == "POST":
         form = request.form
         try:
-            svc.add_mahalla(name=form.get("name"), region=form.get("region"), district=form.get("district"))
+            svc.add_mahalla(name=form.get("name"), region=form.get("region"), district=form.get("district"),
+                            phone=form.get("phone"), address=form.get("address"))
         except ValidationError as exc:
             errors = exc.errors
         else:
@@ -167,10 +168,10 @@ def admin_csv_template():
 
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["name", "region", "district"])
+    w.writerow(["name", "region", "district", "phone", "address"])
     for region in REGIONS:
         for district in DISTRICTS.get(region, ()):
-            w.writerow(["", region, district])
+            w.writerow(["", region, district, "", ""])
     data = "\ufeff" + buf.getvalue()  # BOM so Excel opens Uzbek letters correctly
     return Response(data, mimetype="text/csv",
                     headers={"Content-Disposition": "attachment; filename=mahallalar_namuna.csv"})
@@ -190,6 +191,20 @@ def admin_csv():
     else:
         flash(t("mfy.csv_done", **stats), "success")
     return redirect(url_for("mahalla.admin"))
+
+
+@bp.post("/admin/<int:mahalla_id>/aloqa")
+@role_required("admin")
+def admin_contact(mahalla_id):
+    m = db.session.get(Mahalla, mahalla_id) or abort(404)
+    try:
+        svc.update_contact(m, phone=request.form.get("phone"), address=request.form.get("address"))
+    except ValidationError as exc:
+        for key in exc.errors.values():
+            flash(t(key), "error")
+    else:
+        flash(t("flash.saved"), "success")
+    return redirect(url_for("mahalla.admin", hudud=m.region) + f"#m-{m.id}")
 
 
 @bp.post("/admin/<int:mahalla_id>/faol")

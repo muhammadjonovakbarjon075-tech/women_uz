@@ -142,21 +142,45 @@ def _validate_place(name, region, district) -> tuple[str, str, str, dict]:
     return name, region, district, errors
 
 
-def add_mahalla(*, name, region, district) -> Mahalla:
+def _validate_contact(phone, address) -> tuple[str | None, str | None, dict]:
+    """Optional office phone (any Uzbek number, mobile or landline) and address."""
+    errors = {}
+    raw_phone = clean_text(phone, max_len=30)
+    norm = normalize_phone(raw_phone) if raw_phone else None
+    if raw_phone and norm is None:
+        errors["phone"] = "err.mfy_phone"
+    address = clean_text(address, max_len=200) or None
+    if address and len(address) < 5:
+        errors["address"] = "err.mfy_address"
+    return norm, address, errors
+
+
+def update_contact(mahalla: Mahalla, *, phone, address) -> None:
+    norm, address, errors = _validate_contact(phone, address)
+    if errors:
+        raise ValidationError(errors)
+    mahalla.phone, mahalla.address = norm, address
+    db.session.commit()
+
+
+def add_mahalla(*, name, region, district, phone=None, address=None) -> Mahalla:
     name, region, district, errors = _validate_place(name, region, district)
+    norm_phone, address, contact_errors = _validate_contact(phone, address)
+    errors.update(contact_errors)
     if not errors and db.session.scalar(select(Mahalla.id).where(
             Mahalla.name == name, Mahalla.region == region, Mahalla.district == district)):
         errors["name"] = "err.mahalla_exists"
     if errors:
         raise ValidationError(errors)
-    m = Mahalla(name=name, region=region, district=district)
+    m = Mahalla(name=name, region=region, district=district, phone=norm_phone, address=address)
     db.session.add(m)
     db.session.commit()
     return m
 
 
 def import_csv(raw: bytes) -> dict[str, int]:
-    """CSV columns: name, region, district (header row required). Region must match the site's list exactly."""
+    """CSV columns: name, region, district (header row required), optional phone and address.
+    Region must match the site's list exactly; a row with a bad phone or address counts as invalid."""
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -173,13 +197,14 @@ def import_csv(raw: bytes) -> dict[str, int]:
         if not row.get("name", "").strip():
             continue  # unfilled line of the template
         name, region, district, errors = _validate_place(row.get("name"), row.get("region", "").strip(), row.get("district"))
-        if errors:
+        norm_phone, address, contact_errors = _validate_contact(row.get("phone"), row.get("address"))
+        if errors or contact_errors:
             stats["invalid"] += 1
             continue
         if (name, region, district) in existing:
             stats["skipped"] += 1
             continue
-        db.session.add(Mahalla(name=name, region=region, district=district))
+        db.session.add(Mahalla(name=name, region=region, district=district, phone=norm_phone, address=address))
         existing.add((name, region, district))
         stats["added"] += 1
     db.session.commit()
