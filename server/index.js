@@ -6,7 +6,7 @@
 
 import http from 'node:http';
 import { randomBytes, randomUUID, randomInt, timingSafeEqual, createHash } from 'node:crypto';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, unlink } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,8 +38,30 @@ const ADMIN_CODE = process.env.ADMIN_CODE || 'mirra-admin';
 if (!process.env.ADMIN_CODE) console.warn('⚠  ADMIN_CODE o\'rnatilmagan — dev uchun "mirra-admin" ishlatilmoqda. Productionda albatta o\'zgartiring!');
 
 // ------------------------------------------------------------------ yordamchilar
+// Xavfsizlik sarlavhalari: CSP, clickjacking, MIME-sniffing, kamera faqat o'z saytimizda
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",          // MediaPipe WebAssembly
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https://i.ytimg.com",
+  "media-src 'self' blob: mediastream:",
+  "connect-src 'self'",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+const SECURITY_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(self), microphone=(), geolocation=(), payment=()',
+  'x-frame-options': 'DENY',
+  ...(process.env.NODE_ENV === 'production' ? { 'strict-transport-security': 'max-age=31536000; includeSubDomains' } : {}),
+};
 const json = (res, code, data) => {
-  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8' });
+  res.writeHead(code, { ...SECURITY_HEADERS, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(data));
 };
 const readBody = (req, limit) => new Promise((resolve, reject) => {
@@ -68,6 +90,7 @@ const normPhone = (raw) => {
 };
 const readJson = async (req, limit = 10_000) => JSON.parse((await readBody(req, limit)).toString() || '{}');
 const otpHash = (phone, code) => createHash('sha256').update(`${OTP_SECRET}:${phone}:${code}`).digest('hex');
+const CONSENT_REQUIRED = 'Davom etish uchun maxfiylik siyosatiga rozilik bering.';
 const MASTER_NOT_FOUND = 'Bu raqam ustalar ro\'yxatida yo\'q. Salon administratoriga murojaat qiling.';
 // Oddiy xotiradagi rate-limit (bitta server nusxasi uchun yetarli)
 const buckets = new Map();
@@ -81,13 +104,23 @@ function rateOk(key, max, windowMs) {
 }
 setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (now > b.reset) buckets.delete(k); }, 600_000).unref();
 
+// Suhbatlar o'chirilganda — ulardagi rasmlarni diskdan ham o'chiramiz
+async function removeUploads(urls = []) {
+  for (const u of urls) {
+    const name = path.basename(String(u));
+    if (/^[\w-]+\.(png|jpg|webp)$/.test(name)) await unlink(path.join(UPLOADS, name)).catch(() => {});
+  }
+}
+
 function finishLogin(res, { role, phone, name, specialty, tgChatId }) {
   const user = db.upsertUser({ role, phone, name, specialty });
   if (tgChatId) db.setTelegram(user.id, tgChatId);
+  db.setConsent(user.id); // rozilik login boshlanishida tekshirilgan
   const token = randomBytes(24).toString('hex');
   db.createSession(token, user.id);
   return json(res, 200, { user, token });
 }
+// eslint-disable-next-line no-control-regex -- boshqaruv belgilarini ataylab olib tashlaymiz
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
 
 // Rasm turi magic-bytes bo'yicha (kengaytmaga ishonmaymiz)
@@ -108,7 +141,8 @@ const MIME = {
 async function serveFile(res, file, cache = 'no-cache') {
   try {
     const data = await readFile(file);
-    res.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream', 'cache-control': cache });
+    const type = MIME[path.extname(file)] ?? 'application/octet-stream';
+    res.writeHead(200, { ...SECURITY_HEADERS, ...(type.startsWith('text/html') ? { 'content-security-policy': CSP } : {}), 'content-type': type, 'cache-control': cache });
     res.end(data);
   } catch {
     json(res, 404, { error: 'not_found' });
@@ -129,6 +163,7 @@ const server = http.createServer(async (req, res) => {
     // 1-qadam: SMS kod so'rash
     if (req.method === 'POST' && p === '/api/auth/request') {
       const b = await readJson(req);
+      if (b.consent !== true) return json(res, 400, { error: CONSENT_REQUIRED });
       const role = b.role === 'master' ? 'master' : 'client';
       const phone = normPhone(clean(b.phone, 20));
       if (!/^\+998\d{9}$/.test(phone)) return json(res, 400, { error: 'Telefon raqamini +998 XX XXX XX XX ko\'rinishida kiriting' });
@@ -169,6 +204,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && p === '/api/auth/telegram/start') {
       if (!telegramConfigured()) return json(res, 503, { error: 'Telegram bot sozlanmagan' });
       const b = await readJson(req);
+      if (b.consent !== true) return json(res, 400, { error: CONSENT_REQUIRED });
       const ip = req.socket.remoteAddress ?? '?';
       if (!rateOk(`tg-ip:${ip}`, 20, 3600_000)) return json(res, 429, { error: 'Juda ko\'p so\'rov' });
       const nonce = randomBytes(12).toString('hex');
@@ -242,6 +278,20 @@ const server = http.createServer(async (req, res) => {
 
       if (req.method === 'GET' && p === '/api/me') return json(res, 200, { user: me, telegram: Boolean(db.telegramOf(me.id)) });
 
+      // Yaqin yozilishlar (usta: kimlar keladi; mijoz: qachon boradi)
+      if (req.method === 'GET' && p === '/api/bookings') {
+        const today = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10); // Toshkent vaqti (UTC+5)
+        return json(res, 200, { bookings: db.upcomingBookings(me.id, today) });
+      }
+
+      // Hisobni butunlay o'chirish (shaxsiy ma'lumotlarni o'chirish huquqi)
+      if (req.method === 'DELETE' && p === '/api/me') {
+        if (me.role === 'admin') return json(res, 400, { error: 'Admin hisobini o\'chirib bo\'lmaydi' });
+        for (const ws of online.get(me.id) ?? []) ws.close(4001, 'deleted');
+        await removeUploads(db.deleteUser(me.id));
+        return json(res, 200, { ok: true });
+      }
+
       // Web Push obunasi
       if (req.method === 'GET' && p === '/api/push/key') return json(res, 200, { key: VAPID_PUBLIC });
       if (req.method === 'POST' && p === '/api/push/subscribe') {
@@ -293,6 +343,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (req.method === 'POST' && p === '/api/upload') {
+        if (!rateOk(`upload:${me.id}`, 40, 3600_000)) return json(res, 429, { error: 'Juda ko\'p rasm yuklandi. Birozdan keyin urinib ko\'ring.' });
         const buf = await readBody(req, 6 * 1024 * 1024);
         const type = imageType(buf);
         if (!type) return json(res, 415, { error: 'Faqat PNG, JPEG yoki WEBP rasm' });
@@ -313,7 +364,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && existsSync(DIST)) {
       const file = path.join(DIST, path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
       if (p === '/admin' || p === '/admin/') return serveFile(res, path.join(DIST, 'admin.html'));
-      if (file.startsWith(DIST) && existsSync(file) && !file.endsWith(path.sep) && !file.endsWith(DIST)) return serveFile(res, file);
+      if (p === '/privacy' || p === '/privacy/') return serveFile(res, path.join(DIST, 'privacy.html'));
+      if (file.startsWith(DIST) && existsSync(file) && !file.endsWith(path.sep) && !file.endsWith(DIST)) {
+        // Vite xeshli fayllar va AI modellar o'zgarmaydi — uzoq kesh; HTML va sw.js — har doim yangi
+        const immutable = /^\/(assets|models|wasm)\//.test(p);
+        return serveFile(res, file, immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
+      }
       return serveFile(res, path.join(DIST, 'index.html'));
     }
     json(res, 404, { error: 'not_found' });
@@ -351,7 +407,7 @@ async function adminRoute(req, res, p, url) {
   }
   if (m && req.method === 'DELETE') {
     for (const ws of online.get(m[1]) ?? []) ws.close(4001, 'deleted');
-    db.deleteUser(m[1]);
+    await removeUploads(db.deleteUser(m[1]));
     return json(res, 200, { ok: true });
   }
   if (req.method === 'GET' && p === '/api/admin/bookings') return json(res, 200, { bookings: db.bookings() });
@@ -528,6 +584,9 @@ setInterval(() => {
 }, 30_000);
 
 startBot({ db, normPhone, publicUrl: PUBLIC_URL });
+// Eskirgan sessiyalar, kodlar va kirish havolalarini tozalash (har 6 soatda)
+db.cleanup();
+setInterval(() => db.cleanup(), 6 * 3600_000).unref();
 server.listen(PORT, () => console.log(`MIRRA serveri: http://localhost:${PORT}`));
 
 // To'g'ri to'xtash (Docker, systemd)

@@ -112,7 +112,14 @@ function hairArt(fig) {
 }
 
 export function renderHeroArt() {
+  // public/images/ da surat bo'lmasa (404), <img> ni olib tashlab, o'rniga chizamiz
+  document.querySelectorAll('.ph img').forEach((img) => {
+    const drop = () => img.remove();
+    if (img.complete && img.naturalWidth === 0) drop();
+    else img.addEventListener('error', drop, { once: true });
+  });
   const run = () => {
+    document.querySelectorAll('.ph img').forEach((img) => { if (img.complete && img.naturalWidth === 0) img.remove(); });
     const nails = document.querySelector('.ph-nails');
     const lips = document.querySelector('.ph-makeup');
     const hair = document.querySelector('.ph-hair');

@@ -319,7 +319,7 @@ export class HandArt {
         });
       } else if (o.style === 'minimal') {
         this.#sun(ctx, c.x, c.y, R * 0.45, lw);
-        [[8, 7, 6, 5], [12, 11, 10, 9]].forEach(([tip, dip, pip, mcp]) => this.#dotLine(ctx, P(mcp), P(tip), lw));
+        [[8, 5], [12, 9]].forEach(([tip, mcp]) => this.#dotLine(ctx, P(mcp), P(tip), lw));
         this.#dotLine(ctx, P(0), c, lw);
       } else {
         // Gulpech: bilakdan ko'rsatkich barmoqqacha diagonal gulli novda

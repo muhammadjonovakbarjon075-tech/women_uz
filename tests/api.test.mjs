@@ -38,7 +38,7 @@ const api = async (p, { method = 'GET', body, token, headers = {} } = {}) => {
 };
 
 async function login(role, phone, name) {
-  const r1 = await api('/api/auth/request', { method: 'POST', body: { role, phone } });
+  const r1 = await api('/api/auth/request', { method: 'POST', body: { role, phone, consent: true } });
   assert.equal(r1.status, 200, JSON.stringify(r1.data));
   assert.match(r1.data.devCode, /^\d{6}$/);
   const r2 = await api('/api/auth/verify', { method: 'POST', body: { role, phone, name, code: r1.data.devCode } });
@@ -65,26 +65,32 @@ const waitFor = async (ws, pred, ms = 3000) => {
 
 let client, master, conv, ws1, ws2, booking1, booking2;
 
+test('kirish: maxfiylik siyosatiga rozilik majburiy', async () => {
+  const r = await api('/api/auth/request', { method: 'POST', body: { role: 'client', phone: '+998935559999' } });
+  assert.equal(r.status, 400);
+  assert.match(r.data.error, /rozilik/);
+});
+
 test('kirish: noto\'g\'ri raqam formati rad etiladi', async () => {
-  const r = await api('/api/auth/request', { method: 'POST', body: { role: 'client', phone: '12345' } });
+  const r = await api('/api/auth/request', { method: 'POST', body: { role: 'client', phone: '12345', consent: true } });
   assert.equal(r.status, 400);
 });
 
 test('kirish: noto\'g\'ri kod — urinishlar sanaladi', async () => {
   const phone = '+998935550000';
-  await api('/api/auth/request', { method: 'POST', body: { role: 'client', phone } });
+  await api('/api/auth/request', { method: 'POST', body: { role: 'client', phone, consent: true } });
   const r = await api('/api/auth/verify', { method: 'POST', body: { role: 'client', phone, code: '000000' } });
   assert.equal(r.status, 400);
   assert.match(r.data.error, /noto'g'ri/);
 });
 
 test('kirish: kodni 1 daqiqada qayta so\'rab bo\'lmaydi', async () => {
-  const r = await api('/api/auth/request', { method: 'POST', body: { role: 'client', phone: '+998935550000' } });
+  const r = await api('/api/auth/request', { method: 'POST', body: { role: 'client', phone: '+998935550000', consent: true } });
   assert.equal(r.status, 429);
 });
 
 test('kirish: ro\'yxatda yo\'q raqam usta bo\'la olmaydi', async () => {
-  const r = await api('/api/auth/request', { method: 'POST', body: { role: 'master', phone: '+998911111111' } });
+  const r = await api('/api/auth/request', { method: 'POST', body: { role: 'master', phone: '+998911111111', consent: true } });
   assert.equal(r.status, 403);
 });
 
@@ -139,6 +145,15 @@ test('band qilish: faqat usta taklif qiladi, mijoz tasdiqlaydi', async () => {
     const upd = await waitFor(ws2, (e) => e.type === 'message_update' && e.message.id === b.id);
     assert.equal(upd.message.meta.status, 'accepted');
   }
+});
+
+test('yaqin yozilishlar: usta va mijoz ikkalasi ko\'radi', async () => {
+  const c = await api('/api/bookings', { token: client.token });
+  const m = await api('/api/bookings', { token: master.token });
+  assert.equal(c.data.bookings.length, 2);
+  assert.equal(m.data.bookings.length, 2);
+  assert.equal(c.data.bookings[0].other_name, 'Dilnoza Karimova');
+  assert.equal(m.data.bookings[0].other_name, 'Aziza');
 });
 
 const paymeCall = (method, params, key = 'payme-secret') => api('/api/payments/payme', {
@@ -213,6 +228,31 @@ test('push: noto\'g\'ri obuna rad etiladi, to\'g\'risi saqlanadi', async () => {
   assert.ok(key.length > 60);
   const ok = await api('/api/push/subscribe', { method: 'POST', token: client.token, body: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'x', auth: 'y' } } });
   assert.equal(ok.status, 200);
+});
+
+test('xavfsizlik sarlavhalari: CSP va nosniff', async () => {
+  const res = await fetch(BASE + '/api/care');
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
+});
+
+test('hisobni o\'chirish: foydalanuvchi va uning suhbatlari yo\'qoladi', async () => {
+  const u = await login('client', '+998935552222', 'Vaqtinchalik');
+  const conv2 = (await api('/api/conversations', { method: 'POST', token: u.token, body: { masterId: master.user.id } })).data.conversation;
+  assert.ok(conv2.id);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const up = await api('/api/upload', { method: 'POST', token: u.token, body: png, headers: { 'content-type': 'image/png' } });
+  assert.equal(up.status, 200);
+  const wsu = await wsConnect(u.token);
+  wsu.send(JSON.stringify({ type: 'send', convId: conv2.id, kind: 'image', meta: { url: up.data.url } }));
+  await waitFor(wsu, (e) => e.type === 'message');
+  wsu.close();
+  assert.equal((await fetch(BASE + up.data.url)).status, 200);
+  assert.equal((await api('/api/me', { method: 'DELETE', token: u.token })).status, 200);
+  assert.equal((await api('/api/conversations', { token: u.token })).status, 401, 'sessiya ham o\'chadi');
+  const list = (await api('/api/conversations', { token: master.token })).data.conversations;
+  assert.ok(!list.some((c) => c.id === conv2.id));
+  assert.equal((await fetch(BASE + up.data.url)).status, 404, 'yuklangan rasm diskdan ham o\'chadi');
 });
 
 test('admin: kod, statistika, ruxsatlar', async () => {

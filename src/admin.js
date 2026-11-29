@@ -6,7 +6,7 @@ const el = (tag, cls, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
-import { fmtNum, compact, fmtDate as fmtD, fmtShortDay, fmtTime } from './format.js';
+import { fmtNum, compact, fmtDate as fmtD, fmtShortDay } from './format.js';
 const fmtDate = (t) => fmtD(t, { year: true, short: true });
 const STATUS = { pending: 'Kutilmoqda', accepted: 'Tasdiqlangan', declined: 'Rad etilgan' };
 

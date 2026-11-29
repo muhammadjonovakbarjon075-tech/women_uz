@@ -66,15 +66,13 @@ export function initChat({ getLook, toast, showChat }) {
   });
 
   // Qaysi kirish usullari yoqilgan (server sozlamasiga qarab)
-  let methods = { telegram: false, sms: true, dev: true };
   fetch('/api/auth/methods').then((r) => r.json()).then((m) => {
-    methods = m;
     $('#btnTelegram').hidden = !m.telegram;
     $('#btnSms').hidden = !m.sms;
     if (m.telegram && m.sms) $('#btnSms').className = 'btn ghost wide';
   }).catch(() => { $('#btnSms').hidden = false; });
 
-  const loginData = () => ({ role: S.role, name: $('#loginName').value.trim(), phone: $('#loginPhone').value, specialty: $('#loginSpec').value.trim() });
+  const loginData = () => ({ role: S.role, name: $('#loginName').value.trim(), phone: $('#loginPhone').value, specialty: $('#loginSpec').value.trim(), consent: $('#loginConsent').checked });
   const loginError = (t) => ($('#loginError').textContent = t);
   const showStep = (step) => {
     $('#loginForm').hidden = step !== 'form';
@@ -104,7 +102,7 @@ export function initChat({ getLook, toast, showChat }) {
   }
   async function requestCode() {
     const d = loginData();
-    const r = await api('/api/auth/request', { method: 'POST', body: JSON.stringify({ role: d.role, phone: d.phone }) });
+    const r = await api('/api/auth/request', { method: 'POST', body: JSON.stringify({ role: d.role, phone: d.phone, consent: d.consent }) });
     $('#codePhone').textContent = d.phone;
     $('#devCode').hidden = !r.devCode;
     if (r.devCode) $('#devCode').textContent = `Demo rejim (SMS ulanmagan): kodingiz ${r.devCode}`;
@@ -120,6 +118,7 @@ export function initChat({ getLook, toast, showChat }) {
     const d = loginData();
     if (!d.name && d.role === 'client') return loginError('Ismingizni kiriting');
     if (d.phone.replace(/\D/g, '').length < 9) return loginError('Telefon raqamini to\'liq kiriting');
+    if (!d.consent) return loginError('Davom etish uchun maxfiylik siyosatiga rozilik bering');
     try { await requestCode(); } catch (err) { loginError(err.message); }
   });
   $('#codeForm').addEventListener('submit', async (e) => {
@@ -142,6 +141,7 @@ export function initChat({ getLook, toast, showChat }) {
     loginError('');
     const d = loginData();
     if (!d.name && d.role === 'client') return loginError('Ismingizni kiriting');
+    if (!d.consent) return loginError('Davom etish uchun maxfiylik siyosatiga rozilik bering');
     try {
       const { nonce, url } = await api('/api/auth/telegram/start', { method: 'POST', body: JSON.stringify(d) });
       $('#tgLink').href = url;
@@ -189,7 +189,51 @@ export function initChat({ getLook, toast, showChat }) {
     connect();
     setupNotify();
     await loadConvs();
+    loadUpcoming();
   }
+
+  // ---------------------------------------------------------------- YAQIN YOZILISHLAR
+  const MON = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+  let upSeq = 0;
+  async function loadUpcoming() {
+    const seq = ++upSeq; // faqat eng oxirgi so'rov natijasini chizamiz (javoblar tartibsiz kelishi mumkin)
+    try {
+      const { bookings } = await api('/api/bookings');
+      if (seq !== upSeq) return;
+      const ul = $('#upcomingList');
+      ul.innerHTML = '';
+      $('#upcoming').hidden = !bookings.length;
+      for (const b of bookings) {
+        const li = el('li');
+        const btn = el('button', 'up-item');
+        btn.type = 'button';
+        const [, mo, d] = b.meta.date.split('-').map(Number);
+        const date = el('span', 'up-date');
+        date.append(el('b', '', String(d)), el('small', '', MON[mo - 1]));
+        const info = el('span', 'up-info');
+        info.append(el('b', '', `${b.meta.time} · ${b.meta.service}`), el('span', '', b.other_name));
+        if (b.meta.status === 'pending') info.append(el('span', 'pend', 'Javob kutilmoqda'));
+        else if (b.meta.payment?.status === 'paid') info.append(el('span', '', '✓ Oldindan to\'langan'));
+        btn.append(date, info);
+        btn.addEventListener('click', () => {
+          const c = S.convs.find((x) => x.id === b.conv_id);
+          if (c) openConv(c);
+        });
+        li.append(btn);
+        ul.append(li);
+      }
+    } catch (e) { console.warn(e); }
+  }
+
+  // ---------------------------------------------------------------- HISOBNI O'CHIRISH
+  $('#btnDeleteAccount').addEventListener('click', async () => {
+    if (!window.confirm('Hisobingiz, barcha suhbatlaringiz va yuborgan rasmlaringiz butunlay o\'chiriladi. Davom etasizmi?')) return;
+    try {
+      await api('/api/me', { method: 'DELETE' });
+      logout();
+      toast('Hisobingiz o\'chirildi');
+    } catch (e) { toast(e.message); }
+  });
 
   // ---------------------------------------------------------------- BILDIRISHNOMALAR (Web Push — bepul)
   const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -260,7 +304,7 @@ export function initChat({ getLook, toast, showChat }) {
         const i = list.findIndex((x) => x.pending && x.client_id === m.client_id);
         if (i >= 0) list[i] = m; else list.push(m);
       }
-      let conv = S.convs.find((c) => c.id === m.conv_id);
+      const conv = S.convs.find((c) => c.id === m.conv_id);
       if (!conv) { loadConvs(); } else {
         conv.last = m; conv.activity = m.created_at;
         if (m.sender_id !== S.me.id && !(isViewing(m.conv_id))) conv.unread++;
@@ -274,6 +318,7 @@ export function initChat({ getLook, toast, showChat }) {
       }
       renderConvs();
     }
+    if (ev.type === 'message_update' || (ev.type === 'message' && ev.message.kind === 'booking')) loadUpcoming();
     if (ev.type === 'message_update') {
       const list = S.messages.get(ev.message.conv_id);
       const i = list?.findIndex((x) => x.id === ev.message.id) ?? -1;
@@ -405,14 +450,40 @@ export function initChat({ getLook, toast, showChat }) {
     av.dataset.online = String(!!S.active.online);
   }
 
+  const PAGE = 50;
+  const hasMore = new Map();
   async function loadMessages(convId, refresh = false) {
     if (!S.messages.has(convId) || refresh) {
       const { messages } = await api(`/api/conversations/${convId}/messages`);
+      hasMore.set(convId, messages.length >= PAGE);
       const pending = (S.messages.get(convId) ?? []).filter((m) => m.pending);
       S.messages.set(convId, [...messages, ...pending]);
     }
     if (S.active?.id === convId) renderMessages();
   }
+
+  // Yuqoriga aylantirilganda eski xabarlarni yuklash
+  let loadingOlder = false;
+  $('#messages').addEventListener('scroll', async () => {
+    const box = $('#messages');
+    const conv = S.active;
+    if (!conv || loadingOlder || box.scrollTop > 60 || !hasMore.get(conv.id)) return;
+    const list = S.messages.get(conv.id) ?? [];
+    const first = list.find((m) => !m.pending);
+    if (!first) return;
+    loadingOlder = true;
+    try {
+      const { messages } = await api(`/api/conversations/${conv.id}/messages?before=${first.created_at}`);
+      hasMore.set(conv.id, messages.length >= PAGE);
+      if (messages.length && S.active?.id === conv.id) {
+        const prevHeight = box.scrollHeight;
+        S.messages.set(conv.id, [...messages, ...list]);
+        renderMessages(false);
+        box.scrollTop = box.scrollHeight - prevHeight; // ko'rinish joyida qoladi
+      }
+    } catch (e) { console.warn(e); }
+    loadingOlder = false;
+  });
 
   function markRead() {
     if (S.active && isViewing(S.active.id)) send({ type: 'read', convId: S.active.id });
@@ -430,6 +501,7 @@ export function initChat({ getLook, toast, showChat }) {
     if (!list.length) {
       box.append(el('div', 'day', S.me.role === 'client' ? 'Ustaga obrazingizni yuboring — ✦ tugmasi' : 'Mijozga birinchi bo\'lib yozing'));
     }
+    if (hasMore.get(S.active.id)) box.append(el('div', 'older', '↑ Eski xabarlar uchun yuqoriga aylantiring'));
     let lastDay = '';
     for (const m of list) {
       const day = fmtDay(m.created_at);

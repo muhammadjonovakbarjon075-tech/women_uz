@@ -11,7 +11,9 @@ Mijoz salonga borishdan oldin yangi qiyofasini kamerada jonli ko'radi va yoqqan 
 | | **Ilhom pipetkasi**: istalgan rasmdan rang olish. **Libosga moslash**: kiyim rangiga qarab tavsiya |
 | | **Qo'lsiz boshqaruv**: qosh ko'tarilsa keyingi rang, og'iz ochilsa oldin/keyin, jilmayilsa surat |
 | **Parvarish** | Ilmiy asosi ko'rsatilgan kundalik rejalar (soch qalinligi, o'sishi, kiprik), uy maskalari, ketma-ket kunlar hisoblagichi, YouTube'dagi eng foydali videolar |
-| **Chat** | Usta ↔ mijoz real vaqtli suhbat: matn, rasm, **obraz kartasi** (surat va aniq retsept), **band qilish taklifi** (mijoz tasdiqlaydi), «yozmoqda…», o'qildi belgisi, onlayn holat |
+| **Chat** | Usta ↔ mijoz real vaqtli suhbat: matn, rasm, **obraz kartasi** (surat va aniq retsept), **band qilish taklifi** (mijoz tasdiqlaydi, ixtiyoriy oldindan to'lov), «yozmoqda…», o'qildi belgisi, onlayn holat, eski xabarlarni yuklash |
+| | **Yaqin yozilishlar** paneli: usta kim qachon kelishini, mijoz qachon borishini bir qarashda ko'radi |
+| | Kirish Telegram yoki SMS kod orqali, maxfiylik siyosatiga rozilik bilan. **Hisobni o'chirish** — barcha suhbatlar va rasmlar butunlay o'chadi |
 | **Admin** (`/admin`) | Statistika, ustalarni qo'shish va tahrirlash, mijozlar, band qilishlar, parvarish videolarini boshqarish (YouTube sinxronlash) |
 
 Barcha AI hisob-kitoblari (soch segmentatsiyasi, yuzdagi 468 nuqta, qo'ldagi 21 nuqta) **brauzerning o'zida** bajariladi: kamera tasviri serverga yuborilmaydi.
@@ -42,6 +44,7 @@ So'ng brauzerda oching:
 |---|---|
 | Ilova | **http://localhost:5173** |
 | Admin panel | **http://localhost:5173/admin.html** — kod: `mirra-admin` |
+| Maxfiylik siyosati | **http://localhost:5173/privacy.html** |
 
 Sinab ko'rish uchun:
 
@@ -52,7 +55,7 @@ Sinab ko'rish uchun:
 
 > Kamera faqat `localhost` yoki `https://` manzilida ishlaydi (brauzer xavfsizlik talabi).
 
-**Tekshirish:** `npm run check` buyrug'i 14 ta server testini yurgizadi va production build'ni yig'adi.
+**Tekshirish:** `npm run check` buyrug'i ESLint, 26 ta testni (server API va unit) yurgizadi va production build'ni yig'adi.
 
 **Sozlamalar:** `.env.example` faylini `.env` nomi bilan nusxalang va kerakli kalitlarni to'ldiring (Telegram bot, YouTube, to'lovlar). Bo'sh qoldirilsa ham loyiha ishlaydi.
 
@@ -116,6 +119,8 @@ server/
   youtube.js     YouTube Data API integratsiyasi
 ```
 
+> ⚖️ **Huquqiy eslatma.** O'zbekistonning «Shaxsga doir ma'lumotlar to'g'risida»gi qonuniga ko'ra, O'zbekiston fuqarolarining shaxsiy ma'lumotlari (telefon raqami, yozishmalar) O'zbekiston hududidagi serverlarda saqlanishi talab etiladi. Haqiqiy mijozlar bilan ishlashdan oldin ma'lumotlar bazasini mahalliy hostingga joylashtiring (masalan, Docker orqali mahalliy VPS'da) va yurist bilan maslahatlashing. Render (Frankfurt) faqat taqdimot va sinov uchun mos.
+
 ## Kirish, bildirishnomalar va to'lovlar
 
 | Imkoniyat | Xizmat | Narxi | Sozlash |
@@ -136,7 +141,23 @@ server/
 npm test
 ```
 
-14 ta test: OTP kirish, ruxsatlar, WebSocket chat, band qilish, Payme (to'liq oqim va xatolar), Click (imzo, prepare va complete), yuklash xavfsizligi, push, admin.
+26 ta test:
+
+- **Server (18 ta):** rozilik, OTP kirish, ruxsatlar, WebSocket chat, begona suhbatdan himoya, band qilish, yaqin yozilishlar, Payme (to'liq oqim va xatolar), Click (imzo, prepare va complete), yuklash xavfsizligi, push, xavfsizlik sarlavhalari, hisobni o'chirish (rasmlar bilan), admin.
+- **Unit (8 ta):** o'zbekcha formatlash, rang konversiyalari, k-means, teri ohangi, libos garmoniyasi, YouTube havolalari va foydalilik ko'rsatkichi, zaklad summasi va Payme havolasi.
+
+```bash
+npm run lint
+```
+
+GitHub'ga har yuklashda `.github/workflows/ci.yml` lint, testlar va build'ni avtomatik yurgizadi.
+
+## Xavfsizlik
+
+- Qat'iy **Content-Security-Policy**, `X-Frame-Options: DENY`, `nosniff`, `Permissions-Policy` (kamera faqat shu saytda), production'da HSTS.
+- Tasdiqlash kodlari xeshlangan holda saqlanadi, 5 daqiqa amal qiladi, 5 marta xato kiritilsa bloklanadi. Kodni so'rash, admin kirishi va yuklashlarda rate-limit bor.
+- Barcha SQL so'rovlar parametrli. Foydalanuvchi matni ekranga faqat `textContent` orqali chiqadi (XSS'dan himoya). Rasm turi fayl kengaytmasiga qarab emas, ichidagi baytlar bo'yicha tekshiriladi.
+- Payme va Click callback'larida imzo hamda kalit doimiy vaqtda (timing-safe) solishtiriladi.
 
 ## Bepul hostingga joylash (Render)
 

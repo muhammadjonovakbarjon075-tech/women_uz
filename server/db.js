@@ -127,6 +127,7 @@ export function openDb(file) {
   // Migratsiya: eski bazalarga yangi ustun
   const cols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
   if (!cols.includes('tg_chat_id')) db.exec('ALTER TABLE users ADD COLUMN tg_chat_id TEXT');
+  if (!cols.includes('consent_at')) db.exec('ALTER TABLE users ADD COLUMN consent_at INTEGER');
 
   const q = (sql) => db.prepare(sql);
   const now = () => Date.now();
@@ -292,6 +293,27 @@ export function openDb(file) {
     clickTxn: (id) => db.prepare('SELECT * FROM click_txns WHERE click_trans_id = ?').get(id) ?? null,
     clickUpdate: (id, status) => db.prepare('UPDATE click_txns SET status = ? WHERE click_trans_id = ?').run(status, id),
 
+    setConsent: (userId) => db.prepare('UPDATE users SET consent_at = COALESCE(consent_at, ?) WHERE id = ?').run(now(), userId),
+    // Foydalanuvchining yaqin (bugundan boshlab) band qilishlari — usta va mijoz uchun
+    upcomingBookings(userId, fromDate) {
+      return db.prepare(`SELECT m.id, m.conv_id, m.meta, m.created_at,
+          CASE WHEN c.client_id = ? THEN ms.name ELSE cl.name END AS other_name
+        FROM messages m JOIN conversations c ON c.id = m.conv_id
+        JOIN users cl ON cl.id = c.client_id JOIN users ms ON ms.id = c.master_id
+        WHERE m.kind = 'booking' AND (c.client_id = ? OR c.master_id = ?)
+          AND json_extract(m.meta, '$.status') IN ('pending', 'accepted')
+          AND json_extract(m.meta, '$.date') >= ?
+        ORDER BY json_extract(m.meta, '$.date'), json_extract(m.meta, '$.time') LIMIT 50`)
+        .all(userId, userId, userId, fromDate).map((r) => ({ ...r, meta: JSON.parse(r.meta) }));
+    },
+
+    cleanup() {
+      const t = now();
+      db.prepare('DELETE FROM sessions WHERE created_at < ?').run(t - 30 * 86400000);
+      db.prepare('DELETE FROM otp_codes WHERE expires_at < ?').run(t);
+      db.prepare('DELETE FROM login_nonces WHERE expires_at < ?').run(t);
+    },
+
     // ---------------- admin
     ensureAdmin() {
       const f = s.userByPhone.get('admin', 'admin');
@@ -334,7 +356,11 @@ export function openDb(file) {
       return s.userById.get(id);
     },
     deleteUser(id) {
-      // Foydalanuvchi va unga tegishli barcha ma'lumotlar (shaxsiy ma'lumotlarni o'chirish huquqi)
+      // Foydalanuvchi va unga tegishli barcha ma'lumotlar (shaxsiy ma'lumotlarni o'chirish huquqi).
+      // Qaytaradi: diskdan o'chirilishi kerak bo'lgan yuklangan rasmlar ro'yxati.
+      const files = db.prepare(`SELECT json_extract(meta, '$.url') AS a, json_extract(meta, '$.image') AS b FROM messages
+        WHERE kind IN ('image', 'look') AND conv_id IN (SELECT id FROM conversations WHERE client_id = ? OR master_id = ?)`)
+        .all(id, id).flatMap((r) => [r.a, r.b]).filter(Boolean);
       db.exec('BEGIN');
       try {
         const convs = 'SELECT id FROM conversations WHERE client_id = ? OR master_id = ?';
@@ -349,6 +375,7 @@ export function openDb(file) {
         db.prepare("DELETE FROM users WHERE id = ? AND role != 'admin'").run(id);
         db.exec('COMMIT');
       } catch (e) { db.exec('ROLLBACK'); throw e; }
+      return files;
     },
     bookings() {
       return db.prepare(`SELECT m.id, m.meta, m.created_at, cl.name AS client, ms.name AS master
