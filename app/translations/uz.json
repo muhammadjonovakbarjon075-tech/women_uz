@@ -472,7 +472,7 @@
   "mfy.csv_file": "CSV fayl",
   "mfy.csv_upload": "Yuklash",
   "mfy.csv_done": "Qo'shildi: {added}, avval bor edi: {skipped}, xato qatorlar: {invalid}.",
-  "mfy.faol_phone": "Faol telefoni",
+  "mfy.faol_phone": "Faolning saytdagi raqami",
   "mfy.assign": "Biriktirish",
   "mfy.remove_faol": "Olib tashlash",
   "mfy.admin_empty": "Hali MFY qo'shilmagan.",
@@ -719,5 +719,7 @@
   "mfy.contact": "Aloqa",
   "mfy.call": "Qo'ng'iroq qilish",
   "err.mfy_phone": "Telefon raqamini to'liq yozing: 9 ta raqam, masalan 66 123 45 67.",
-  "err.mfy_address": "Manzilni to'liqroq yozing."
+  "err.mfy_address": "Manzilni to'liqroq yozing.",
+  "err.faol_not_found": "Bu raqam bilan saytda ro'yxatdan o'tgan foydalanuvchi yo'q. «Faol» ustuni faolni biriktirish uchun: faol avval saytda ro'yxatdan o'tadi. MFY idorasining telefonini «Aloqa» ustuniga yozing.",
+  "mfy.admin_help": "«Aloqa» — MFY idorasining telefoni va manzili, saytda hammaga ko'rinadi. «Faol» — saytda ro'yxatdan o'tgan xotin-qizlar faolini mahallaga biriktirish (uning shaxsiy raqami saytda ko'rsatilmaydi)."
 }

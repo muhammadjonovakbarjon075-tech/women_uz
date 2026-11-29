@@ -215,7 +215,7 @@ def assign_faol(mahalla: Mahalla, phone: str) -> User:
     norm = normalize_phone(phone)
     user = db.session.scalar(select(User).where(User.phone == norm)) if norm else None
     if user is None:
-        raise ValidationError({"phone": "err.user_not_found"})
+        raise ValidationError({"phone": "err.faol_not_found"})
     if user.role == "admin":
         raise ValidationError({"phone": "err.role"})
     current = faol_of(mahalla)

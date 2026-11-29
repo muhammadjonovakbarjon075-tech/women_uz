@@ -258,3 +258,12 @@ def test_csv_with_contacts(app):
     assert s.import_csv(raw) == {"added": 2, "skipped": 0, "invalid": 1}
     n = db.session.scalar(select(Mahalla).where(Mahalla.name == "Navro'z"))
     assert n.phone == "+998661234567" and n.address == "Urgut sh., 12"
+
+
+def test_office_number_in_faol_field_explains_where_it_belongs(client, admin):
+    m = mfy()
+    login(client, phone="909998877")
+    resp = client.post(f"/mahalla/admin/{m.id}/faol", data={"phone": "66 233 44 55", "action": "assign"}, follow_redirects=True)
+    page = html.unescape(resp.get_data(as_text=True))
+    assert "«Aloqa» ustuniga yozing" in page
+    assert db.session.get(Mahalla, m.id).phone is None
