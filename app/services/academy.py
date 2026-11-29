@@ -333,7 +333,7 @@ def seed_academy() -> dict[str, int]:
                 craft=craft, position=pos, level=item["level"], title=item["title"], theory=item["theory"],
                 task=item["task"], youtube_id=video["id"], video_title=video["title"],
                 video_channel=video["channel"], video_lang=video["lang"], why_chosen=video["why"],
-                status="approved", review_note=note, reviewed_at=approved_at,
+                status="approved", review_note=item.get("approval_note", note), reviewed_at=approved_at,
             )
             for qpos, (text, options, correct) in enumerate(item["quiz"]):
                 lesson.questions.append(QuizQuestion(position=qpos, text=text, options=options, correct=correct))

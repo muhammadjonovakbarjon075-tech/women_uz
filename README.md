@@ -1,6 +1,6 @@
 # Women UZ
 
-O'zbekiston xotin-qizlari uchun platforma: Akademiya (12 kurs, 126 dars), Tikuv studiyasi (mato hisobi,
+O'zbekiston xotin-qizlari uchun platforma: Akademiya (ayol mentorlar qo'llanmasi + 11 kasb, 138 dars), Tikuv studiyasi (mato hisobi,
 andoza, joylashtirish, 3D), AI maslahatchi, Imkoniyatlar (grantlar, kurslar), Mahalla (MFY faoli bilan aloqa),
 Buyurtmalar doskasi, Moliyaviy kalkulyator va Telegram bot.
 

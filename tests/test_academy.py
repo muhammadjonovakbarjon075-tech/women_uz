@@ -62,7 +62,7 @@ def test_seed_is_idempotent_and_owner_approved(seeded):
     assert again == {"crafts": 0, "lessons": 0, "approved": 0}
     assert db.session.scalar(select(db.func.count(Craft.id))) == 12
     for slug, n in {"xattotlik": 10, "toquvchilik": 10, "gozallik-saloni": 10, "stilist": 8,
-                    "handmade": 8, "pazandalik": 10, "smm": 10}.items():
+                    "handmade": 20, "pazandalik": 10, "smm": 10}.items():
         assert len(svc.get_craft(slug).lessons) == n
     assert len(svc.get_craft("epoksid-smola").lessons) == 12
     assert len(svc.get_craft("gips").lessons) == 10
@@ -279,7 +279,7 @@ def test_csv_export(client, seeded, admin):
     text = resp.data.decode("utf-8-sig")
     assert resp.mimetype == "text/csv"
     assert text.splitlines()[0].startswith("id,kasb,tartib")
-    assert len(text.strip().splitlines()) == 1 + 8 + 18 + 12 + 12 + 10 + 38 + 28  # +8: ayol mentorlar
+    assert len(text.strip().splitlines()) == 1 + 8 + 18 + 12 + 12 + 10 + 38 + 28 + 12  # +8 ayol mentorlar, +12 handmade taqinchoqlar
     assert "fVnH5MvEQsg" in text
 
 
@@ -287,7 +287,7 @@ def test_check_all_videos_demotes_dead(seeded):
     approve_all(seeded)
     dead = seeded.lessons[3].youtube_id
     stats = svc.check_all_videos(verify_video=lambda vid: VideoCheck("missing" if vid == dead else "ok"))
-    assert stats == {"ok": 8 + 18 + 12 + 12 + 10 + 38 + 28 - 1, "missing": 1, "error": 0}
+    assert stats == {"ok": 8 + 18 + 12 + 12 + 10 + 38 + 28 + 12 - 1, "missing": 1, "error": 0}
     assert seeded.lessons[3].status == "unchecked" and "ochilmadi" in seeded.lessons[3].review_note
     assert seeded.lessons[2].status == "approved"
 
@@ -494,3 +494,14 @@ def test_mentor_guide_shown_apart_from_crafts(client, seeded):
     guide_page = html.unescape(client.get("/akademiya/ayol-mentorlar").get_data(as_text=True))
     assert "craft-hero--guide" in guide_page and "Shohida Ibragimova, Nargiz Sattarova" in guide_page
     assert "craft-hero--guide" not in client.get("/akademiya/tikuvchilik").get_data(as_text=True)
+
+
+def test_handmade_jewelry_lessons(seeded):
+    handmade = svc.get_craft("handmade")
+    titles = [l.title for l in handmade.lessons]
+    for t in ("Tillaqosh: marvaridli toj", "Zebigardon: kelin bo'yinbog'i", "Kelin diademasi", "Qizlar uchun obodok"):
+        assert t in titles
+    new = [l for l in handmade.lessons if "so'rovi" in (l.review_note or "")]
+    assert len(new) == 12 and all(l.status == "approved" and len(l.questions) == 3 for l in new)
+    old = [l for l in handmade.lessons if l not in new]
+    assert len(old) == 8 and all("egasi tomonidan" in l.review_note for l in old)
