@@ -38,6 +38,7 @@ export const DICT = {
   'hand.tip': ["✋ Qo'lingizni kaftning orqa tomoni bilan kameraga ko'rsating", '✋ Покажите камере тыльную сторону ладони'],
 
   // ---------------------------------------------------------------- asboblar paneli
+  'hand.spread': ["✋ Barmoqlaringizni yoyib, kaftning orqa tomonini kameraga ko'rsating", '✋ Разведите пальцы и покажите камере тыльную сторону ладони'],
   'toolbar.aria': ['Sahna boshqaruvi', 'Управление сценой'],
   'tool.camera': ['📷 Kamera', '📷 Камера'],
   'tool.cameraOff': ["⏸ Kamerani o'chirish", '⏸ Выключить камеру'],

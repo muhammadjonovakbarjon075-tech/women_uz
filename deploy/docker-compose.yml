@@ -1,0 +1,49 @@
+# MIRRA — bitta serverda to'liq ishga tushirish: ilova + avtomatik HTTPS (Caddy) + har kungi zaxira.
+# Ishlatish:  cd deploy && cp ../.env.example .env  (to'ldiring)  &&  DOMAIN=mirra.uz docker compose up -d --build
+services:
+  app:
+    build: ..
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "8787"
+      DB_PATH: /data/mirra.db
+      UPLOADS_DIR: /data/uploads
+      VAPID_FILE: /data/vapid.json
+    volumes:
+      - mirra-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8787/api/care').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN ni kiriting, masalan DOMAIN=mirra.uz}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [app]
+
+  backup:
+    build: ..
+    restart: unless-stopped
+    environment:
+      DB_PATH: /data/mirra.db
+      BACKUP_DIR: /backups
+      BACKUP_KEEP: "14"
+    volumes:
+      - mirra-data:/data
+      - ./backups:/backups
+    # Har 24 soatda bazaning izchil nusxasi (oxirgi 14 kun saqlanadi)
+    entrypoint: ["sh", "-c", "while true; do node --disable-warning=ExperimentalWarning scripts/backup.mjs; sleep 86400; done"]
+    depends_on: [app]
+
+volumes:
+  mirra-data:
+  caddy-data:

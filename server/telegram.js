@@ -8,7 +8,8 @@
 //  3) Telegram kontaktni yuboradi. contact.user_id === from.id bo'lsa, raqam haqiqatan shu odamniki
 //  4) Sayt /api/auth/telegram/poll orqali tasdiqlanganini ko'radi va sessiya ochadi
 
-const API = (m) => `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/${m}`;
+// TELEGRAM_API_BASE — faqat testlar uchun (soxta Telegram serveri). Productionda o'rnatilmaydi.
+const API = (m) => `${process.env.TELEGRAM_API_BASE || 'https://api.telegram.org'}/bot${process.env.TELEGRAM_BOT_TOKEN}/${m}`;
 
 export const telegramConfigured = () => Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_BOT_USERNAME);
 export const botUsername = () => process.env.TELEGRAM_BOT_USERNAME?.replace(/^@/, '');
@@ -40,6 +41,7 @@ const TXT = {
     own: '⚠️ Iltimos, tugma orqali <b>o\'z</b> raqamingizni ulashing.',
     expired: 'Kirish havolasi eskirgan. Saytda «Telegram orqali kirish» tugmasini qayta bosing.',
     ok: '✅ Raqam tasdiqlandi! Saytga qayting — siz avtomatik kirasiz.\n\nYangi xabarlar haqida shu yerda xabar beraman.',
+    notMaster: "⚠️ Bu raqam ustalar ro'yxatida yo'q. Salon administratoriga murojaat qiling yoki saytda «Men mijozman»ni tanlang.",
   },
   ru: {
     welcome: '🌸 Добро пожаловать в <b>MIRRA</b>!\n\nЧтобы подтвердить вход, поделитесь номером телефона кнопкой ниже.',
@@ -48,6 +50,7 @@ const TXT = {
     own: '⚠️ Пожалуйста, поделитесь <b>своим</b> номером через кнопку.',
     expired: 'Ссылка для входа устарела. Нажмите «Войти через Telegram» на сайте ещё раз.',
     ok: '✅ Номер подтверждён! Вернитесь на сайт — вход выполнится автоматически.\n\nЗдесь я буду сообщать о новых сообщениях.',
+    notMaster: '⚠️ Этого номера нет в списке мастеров. Обратитесь к администратору салона или выберите на сайте «Я клиент».',
   },
 };
 
@@ -87,7 +90,13 @@ export function startBot({ db, normPhone, publicUrl }) {
         await tgSend(chatId, T.expired, { reply_markup: { remove_keyboard: true } });
         return;
       }
-      db.nonceVerify(pending.nonce, normPhone(m.contact.phone_number));
+      const phone = normPhone(m.contact.phone_number);
+      db.nonceVerify(pending.nonce, phone);
+      // Usta sifatida kirmoqchi, lekin raqam ro'yxatda yo'q — darhol aniq sababini aytamiz
+      if (pending.role === 'master' && !db.masterExists(phone)) {
+        await tgSend(chatId, T.notMaster, { reply_markup: { remove_keyboard: true } });
+        return;
+      }
       await tgSend(chatId, T.ok, {
         reply_markup: { remove_keyboard: true },
       });

@@ -143,8 +143,8 @@ function setOn(kind, on) {
   state[kind].on = on;
   $(`#${kind}On`).checked = on;
   photoDirty = true;
-  if (!needHands()) $('#handTip').hidden = true;
-  else if (source && !(last?.hands?.length)) $('#handTip').hidden = false;
+  if (last) updateHandTip(last);
+  else if (!needHands()) $('#handTip').hidden = true;
 }
 ['hair', 'brow', 'lip', 'nails', 'henna'].forEach((k) => $(`#${k}On`).addEventListener('change', (e) => setOn(k, e.target.checked)));
 
@@ -295,12 +295,22 @@ $('#photoInput').addEventListener('change', (e) => loadPhoto(e.target.files[0]).
 }));
 
 // ------------------------------------------------------------------ tahlil
+// Kamera kadri "muzlatiladi": AI aynan shu kadrni tahlil qiladi va lak/rang aynan shu kadr ustiga chiziladi.
+// Aks holda sekin qurilmada tahlil paytida video oldinga ketib, effekt joyidan siljiydi.
+const frameCanvas = document.createElement('canvas');
+const frameCtx = frameCanvas.getContext('2d');
+function grabFrame() {
+  const W = video.videoWidth, H = video.videoHeight;
+  if (frameCanvas.width !== W || frameCanvas.height !== H) { frameCanvas.width = W; frameCanvas.height = H; }
+  frameCtx.drawImage(video, 0, 0, W, H);
+  return frameCanvas;
+}
 const sampler = document.createElement('canvas');
 const sctx = sampler.getContext('2d', { willReadFrequently: true });
 let lastStats = 0;
 
-function analyzeFrame(now) {
-  const r = vision.analyze(source, now, { withHands: needHands() });
+function analyzeFrame(now, frame = source) {
+  const r = vision.analyze(frame, now, { withHands: needHands() });
   last = r;
   r.handsChecked = needHands();
   const W = source.videoWidth || source.naturalWidth;
@@ -332,13 +342,21 @@ function analyzeFrame(now) {
   // Lab / qosh / xina niqoblari va tirnoq qatlami
   r.hands = handArt.stabilize(r.hands, source === video ? 0.45 : 1);
   drawOverlays(r, W, H);
-  if (needHands()) $('#handTip').hidden = r.hands.length > 0;
 
   if (now - lastStats > 350 || source === photo) {
     lastStats = now;
-    computeStats(r, W, H);
+    computeStats(r, W, H, frame);
   }
   if (source === video) hands.update(r.blendshapes, now);
+}
+
+// Qo'l bo'yicha maslahat: qo'l yo'q — "ko'rsating"; qo'l bor, lekin tirnoq chizib bo'lmaydi — "barmoqlarni yoying"
+function updateHandTip(r) {
+  const tip = $('#handTip');
+  if (!needHands() || !source) { tip.hidden = true; return; }
+  const key = !r.hands?.length ? 'hand.tip' : state.nails.on && !r.nailsDrawn ? 'hand.spread' : null;
+  tip.hidden = !key;
+  if (key) { tip.dataset.i18n = key; tip.textContent = t(key); }
 }
 
 function drawOverlays(r, W, H) {
@@ -349,17 +367,18 @@ function drawOverlays(r, W, H) {
   renderer.uploadFeatures(features.canvas);
   if (state.nails.on) {
     handArt.resize(fw, fh);
-    handArt.drawNails(r.hands, state.nails);
+    r.nailsDrawn = handArt.drawNails(r.hands, state.nails);
     renderer.uploadNails(handArt.canvas);
   }
+  updateHandTip(r);
 }
 
 // Rang statistikasi: soch o'rtacha yorug'ligi, lab yorug'ligi, teri ohangi
-function computeStats(r, W, H) {
+function computeStats(r, W, H, frame = source) {
   if (!r.hair) return;
   const sw = 96, sh = Math.round((96 * H) / W);
   sampler.width = sw; sampler.height = sh;
-  sctx.drawImage(source, 0, 0, sw, sh);
+  sctx.drawImage(frame, 0, 0, sw, sh);
   const d = sctx.getImageData(0, 0, sw, sh).data;
   let hl = 0, hn = 0, sr = 0, sg = 0, sb = 0, sn = 0;
   for (let y = 0; y < sh; y++) {
@@ -420,10 +439,12 @@ function loop(now) {
   const H = source.videoHeight || source.naturalHeight;
   if (!W || !H) return;
 
+  let frame = source;
   if (source === video) {
     if (video.readyState < 2 || video.currentTime === lastVideoTime) return;
     lastVideoTime = video.currentTime;
-    analyzeFrame(now);
+    frame = grabFrame();
+    analyzeFrame(now, frame);
   } else {
     if (!photoDirty) return;
     // Surat rejimida niqoblarni faqat qosh shakli o'zgarganda qayta chizamiz
@@ -432,7 +453,6 @@ function loop(now) {
         // Surat rejimida qo'l modeli kerak bo'lib qolsa — bir marta qayta tahlil
         last = vision.analyze(source, now, { withHands: true });
         last.handsChecked = true;
-        $('#handTip').hidden = last.hands.length > 0;
       }
       drawOverlays(last, W, H);
     }
@@ -442,7 +462,7 @@ function loop(now) {
   const scale = Math.min(1, 1600 / Math.max(W, H));
   const cw = Math.round(W * scale), ch = Math.round(H * scale);
   if (canvas.width !== cw || canvas.height !== ch) { renderer.resize(cw, ch); fitCanvas(); placeKnob(); }
-  renderer.uploadFrame(source);
+  renderer.uploadFrame(frame);
   renderer.draw({
     ...state,
     hair: { ...state.hair, mode: state.hair.on ? state.hair.mode : 0 },

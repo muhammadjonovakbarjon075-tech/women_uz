@@ -12,7 +12,7 @@ ENV NODE_ENV=production PORT=8787 DB_PATH=/data/mirra.db UPLOADS_DIR=/data/uploa
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY server ./server
-COPY scripts/check-node.mjs ./scripts/check-node.mjs
+COPY scripts/check-node.mjs scripts/backup.mjs ./scripts/
 COPY --from=build /app/dist ./dist
 VOLUME /data
 EXPOSE 8787

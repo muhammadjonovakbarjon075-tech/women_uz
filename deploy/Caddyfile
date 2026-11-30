@@ -1,0 +1,5 @@
+# Caddy Let's Encrypt orqali HTTPS sertifikatini avtomatik oladi va yangilaydi (bepul).
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8787
+}

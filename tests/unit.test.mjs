@@ -5,6 +5,11 @@ import { fmtNum, fmtSum, compact, fmtDate, fmtTime } from '../src/format.js';
 import { hex2rgb, rgb2hex, rgb2hsl, hsl2rgb, kmeans, undertone, outfitHarmony, HAIR, LIPS } from '../src/palette.js';
 import { parseYoutubeId, usefulness } from '../server/youtube.js';
 import { depositAmount, paymentUrl } from '../server/payments.js';
+import { HandArt } from '../src/handart.js';
+import { readFileSync } from 'node:fs';
+
+const HANDS = JSON.parse(readFileSync(new URL('./fixtures/hands.json', import.meta.url)));
+const FINGER_JOINTS = [[8, 6], [12, 10], [16, 14], [20, 18]]; // [uch, o'rta bo'g'im]
 
 test('format: so\'m va katta sonlar', () => {
   assert.equal(fmtNum(650000), '650 000');
@@ -70,4 +75,14 @@ test('to\'lov: zaklad summasi va Payme havolasi', () => {
   const url = paymentUrl('payme', { id: '42', amount: 195000 }, 'https://x.uz/#chat');
   const decoded = Buffer.from(url.split('/').pop(), 'base64').toString();
   assert.equal(decoded, 'm=m1;ac.order_id=42;a=19500000;c=https://x.uz/#chat'); // tiyinda
+});
+
+test('tirnoqlar: real qo\'l suratlarida faqat ishonchli holatda chiziladi', () => {
+  // Chap qo'lning orqa tomoni, barmoqlar yoyilgan — barcha tirnoqlar chizilishi kerak
+  const fl = HANDS.flowers;
+  assert.equal(HandArt.backFacing(fl), true, 'flowers: kaftning orqa tomoni');
+  assert.equal(FINGER_JOINTS.filter(([t, p]) => HandArt.fingerCurled(fl.landmarks, t, p)).length, 0, 'flowers: barmoqlar yoyilgan');
+  // Musht holati: MediaPipe nuqtalari teskari (bosh barmoq pastda) — tirnoq chizilmasligi va maslahat chiqishi kerak
+  const fr = HANDS.french;
+  assert.equal(HandArt.backFacing(fr), false, 'french: ishonchsiz holat — lak chizilmaydi');
 });

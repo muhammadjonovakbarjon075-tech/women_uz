@@ -6,3 +6,4 @@ server/uploads
 server/*.db*
 server/vapid.json
 .env
+backups

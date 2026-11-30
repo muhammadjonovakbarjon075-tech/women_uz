@@ -35,7 +35,8 @@ export class Vision {
         baseOptions: { modelAssetPath: `${import.meta.env.BASE_URL}models/hand_landmarker.task`, delegate },
         runningMode: 'VIDEO',
         numHands: 2,
-        minHandDetectionConfidence: 0.5,
+        // 0.3: GPU rejimida bukilgan barmoqlar (musht) ham aniqlansin — real suratda tekshirilgan
+        minHandDetectionConfidence: 0.3,
       });
     };
 

@@ -74,7 +74,7 @@ export class HandArt {
   constructor() {
     this.canvas = document.createElement('canvas');
     this.ctx = this.canvas.getContext('2d');
-    this.smooth = new Map(); // qo'l bo'yicha silliqlangan nuqtalar
+    this.prev = []; // oldingi kadrdagi (silliqlangan) qo'l nuqtalari
   }
 
   resize(w, h) {
@@ -83,11 +83,30 @@ export class HandArt {
 
   /** Nuqtalarni vaqt bo'yicha silliqlash — tirnoqlar "titramasin" */
   stabilize(hands, alpha) {
-    const seen = new Set();
-    const out = hands.map((h) => {
-      const key = h.handedness;
-      seen.add(key);
-      const prev = this.smooth.get(key);
+    // 1) Takroriy aniqlashlarni olib tashlaymiz: past ishonch chegarasida MediaPipe bitta qo'lni
+    //    ikki marta topishi mumkin (markazlari deyarli ustma-ust).
+    const center = (lm) => ({ x: (lm[0].x + lm[9].x) / 2, y: (lm[0].y + lm[9].y) / 2 });
+    const size = (lm) => Math.hypot(lm[0].x - lm[9].x, lm[0].y - lm[9].y);
+    const uniq = [];
+    for (const h of hands) {
+      const c = center(h.landmarks), s0 = size(h.landmarks);
+      if (!uniq.some((u) => { const cu = center(u.landmarks); return Math.hypot(c.x - cu.x, c.y - cu.y) < Math.max(s0, size(u.landmarks)) * 0.5; })) uniq.push(h);
+    }
+    // 2) Oldingi kadr bilan qo'llarni yorliq bo'yicha emas, eng yaqin joylashuv bo'yicha bog'laymiz
+    //    (ikki nusxa bir xil "Left" yorlig'ini olsa, nuqtalari aralashib ketmasin).
+    const prevList = this.prev ?? [];
+    const used = new Set();
+    const out = uniq.map((h) => {
+      const c = center(h.landmarks);
+      let best = -1, bd = Infinity;
+      prevList.forEach((p, i) => {
+        if (used.has(i)) return;
+        const cp = center(p);
+        const d = Math.hypot(c.x - cp.x, c.y - cp.y);
+        if (d < bd) { bd = d; best = i; }
+      });
+      const prev = best >= 0 && bd < size(h.landmarks) ? prevList[best] : null;
+      if (prev) used.add(best);
       const lm = h.landmarks.map((p, i) => {
         if (!prev) return { x: p.x, y: p.y, z: p.z };
         const q = prev[i];
@@ -96,22 +115,28 @@ export class HandArt {
         const a = d > 0.03 ? 1 : alpha;
         return { x: q.x + (p.x - q.x) * a, y: q.y + (p.y - q.y) * a, z: p.z };
       });
-      this.smooth.set(key, lm);
       return { ...h, landmarks: lm };
     });
-    for (const k of [...this.smooth.keys()]) if (!seen.has(k)) this.smooth.delete(k);
+    this.prev = out.map((h) => h.landmarks);
     return out;
   }
 
   /** Kaftning orqa tomoni kameraga qaraganmi? (tirnoqlar faqat shunda ko'rinadi) */
-  static backFacing(h, mirroredInput = false) {
+  static backFacing(h) {
     const lm = h.landmarks;
     const v1 = { x: lm[5].x - lm[0].x, y: lm[5].y - lm[0].y };
     const v2 = { x: lm[17].x - lm[0].x, y: lm[17].y - lm[0].y };
     const cross = v1.x * v2.y - v1.y * v2.x;
-    // MediaPipe yorlig'i oyna tasvirini nazarda tutadi; bizning kadr oynalanmagan
-    const actualRight = mirroredInput ? h.handedness === 'Right' : h.handedness === 'Left';
-    return actualRight ? cross > 0 : cross < 0;
+    // Kadr oynalanmagan holda beriladi (kamera ham, surat ham). Real suratlarda tekshirilgan:
+    // MediaPipe yorlig'i haqiqiy qo'lga mos keladi (tests/fixtures/hands.json).
+    const right = h.handedness === 'Right';
+    return right ? cross > 0 : cross < 0;
+  }
+
+  /** Barmoq bukilganmi: uchi bilakka o'rta bo'g'imdan yaqinroq */
+  static fingerCurled(lm, tip, pip) {
+    const d = (a, b) => Math.hypot(lm[a].x - lm[b].x, lm[a].y - lm[b].y);
+    return d(tip, 0) < d(pip, 0) * 1.02;
   }
 
   // ---------------------------------------------------------------- TIRNOQLAR
@@ -119,11 +144,16 @@ export class HandArt {
     const { ctx, canvas } = this;
     const W = canvas.width, H = canvas.height;
     ctx.clearRect(0, 0, W, H);
-    if (!o.on) return;
+    if (!o.on) return 0;
+    let drawn = 0;
     for (const h of hands) {
+      // Faqat ishonchli holatda chizamiz: kaftning orqa tomoni ko'ringan.
+      // Real suratlardagi sinov: musht holatida (barmoqlar bukilgan) MediaPipe nuqtalari ishonchsiz —
+      // lakni noto'g'ri joyga chizgandan ko'ra, foydalanuvchiga to'g'ri holatni maslahat bergan ma'qul.
       if (!o.always && !HandArt.backFacing(h)) continue;
       const P = (i) => ({ x: h.landmarks[i].x * W, y: h.landmarks[i].y * H });
       FINGERS.forEach(([tip, dip, pip], f) => {
+        const curled = f > 0 && HandArt.fingerCurled(h.landmarks, tip, pip);
         const T = P(tip), D = P(dip), Pp = P(pip);
         const dx = T.x - D.x, dy = T.y - D.y;
         const seg = Math.hypot(dx, dy);
@@ -133,14 +163,20 @@ export class HandArt {
         const ang = Math.atan2(dy, dx);
         const len = ref * 0.66;
         const wid = ref * (f === 0 ? 0.62 : 0.52);
-        const cx = D.x + dx * 0.58, cy = D.y + dy * 0.58;
+        // Yoyilgan barmoq: tirnoq distal falanganing o'rtasidan uchga yaqin.
+        // Bukilgan barmoq kameraga uchidan qaraydi: tirnoqning erkin cheti barmoq uchida turadi.
+        const ux = dx / (seg || 1), uy = dy / (seg || 1);
+        const cx = curled ? T.x - ux * len * 0.42 : D.x + dx * 0.58;
+        const cy = curled ? T.y - uy * len * 0.42 : D.y + dy * 0.58;
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(ang);
         this.#nail(ctx, len, wid, o, f + (h.handedness === 'Left' ? 0 : 10));
+        drawn++;
         ctx.restore();
       });
     }
+    return drawn;
   }
 
   #nailPath(ctx, L, Wd, shape) {

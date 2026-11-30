@@ -57,7 +57,7 @@ Sinab ko'rish uchun:
 
 > Kamera faqat `localhost` yoki `https://` manzilida ishlaydi (brauzer xavfsizlik talabi).
 
-**Tekshirish:** `npm run check` buyrug'i ESLint va 36 ta testni (server API, unit, tarjima to'liqligi) yurgizadi va production build'ni yig'adi.
+**Tekshirish:** `npm run check` buyrug'i ESLint va 41 ta testni (server API, Telegram bot, unit, tarjima to'liqligi) yurgizadi va production build'ni yig'adi.
 
 **Sozlamalar:** `.env.example` faylini `.env` nomi bilan nusxalang va kerakli kalitlarni to'ldiring (Telegram bot, YouTube, to'lovlar). Bo'sh qoldirilsa ham loyiha ishlaydi.
 
@@ -143,11 +143,13 @@ server/
 npm test
 ```
 
-36 ta test:
+41 ta test:
 
 - **Tarjima (6 ta):** har bir kalit ikkala tilda bor; HTML va JS'dagi barcha kalitlar lug'atda mavjud; ranglar nomlari, ruscha sanalar va server xatolari tarjima qilingan.
 - **Server (22 ta):** ruscha xato xabarlari, o'tgan sana va vaqt to'qnashuvi, buzilgan WebSocket xabarlari serverni yiqitmasligi, sessiya tokenlarining xeshlanishi, rozilik, OTP kirish, ruxsatlar, WebSocket chat, begona suhbatdan himoya, band qilish, yaqin yozilishlar, Payme (to'liq oqim va xatolar), Click (imzo, prepare va complete), yuklash xavfsizligi, push, xavfsizlik sarlavhalari, hisobni o'chirish (rasmlar bilan), admin.
-- **Unit (8 ta):** o'zbekcha formatlash, rang konversiyalari, k-means, teri ohangi, libos garmoniyasi, YouTube havolalari va foydalilik ko'rsatkichi, zaklad summasi va Payme havolasi.
+- **Telegram bot (4 ta):** soxta Telegram serveri bilan to'liq oqim: `/start`, raqam ulashish, begona kontaktni rad etish, ro'yxatda yo'q ustani to'xtatish va oflayn foydalanuvchiga bildirishnoma yuborish. Haqiqiy token kerak emas.
+- **Unit (9 ta):** shu jumladan real qo'l suratlaridan olingan nuqtalar (`tests/fixtures/hands.json`) bo'yicha tirnoq chizish mantig'i.
+- **Unit:** o'zbekcha formatlash, rang konversiyalari, k-means, teri ohangi, libos garmoniyasi, YouTube havolalari va foydalilik ko'rsatkichi, zaklad summasi va Payme havolasi.
 
 ```bash
 npm run lint
@@ -167,6 +169,18 @@ Barcha sahifalar **axe-core** auditidan o'tkazilgan va WCAG 2 A/AA hamda best pr
 - Payme va Click callback'larida imzo hamda kalit doimiy vaqtda (timing-safe) solishtiriladi.
 - Sessiya tokenlari bazada SHA-256 xesh ko'rinishida saqlanadi. WebSocket xabarlaridagi kutilmagan xato faqat o'sha xabarni rad etadi, server ishlashda davom etadi.
 - Band qilishda: o'tgan sana rad etiladi, ustaning tasdiqlangan yozilishlari bilan vaqt to'qnashuvi taklif va tasdiqlash paytida tekshiriladi.
+
+## O'zbekistondagi serverga joylash (tavsiya etiladi)
+
+`deploy/` papkasida tayyor to'plam bor: Docker Compose, Caddy (avtomatik bepul HTTPS) va har kungi zaxira nusxa. Batafsil yo'riqnoma: [deploy/README.md](deploy/README.md).
+
+```bash
+cd deploy && cp ../.env.example .env
+```
+
+```bash
+DOMAIN=mirra.uz docker compose up -d --build
+```
 
 ## Bepul hostingga joylash (Render)
 
