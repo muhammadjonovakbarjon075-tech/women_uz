@@ -148,8 +148,7 @@ npm test
 - **Tarjima (6 ta):** har bir kalit ikkala tilda bor; HTML va JS'dagi barcha kalitlar lug'atda mavjud; ranglar nomlari, ruscha sanalar va server xatolari tarjima qilingan.
 - **Server (22 ta):** ruscha xato xabarlari, o'tgan sana va vaqt to'qnashuvi, buzilgan WebSocket xabarlari serverni yiqitmasligi, sessiya tokenlarining xeshlanishi, rozilik, OTP kirish, ruxsatlar, WebSocket chat, begona suhbatdan himoya, band qilish, yaqin yozilishlar, Payme (to'liq oqim va xatolar), Click (imzo, prepare va complete), yuklash xavfsizligi, push, xavfsizlik sarlavhalari, hisobni o'chirish (rasmlar bilan), admin.
 - **Telegram bot (4 ta):** soxta Telegram serveri bilan to'liq oqim: `/start`, raqam ulashish, begona kontaktni rad etish, ro'yxatda yo'q ustani to'xtatish va oflayn foydalanuvchiga bildirishnoma yuborish. Haqiqiy token kerak emas.
-- **Unit (9 ta):** shu jumladan real qo'l suratlaridan olingan nuqtalar (`tests/fixtures/hands.json`) bo'yicha tirnoq chizish mantig'i.
-- **Unit:** o'zbekcha formatlash, rang konversiyalari, k-means, teri ohangi, libos garmoniyasi, YouTube havolalari va foydalilik ko'rsatkichi, zaklad summasi va Payme havolasi.
+- **Unit (9 ta):** real qo'l suratlaridan olingan nuqtalar (`tests/fixtures/hands.json`) bo'yicha tirnoq chizish mantig'i, o'zbekcha formatlash, rang konversiyalari, k-means, teri ohangi, libos garmoniyasi, YouTube havolalari va foydalilik ko'rsatkichi, zaklad summasi va Payme havolasi.
 
 ```bash
 npm run lint
