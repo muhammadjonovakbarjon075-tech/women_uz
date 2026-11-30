@@ -1,12 +1,15 @@
 // MIRRA service worker: push bildirishnomalar + keshlash (AI modellar ~24 MB — bir marta yuklanadi).
-const VERSION = 'mirra-v1';
+// Ikki kesh: AI modellar (katta, kamdan-kam o'zgaradi) va sayt fayllari (har build'da yangilanadi).
+// Build identifikatorini scripts/sw-build-id.mjs yozadi — eski fayllar to'planib qolmaydi.
+const MODELS = 'mirra-models-v1';
+const ASSETS = 'mirra-assets-__BUILD__';
 const HEAVY = /\/(models|wasm)\//;        // katta, o'zgarmas fayllar: cache-first
-const ASSETS = /\/assets\/|\/icons\/|\/images\//;
+const STATIC = /\/assets\/|\/icons\/|\/images\//;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== MODELS && k !== ASSETS) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -16,10 +19,10 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws') || url.pathname.startsWith('/uploads/')) return;
 
-  if (HEAVY.test(url.pathname) || ASSETS.test(url.pathname)) {
+  if (HEAVY.test(url.pathname) || STATIC.test(url.pathname)) {
     // Cache-first
     e.respondWith((async () => {
-      const cache = await caches.open(VERSION);
+      const cache = await caches.open(HEAVY.test(url.pathname) ? MODELS : ASSETS);
       const hit = await cache.match(e.request);
       if (hit) return hit;
       const res = await fetch(e.request);
@@ -31,7 +34,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.mode === 'navigate') {
     // Network-first: yangi versiya darhol; internet yo'q bo'lsa — keshdagi sahifa
     e.respondWith((async () => {
-      const cache = await caches.open(VERSION);
+      const cache = await caches.open(ASSETS);
       try {
         const res = await fetch(e.request);
         if (res.ok) cache.put(e.request, res.clone());

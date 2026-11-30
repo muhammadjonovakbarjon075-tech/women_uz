@@ -1,6 +1,4 @@
 import { defineConfig } from 'vite';
-
-// Dev rejimida chat API va WebSocket Node serveriga (8787) proksi qilinadi
 export default defineConfig({
   server: {
     proxy: {

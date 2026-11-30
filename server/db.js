@@ -1,6 +1,10 @@
 // SQLite qatlami (node:sqlite — Node 22.5+). Barcha so'rovlar parametrli (SQL-injection'dan himoya).
 import { DatabaseSync } from 'node:sqlite';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
+
+// Sessiya tokenlari bazada xesh ko'rinishida saqlanadi: baza sizib chiqsa ham, ular bilan kirib bo'lmaydi
+const hashToken = (t) => createHash('sha256').update(String(t)).digest('hex');
+const toMin = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return h * 60 + m; };
 
 const SCHEMA = `
 PRAGMA journal_mode = WAL;
@@ -180,7 +184,7 @@ export function openDb(file) {
   return {
     user: (id) => publicUser(s.userById.get(id)),
     // Sessiya 30 kun amal qiladi
-    userByToken: (t) => s.byToken.get(t, now() - 30 * 86400000) ?? null,
+    userByToken: (t) => s.byToken.get(hashToken(t), now() - 30 * 86400000) ?? null,
     masterExists: (phone) => Boolean(s.userByPhone.get(phone, 'master')),
     upsertUser({ role, phone, name, specialty }) {
       const found = s.userByPhone.get(phone, role);
@@ -192,7 +196,20 @@ export function openDb(file) {
       s.insertUser.run(id, role, name || (role === 'master' ? 'Usta' : 'Mijoz'), phone, specialty || null, null, null, 0, now());
       return s.userById.get(id);
     },
-    createSession: (token, userId) => s.session.run(token, userId, now()),
+    createSession: (token, userId) => s.session.run(hashToken(token), userId, now()),
+    /** Ustaning shu kundagi tasdiqlangan yozilishlari bilan vaqt kesishadimi */
+    bookingConflict(masterId, date, time, duration, excludeId = null) {
+      const start = toMin(time), end = start + Math.max(15, Number(duration) || 60);
+      const rows = db.prepare(`SELECT m.id, m.meta FROM messages m JOIN conversations c ON c.id = m.conv_id
+        WHERE c.master_id = ? AND m.kind = 'booking' AND json_extract(m.meta, '$.status') = 'accepted'
+          AND json_extract(m.meta, '$.date') = ?`).all(masterId, date);
+      return rows.some((r) => {
+        if (r.id === excludeId) return false;
+        const b = JSON.parse(r.meta);
+        const s2 = toMin(b.time), e2 = s2 + Math.max(15, Number(b.duration) || 60);
+        return start < e2 && s2 < end;
+      });
+    },
     masters: () => s.masters.all(),
     conversation: (id) => s.conv.get(id) ?? null,
     openConversation(clientId, masterId) {

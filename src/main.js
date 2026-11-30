@@ -253,6 +253,7 @@ async function loadPhoto(file) {
   await img.decode();
   await initVision();
   await vision.setMode('IMAGE');
+  if (photo?.src?.startsWith('blob:')) URL.revokeObjectURL(photo.src); // eski surat xotirasini bo'shatamiz
   if (video.srcObject) { video.srcObject.getTracks().forEach((tr) => tr.stop()); video.srcObject = null; }
   photo = img;
   source = img;
@@ -410,9 +411,11 @@ function showTone(tone) {
 
 // ------------------------------------------------------------------ asosiy sikl
 let frames = 0, fpsT = performance.now();
+const mirrorView = $('#view-mirror');
 function loop(now) {
   requestAnimationFrame(loop);
-  if (!source || !vision.face) return;
+  // Boshqa bo'limda turganda AI'ni ishlatmaymiz — batareya va protsessorni tejaymiz
+  if (!source || !vision.face || mirrorView.hidden) return;
   const W = source.videoWidth || source.naturalWidth;
   const H = source.videoHeight || source.naturalHeight;
   if (!W || !H) return;
@@ -555,6 +558,7 @@ $('#museInput').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
   const img = $('#museImg');
+  if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
   img.src = URL.createObjectURL(file);
   await img.decode();
   $('#musePreview').hidden = false;

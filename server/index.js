@@ -92,6 +92,13 @@ const normPhone = (raw) => {
 };
 const readJson = async (req, limit = 10_000) => JSON.parse((await readBody(req, limit)).toString() || '{}');
 const otpHash = (phone, code) => createHash('sha256').update(`${OTP_SECRET}:${phone}:${code}`).digest('hex');
+const GENERIC_ERROR = "Xatolik yuz berdi. Qayta urinib ko'ring.";
+const BOOKING_PAST = "O'tib ketgan sanaga yozib bo'lmaydi.";
+const BOOKING_BUSY_MASTER = 'Bu vaqtda sizda boshqa tasdiqlangan yozilish bor.';
+const BOOKING_BUSY_CLIENT = "Afsuski, bu vaqt band bo'lib qoldi. Ustadan boshqa vaqt so'rang.";
+const tashkentToday = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10); // UTC+5
+// clientId — mijoz "yuborilmoqda…" holatidagi xabarni olib tashlashi uchun
+const wsError = (ws, me, msg, clientId) => ws.send(JSON.stringify({ type: 'error', error: tr(msg, db.langOf(me.id)), clientId: clientId || undefined }));
 const CONSENT_REQUIRED = 'Davom etish uchun maxfiylik siyosatiga rozilik bering.';
 const MASTER_NOT_FOUND = 'Bu raqam ustalar ro\'yxatida yo\'q. Salon administratoriga murojaat qiling.';
 // Oddiy xotiradagi rate-limit (bitta server nusxasi uchun yetarli)
@@ -285,8 +292,7 @@ const server = http.createServer(async (req, res) => {
 
       // Yaqin yozilishlar (usta: kimlar keladi; mijoz: qachon boradi)
       if (req.method === 'GET' && p === '/api/bookings') {
-        const today = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10); // Toshkent vaqti (UTC+5)
-        return json(res, 200, { bookings: db.upcomingBookings(me.id, today) });
+        return json(res, 200, { bookings: db.upcomingBookings(me.id, tashkentToday()) });
       }
 
       // Hisobni butunlay o'chirish (shaxsiy ma'lumotlarni o'chirish huquqi)
@@ -484,15 +490,23 @@ wss.on('connection', (ws, req) => {
   let bucket = 20;
   const refill = setInterval(() => (bucket = Math.min(20, bucket + 2)), 1000);
 
+  // Har qanday kutilmagan xato faqat shu xabarni rad etadi — server yiqilmaydi
   ws.on('message', (raw) => {
+    try { onMessage(raw); } catch (e) {
+      console.error('ws xatosi:', e);
+      try { ws.send(JSON.stringify({ type: 'error', error: tr(GENERIC_ERROR, db.langOf(me.id)) })); } catch {}
+    }
+  });
+  function onMessage(raw) {
     let ev;
     try { ev = JSON.parse(raw); } catch { return; }
+    if (!ev || typeof ev !== 'object') return;
     const conv = ev.convId ? db.conversation(ev.convId) : null;
     const inConv = conv && (conv.client_id === me.id || conv.master_id === me.id);
     const other = inConv ? (conv.client_id === me.id ? conv.master_id : conv.client_id) : null;
 
     if (ev.type === 'send' && inConv) {
-      if (--bucket < 0) return ws.send(JSON.stringify({ type: 'error', error: tr('Juda tez yozyapsiz, biroz kuting', db.langOf(me.id)) }));
+      if (--bucket < 0) return wsError(ws, me, 'Juda tez yozyapsiz, biroz kuting', ev.clientId);
       const kind = KINDS.has(ev.kind) ? ev.kind : 'text';
       if (kind === 'booking' && me.role !== 'master') return;
       const body = clean(ev.body, 2000);
@@ -510,6 +524,8 @@ wss.on('connection', (ws, req) => {
           duration: Math.max(0, Math.min(600, Number(ev.meta?.duration) || 0)), status: 'pending',
         };
         if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date) || !/^\d{2}:\d{2}$/.test(meta.time)) return;
+        if (meta.date < tashkentToday()) return wsError(ws, me, BOOKING_PAST, ev.clientId);
+        if (db.bookingConflict(conv.master_id, meta.date, meta.time, meta.duration)) return wsError(ws, me, BOOKING_BUSY_MASTER, ev.clientId);
       }
       if (!body && kind === 'text') return;
       const msg = db.addMessage({ convId: conv.id, senderId: me.id, kind, body, meta, clientId: clean(ev.clientId, 40) });
@@ -529,11 +545,13 @@ wss.on('connection', (ws, req) => {
       const msg = db.message(ev.messageId);
       const c = msg && db.conversation(msg.conv_id);
       if (!c || c.client_id !== me.id || msg.kind !== 'booking' || msg.meta.status !== 'pending') return;
+      // Tasdiqlashdan oldin: shu orada ustaning bu vaqti band bo'lib qolmaganmi?
+      if (ev.accept && db.bookingConflict(c.master_id, msg.meta.date, msg.meta.time, msg.meta.duration, msg.id)) return wsError(ws, me, BOOKING_BUSY_CLIENT);
       const updated = db.updateMeta(msg.id, { ...msg.meta, status: ev.accept ? 'accepted' : 'declined' });
       sendTo(c.client_id, { type: 'message_update', message: updated });
       sendTo(c.master_id, { type: 'message_update', message: updated });
     }
-  });
+  }
 
   ws.on('close', () => {
     clearInterval(refill);
@@ -597,3 +615,5 @@ server.listen(PORT, () => console.log(`MIRRA serveri: http://localhost:${PORT}`)
 
 // To'g'ri to'xtash (Docker, systemd)
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { server.close(); process.exit(0); });
+// Kutilmagan va'da xatolarini log qilamiz (masalan, tashqi API javob bermasa) — jim yo'qolmasin
+process.on('unhandledRejection', (e) => console.error('unhandledRejection:', e));

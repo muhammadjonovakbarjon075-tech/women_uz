@@ -88,6 +88,8 @@ export function initChat({ getLook, toast, showChat }) {
     store.set('mirra.token', token); store.set('mirra.me', user);
     showStep('form');
     start();
+    // Kirishdan oldin "Ustaga yuborish" bosilgan bo'lsa — davom ettiramiz
+    if (S.pendingShare && user.role === 'client') { S.pendingShare = false; openMasters(true); }
   }
 
   // ----- SMS kod
@@ -346,7 +348,16 @@ export function initChat({ getLook, toast, showChat }) {
       renderConvs();
       if (S.active?.other.id === ev.userId) renderPeer();
     }
-    if (ev.type === 'error') toast(ev.error);
+    if (ev.type === 'error') {
+      toast(ev.error);
+      // Server rad etgan xabar "yuborilmoqda…" holatida osilib qolmasin
+      if (ev.clientId) {
+        for (const [cid, list] of S.messages) {
+          const i = list.findIndex((x) => x.pending && x.client_id === ev.clientId);
+          if (i >= 0) { list.splice(i, 1); if (S.active?.id === cid) renderMessages(false); }
+        }
+      }
+    }
   }
 
   const isViewing = (convId) => S.active?.id === convId && !document.hidden && !$('#view-chat').hidden;
@@ -578,7 +589,7 @@ export function initChat({ getLook, toast, showChat }) {
   function bookingCard(m, mine) {
     const b = m.meta;
     const card = el('div', 'booking');
-    card.append(el('p', 'eyebrow', t('bk.card')), el('h4', '', b.service || t('bk.service')));
+    card.append(el('p', 'eyebrow', t('bk.card')), el('h3', '', b.service || t('bk.service')));
     const dl = el('dl');
     const dateStr = fmtDate(new Date(`${b.date}T${b.time}`), { weekday: true });
     [[t('bk.date'), dateStr], [t('bk.time'), b.time], [t('bk.duration'), b.duration ? t('bk.durationMin', { n: b.duration }) : '—'], [t('bk.price'), b.price ? fmtSum(b.price) : t('bk.negotiable')]]
@@ -748,7 +759,7 @@ export function initChat({ getLook, toast, showChat }) {
   return {
     /** Ko'zgudagi "Ustaga yuborish" tugmasi */
     async shareLook() {
-      if (!S.me) { toast(t('chat.needLogin')); return 'login'; }
+      if (!S.me) { S.pendingShare = true; toast(t('chat.needLogin')); return 'login'; }
       if (S.me.role !== 'client') { toast(t('chat.clientsOnly')); return; }
       openMasters(true);
     },

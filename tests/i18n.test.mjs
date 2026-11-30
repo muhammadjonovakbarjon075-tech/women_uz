@@ -71,8 +71,8 @@ test('server: barcha xato matnlari tarjima qilinadi, dinamik matnlar ham', () =>
   assert.equal(tr('Usta topilmadi', 'uz'), 'Usta topilmadi', 'o\'zbekcha so\'rovda o\'zgarmaydi');
   // index.js dagi barcha o'zbekcha xato matnlari tarjima lug'atida bo'lishi kerak
   const src = readFileSync('server/index.js', 'utf8') + readFileSync('server/db.js', 'utf8');
-  const errs = [...src.matchAll(/error: '((?:[^'\\]|\\.)+)'/g), ...src.matchAll(/new Error\('((?:[^'\\]|\\.)+)'\)/g), ...src.matchAll(/const (?:CONSENT_REQUIRED|MASTER_NOT_FOUND) = '((?:[^'\\]|\\.)+)'/g)]
-    .map((m) => m[1].replace(/\\'/g, "'"))
+  const errs = [...src.matchAll(/error: '((?:[^'\\]|\\.)+)'/g), ...src.matchAll(/new Error\('((?:[^'\\]|\\.)+)'\)/g), ...src.matchAll(/const (?:CONSENT_REQUIRED|MASTER_NOT_FOUND) = '((?:[^'\\]|\\.)+)'/g), ...src.matchAll(/const (?:GENERIC_ERROR|BOOKING_[A-Z_]+) = (?:"([^"]+)"|'((?:[^'\\]|\\.)+)')/g)]
+    .map((m) => (m[1] ?? m[2]).replace(/\\'/g, "'"))
     .filter((e) => /\s/.test(e) && !/^[a-z_]+$/.test(e));
   const untranslated = errs.filter((e) => !CYR.test(tr(e, 'ru')));
   assert.deepEqual(untranslated, []);

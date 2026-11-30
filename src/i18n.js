@@ -50,6 +50,7 @@ export const DICT = {
   'hands.hint': ["<b>Qo'lsiz rejim:</b> qoshni ko'taring → keyingi rang · og'izni oching → oldin/keyin · 1 soniya jilmaying → surat", '<b>Режим «без рук»:</b> поднимите брови → следующий цвет · откройте рот → до/после · улыбнитесь на 1 секунду → фото'],
 
   // ---------------------------------------------------------------- panel tablari
+  'panel.aria': ['Sozlamalar', 'Настройки'],
   'tab.hair': ['Soch', 'Волосы'],
   'tab.brow': ['Qosh', 'Брови'],
   'tab.lip': ['Lab', 'Губы'],
@@ -318,6 +319,7 @@ export const DICT = {
   'chat.notifyOn': ['🔔 Bildirishnomalar yoqildi', '🔔 Уведомления включены'],
   'chat.notifyFail': ["Bildirishnomani yoqib bo'lmadi", 'Не удалось включить уведомления'],
   'chat.upcoming': ['📅 Yaqin yozilishlar', '📅 Ближайшие записи'],
+  'chat.convsAria': ['Suhbatlar', 'Чаты'],
   'chat.search': ['Qidirish…', 'Поиск…'],
   'chat.searchAria': ['Suhbatlarni qidirish', 'Поиск по чатам'],
   'chat.deleteAccount': ["Hisobni o'chirish", 'Удалить аккаунт'],

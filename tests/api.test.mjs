@@ -141,8 +141,8 @@ test('band qilish: faqat usta taklif qiladi, mijoz tasdiqlaydi', async () => {
   await new Promise((r) => setTimeout(r, 200));
   assert.ok(!ws2.queue.some((e) => e.message?.kind === 'booking'), 'mijoz booking yubora olmaydi');
 
-  for (const price of [650000, 500000]) {
-    ws2.send(JSON.stringify({ type: 'send', convId: conv.id, kind: 'booking', meta: { service: 'Balayage', date: '2030-01-01', time: '11:00', duration: 120, price } }));
+  for (const [time, price] of [['11:00', 650000], ['14:00', 500000]]) {
+    ws2.send(JSON.stringify({ type: 'send', convId: conv.id, kind: 'booking', meta: { service: 'Balayage', date: '2030-01-01', time, duration: 120, price } }));
   }
   booking1 = (await waitFor(ws1, (e) => e.type === 'message' && e.message.kind === 'booking')).message;
   booking2 = (await waitFor(ws1, (e) => e.type === 'message' && e.message.kind === 'booking')).message;
@@ -160,6 +160,39 @@ test('yaqin yozilishlar: usta va mijoz ikkalasi ko\'radi', async () => {
   assert.equal(m.data.bookings.length, 2);
   assert.equal(c.data.bookings[0].other_name, 'Dilnoza Karimova');
   assert.equal(m.data.bookings[0].other_name, 'Aziza');
+});
+
+test('band qilish: o\'tgan sana va band vaqt rad etiladi', async () => {
+  ws2.send(JSON.stringify({ type: 'send', convId: conv.id, kind: 'booking', meta: { service: 'X', date: '2020-01-01', time: '10:00', duration: 60 } }));
+  assert.match((await waitFor(ws2, (e) => e.type === 'error')).error, /O'tib ketgan/);
+  // 11:00–13:00 band — 12:00 dagi yangi taklif kesishadi
+  ws2.send(JSON.stringify({ type: 'send', convId: conv.id, kind: 'booking', meta: { service: 'X', date: '2030-01-01', time: '12:00', duration: 60 } }));
+  assert.match((await waitFor(ws2, (e) => e.type === 'error')).error, /boshqa tasdiqlangan/);
+  // 13:00 dan boshlanadigan — kesishmaydi, qabul qilinadi
+  ws2.send(JSON.stringify({ type: 'send', convId: conv.id, kind: 'booking', meta: { service: 'Y', date: '2030-01-01', time: '13:00', duration: 30 } }));
+  const ok = await waitFor(ws1, (e) => e.type === 'message' && e.message.kind === 'booking');
+  assert.equal(ok.message.meta.time, '13:00');
+});
+
+test('websocket: buzilgan xabar serverni yiqitmaydi', async () => {
+  ws1.send('null');
+  ws1.send('123');
+  ws1.send(JSON.stringify({ type: 'send', convId: conv.id, kind: 'look', meta: { items: 'not-an-array', image: 5 } }));
+  ws1.send(JSON.stringify({ type: 'booking_reply', messageId: { x: 1 }, accept: true }));
+  await new Promise((r) => setTimeout(r, 200));
+  ws1.send(JSON.stringify({ type: 'send', convId: conv.id, kind: 'text', body: 'hali tirikman', clientId: 'alive' }));
+  const m = await waitFor(ws2, (e) => e.type === 'message' && e.message.body === 'hali tirikman');
+  assert.ok(m);
+});
+
+test('sessiya tokenlari bazada xesh ko\'rinishida saqlanadi', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const d = new DatabaseSync(ENV.DB_PATH);
+  const rows = d.prepare('SELECT token FROM sessions').all().map((r) => r.token);
+  d.close();
+  assert.ok(rows.length > 0);
+  assert.ok(!rows.includes(client.token), 'ochiq token bazada bo\'lmasligi kerak');
+  assert.ok(rows.every((t) => /^[0-9a-f]{64}$/.test(t)));
 });
 
 const paymeCall = (method, params, key = 'payme-secret') => api('/api/payments/payme', {

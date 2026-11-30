@@ -57,7 +57,7 @@ Sinab ko'rish uchun:
 
 > Kamera faqat `localhost` yoki `https://` manzilida ishlaydi (brauzer xavfsizlik talabi).
 
-**Tekshirish:** `npm run check` buyrug'i ESLint va 33 ta testni (server API, unit, tarjima to'liqligi) yurgizadi va production build'ni yig'adi.
+**Tekshirish:** `npm run check` buyrug'i ESLint va 36 ta testni (server API, unit, tarjima to'liqligi) yurgizadi va production build'ni yig'adi.
 
 **Sozlamalar:** `.env.example` faylini `.env` nomi bilan nusxalang va kerakli kalitlarni to'ldiring (Telegram bot, YouTube, to'lovlar). Bo'sh qoldirilsa ham loyiha ishlaydi.
 
@@ -143,10 +143,10 @@ server/
 npm test
 ```
 
-33 ta test:
+36 ta test:
 
 - **Tarjima (6 ta):** har bir kalit ikkala tilda bor; HTML va JS'dagi barcha kalitlar lug'atda mavjud; ranglar nomlari, ruscha sanalar va server xatolari tarjima qilingan.
-- **Server (19 ta):** ruscha xato xabarlari, rozilik, OTP kirish, ruxsatlar, WebSocket chat, begona suhbatdan himoya, band qilish, yaqin yozilishlar, Payme (to'liq oqim va xatolar), Click (imzo, prepare va complete), yuklash xavfsizligi, push, xavfsizlik sarlavhalari, hisobni o'chirish (rasmlar bilan), admin.
+- **Server (22 ta):** ruscha xato xabarlari, o'tgan sana va vaqt to'qnashuvi, buzilgan WebSocket xabarlari serverni yiqitmasligi, sessiya tokenlarining xeshlanishi, rozilik, OTP kirish, ruxsatlar, WebSocket chat, begona suhbatdan himoya, band qilish, yaqin yozilishlar, Payme (to'liq oqim va xatolar), Click (imzo, prepare va complete), yuklash xavfsizligi, push, xavfsizlik sarlavhalari, hisobni o'chirish (rasmlar bilan), admin.
 - **Unit (8 ta):** o'zbekcha formatlash, rang konversiyalari, k-means, teri ohangi, libos garmoniyasi, YouTube havolalari va foydalilik ko'rsatkichi, zaklad summasi va Payme havolasi.
 
 ```bash
@@ -155,12 +155,18 @@ npm run lint
 
 GitHub'ga har yuklashda `.github/workflows/ci.yml` lint, testlar va build'ni avtomatik yurgizadi.
 
+## Qulaylik (accessibility)
+
+Barcha sahifalar **axe-core** auditidan o'tkazilgan va WCAG 2 A/AA hamda best practice mezonlari bo'yicha **0 ta muammo** qayd etilgan. Matn kontrasti ≥ 4.5:1, sarlavhalar tuzilishi to'g'ri, sahifa hududlari belgilangan, barcha tugmalarda yorliq bor. Animatsiyalar «kamroq harakat» sozlamasini hurmat qiladi.
+
 ## Xavfsizlik
 
 - Qat'iy **Content-Security-Policy**, `X-Frame-Options: DENY`, `nosniff`, `Permissions-Policy` (kamera faqat shu saytda), production'da HSTS.
 - Tasdiqlash kodlari xeshlangan holda saqlanadi, 5 daqiqa amal qiladi, 5 marta xato kiritilsa bloklanadi. Kodni so'rash, admin kirishi va yuklashlarda rate-limit bor.
 - Barcha SQL so'rovlar parametrli. Foydalanuvchi matni ekranga faqat `textContent` orqali chiqadi (XSS'dan himoya). Rasm turi fayl kengaytmasiga qarab emas, ichidagi baytlar bo'yicha tekshiriladi.
 - Payme va Click callback'larida imzo hamda kalit doimiy vaqtda (timing-safe) solishtiriladi.
+- Sessiya tokenlari bazada SHA-256 xesh ko'rinishida saqlanadi. WebSocket xabarlaridagi kutilmagan xato faqat o'sha xabarni rad etadi, server ishlashda davom etadi.
+- Band qilishda: o'tgan sana rad etiladi, ustaning tasdiqlangan yozilishlari bilan vaqt to'qnashuvi taklif va tasdiqlash paytida tekshiriladi.
 
 ## Bepul hostingga joylash (Render)
 

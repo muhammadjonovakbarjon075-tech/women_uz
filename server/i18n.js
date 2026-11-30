@@ -32,6 +32,10 @@ const RU = {
   "YOUTUBE_API_KEY o'rnatilmagan. README dagi yo'riqnomaga qarang.": 'YOUTUBE_API_KEY не задан. См. инструкцию в README.',
   'Juda tez yozyapsiz, biroz kuting': 'Вы пишете слишком быстро, подождите немного',
   'Bu raqamli usta allaqachon bor': 'Мастер с таким номером уже есть',
+  "Xatolik yuz berdi. Qayta urinib ko'ring.": 'Произошла ошибка. Попробуйте ещё раз.',
+  "O'tib ketgan sanaga yozib bo'lmaydi.": 'Нельзя записать на прошедшую дату.',
+  'Bu vaqtda sizda boshqa tasdiqlangan yozilish bor.': 'На это время у вас уже есть подтверждённая запись.',
+  "Afsuski, bu vaqt band bo'lib qoldi. Ustadan boshqa vaqt so'rang.": 'К сожалению, это время уже занято. Попросите мастера предложить другое.',
 };
 const PATTERNS = [
   [/^Kod noto'g'ri\. Yana (\d+) ta urinish qoldi\.$/, (m) => `Неверный код. Осталось попыток: ${m[1]}.`],

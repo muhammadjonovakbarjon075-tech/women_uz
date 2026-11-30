@@ -20,10 +20,10 @@
 </head>
 <body>
   <header class="top">
-    <div class="brand">
+    <h1 class="brand">
       <span class="logo">MIRRA</span>
       <span class="tag" data-i18n="tagline">AI go'zallik ko'zgusi</span>
-    </div>
+    </h1>
     <nav class="views" aria-label="Bo'limlar" data-i18n-aria="nav.aria">
       <button class="view-btn" data-view="mirror" aria-current="page" data-i18n="nav.mirror">Ko'zgu</button>
       <button class="view-btn" data-view="care" data-i18n="nav.care">Parvarish</button>
@@ -48,7 +48,7 @@
         <div id="intro" class="intro">
           <div class="intro-text">
             <p class="eyebrow" data-i18n="intro.eyebrow">Salonga borishdan oldin</p>
-            <h1 data-i18n-html="intro.title">Yangi qiyofangizni <em>hoziroq</em> ko'ring</h1>
+            <h2 class="intro-title" data-i18n-html="intro.title">Yangi qiyofangizni <em>hoziroq</em> ko'ring</h2>
             <p class="lead" data-i18n="intro.lead">Soch rangi, qosh, lab, shellac va xina — kamerada, real vaqtda. Yoqqanini bir bosishda ustangizga yuboring.</p>
             <div class="intro-actions">
               <button id="btnCamera" class="btn gold" data-i18n="intro.camera">Kamerani yoqish</button>
@@ -83,7 +83,7 @@
       <p id="handsHint" class="hands-hint" hidden data-i18n-html="hands.hint"></p>
     </section>
 
-    <aside class="panel">
+    <section class="panel" aria-label="Sozlamalar" data-i18n-aria="panel.aria">
       <nav class="tabs" role="tablist">
         <button role="tab" class="tab" aria-selected="true" data-tab="hair" data-i18n="tab.hair">Soch</button>
         <button role="tab" class="tab" aria-selected="false" data-tab="brow" data-i18n="tab.brow">Qosh</button>
@@ -207,7 +207,7 @@
       </div>
 
       <p class="foot" data-i18n="foot.mirror">Natija — vizual taxmin. Yakuniy rang sochingizning hozirgi holatiga bog'liq, ustangiz bilan maslahatlashing.</p>
-    </aside>
+    </section>
   </main>
 
   <!-- =================================================================== PARVARISH -->
@@ -284,7 +284,7 @@
 
     <!-- Asosiy chat -->
     <section id="chatApp" class="chat-app" hidden>
-      <aside class="convs" id="convsPane">
+      <div class="convs" id="convsPane" role="navigation" aria-label="Suhbatlar" data-i18n-aria="chat.convsAria">
         <div class="me">
           <span class="avatar" id="meAvatar"></span>
           <div class="me-info"><b id="meName"></b><small id="meRole"></small></div>
@@ -293,14 +293,14 @@
         <button class="btn gold wide" id="btnNewChat" hidden data-i18n="chat.newMaster">+ Usta tanlash</button>
         <button class="notify-btn" id="btnNotify" hidden data-i18n="chat.notify">🔔 Yangi xabarlar haqida bildirishnoma olish</button>
         <section class="upcoming" id="upcoming" hidden>
-          <h4 data-i18n="chat.upcoming">📅 Yaqin yozilishlar</h4>
+          <h2 data-i18n="chat.upcoming">📅 Yaqin yozilishlar</h2>
           <ul id="upcomingList"></ul>
         </section>
         <div class="conv-search"><input id="convSearch" type="search" placeholder="Qidirish…" aria-label="Suhbatlarni qidirish" data-i18n-ph="chat.search" data-i18n-aria="chat.searchAria" /></div>
         <ul class="conv-list" id="convList"></ul>
         <p class="conn" id="connState" role="status"></p>
         <button class="link-btn danger-link" id="btnDeleteAccount" type="button" data-i18n="chat.deleteAccount">Hisobni o'chirish</button>
-      </aside>
+      </div>
 
       <section class="thread" id="threadPane">
         <div class="empty" id="threadEmpty">
@@ -312,7 +312,7 @@
           <header class="thread-head">
             <button class="icon-btn back" id="btnBack" aria-label="Orqaga" data-i18n-aria="chat.back">‹</button>
             <span class="avatar" id="peerAvatar"></span>
-            <div class="peer"><b id="peerName"></b><small id="peerStatus"></small></div>
+            <div class="peer"><h2 id="peerName" class="peer-name"></h2><small id="peerStatus"></small></div>
             <button class="btn ghost sm" id="btnBooking" hidden data-i18n="chat.bookingBtn">📅 Band qilish taklifi</button>
           </header>
           <div class="messages" id="messages" aria-live="polite"></div>
