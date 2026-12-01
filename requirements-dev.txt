@@ -1,0 +1,3 @@
+-r requirements.txt
+pytest>=8
+websocket-client>=1.7

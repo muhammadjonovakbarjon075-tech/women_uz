@@ -1,0 +1,6 @@
+# MIRRA Python serveri uchun kutubxonalar: pip install -r requirements.txt
+Flask>=3.0,<4
+flask-sock>=0.7,<1
+requests>=2.31,<3
+pywebpush>=2.0,<3
+cryptography>=42

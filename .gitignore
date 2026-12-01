@@ -7,3 +7,9 @@ server/*.db*
 server/vapid.json
 .env
 backups
+data/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/

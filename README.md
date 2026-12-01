@@ -2,6 +2,8 @@
 
 Mijoz salonga borishdan oldin yangi qiyofasini kamerada jonli ko'radi va yoqqan obrazini bir bosishda ustasiga yuboradi.
 
+> **Python versiyasi:** server Python (Flask) da ham bor. Node.js'siz ishga tushirish uchun [PYTHON.md](PYTHON.md) ga qarang: `pip install -r requirements.txt`, keyin `python run.py`.
+
 ## Imkoniyatlar
 
 | Bo'lim | Nima qiladi |
