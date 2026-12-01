@@ -158,6 +158,16 @@ def test_malformed_ws_messages_do_not_crash():
     assert wait_for(ws2, lambda e: e["type"] == "message" and e["message"]["body"] == "hali tirikman")
 
 
+def test_message_right_after_connect_is_not_lost():
+    """Ulangan zahoti yuborilgan xabar ham yetib boradi (handshake va ro'yxatga olish orasidagi poyga yo'q)."""
+    cid = S["conv"]["id"]
+    for i in range(15):
+        fresh = S["api"].ws(S["master"]["token"])
+        send(S["ws1"], {"type": "send", "convId": cid, "kind": "text", "body": f"tez-{i}"})
+        assert wait_for(fresh, lambda e, i=i: e["type"] == "message" and e["message"]["body"] == f"tez-{i}")
+        fresh.close()
+
+
 def test_session_tokens_hashed():
     con = sqlite3.connect(S["db"])
     rows = [r[0] for r in con.execute("SELECT token FROM sessions")]
@@ -298,3 +308,4 @@ def test_admin():
     assert api(f"/api/admin/care/{vid}", "DELETE", token=tok)[0] == 200
     assert api("/api/admin/care/sync", "POST", token=tok)[0] == 400
     assert api(f"/api/admin/users/{nm['user']['id']}", "DELETE", token=tok)[0] == 200
+

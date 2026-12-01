@@ -16,7 +16,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from flask import Flask, Response, g, request
-from flask_sock import Sock
+from simple_websocket import ConnectionClosed, Server as WsServer
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import safe_join
 
@@ -153,22 +153,48 @@ class RateLimiter:
 
 
 class Conn:
-    """Bitta WebSocket ulanishi: turli oqimlardan yuborish xavfsiz bo'lsin deb qulf bilan."""
+    """Bitta WebSocket ulanishi: turli oqimlardan yuborish xavfsiz bo'lsin deb qulf bilan.
 
-    def __init__(self, ws):
-        self.ws = ws
+    Ulanish handshake'dan OLDIN ro'yxatga olinadi: shu oraliqda kelgan xabarlar navbatda turadi
+    va handshake tugashi bilan yuboriladi — hech bir xabar yo'qolmaydi."""
+
+    def __init__(self):
+        self.ws = None
+        self.pending = []
+        self.closing = None
         self.lock = threading.Lock()
+
+    def attach(self, ws):
+        with self.lock:
+            self.ws = ws
+            pending, self.pending = self.pending, []
+            for data in pending:
+                try:
+                    ws.send(data)
+                except Exception:  # noqa: BLE001
+                    break
+            closing = self.closing
+        if closing:
+            self.close(*closing)
 
     def send(self, data):
         try:
             with self.lock:
-                self.ws.send(data)
+                if self.ws is None:
+                    self.pending.append(data)
+                else:
+                    self.ws.send(data)
         except Exception:  # noqa: BLE001 — uzilgan ulanish
             pass
 
     def close(self, code, reason):
+        with self.lock:
+            ws = self.ws
+            if ws is None:
+                self.closing = (code, reason)
+                return
         try:
-            self.ws.close(reason=code, message=reason)
+            ws.close(reason=code, message=reason)
         except Exception:  # noqa: BLE001
             pass
 
@@ -195,8 +221,7 @@ def create_app():
         print('⚠  ADMIN_CODE o\'rnatilmagan — "mirra-admin" ishlatilmoqda. Internetga chiqarishdan oldin albatta o\'zgartiring!')
 
     app = Flask(__name__, static_folder=None)
-    app.config["SOCK_SERVER_OPTIONS"] = {"ping_interval": 25, "max_message_size": 64 * 1024}
-    sock = Sock(app)
+    ws_options = {"ping_interval": 25, "max_message_size": 64 * 1024}
     limiter = RateLimiter()
     admin_attempts = {}
     admin_lock = threading.Lock()
@@ -719,19 +744,63 @@ def create_app():
             out["image"] = img
         return out
 
-    @sock.route("/ws")
-    def ws_route(ws):
+    @app.route("/ws", websocket=True)
+    def ws_endpoint():
         me = auth_user(request.args.get("token"))
-        if not me:
-            ws.close(reason=4001, message="unauthorized")
-            return
-        conn = Conn(ws)
+        conn = Conn()
+        first = False
+        if me:
+            # Avval ro'yxatga olamiz, keyin handshake — oradagi xabarlar navbatda kutadi
+            with online_lock:
+                first = not online.get(me["id"])
+                online.setdefault(me["id"], set()).add(conn)
+        ws = None
+        try:
+            ws = WsServer(request.environ, **ws_options)
+            conn.attach(ws)
+            if not me:
+                ws.close(reason=4001, message="unauthorized")
+            else:
+                if first:
+                    for peer in db.contacts_of(me["id"]):
+                        send_to(peer, {"type": "presence", "userId": me["id"], "online": True})
+                ws_session(ws, conn, me)
+        except ConnectionClosed:
+            pass
+        finally:
+            if me:
+                ws_unregister(conn, me)
+            if ws is not None:
+                try:
+                    ws.close()
+                except Exception:  # noqa: BLE001
+                    pass
+        mode = getattr(ws, "mode", None)
+
+        class WebSocketResponse(Response):
+            def __call__(self, *args, **kwargs):
+                if mode == "gunicorn":
+                    raise StopIteration()
+                if mode == "werkzeug":
+                    return super().__call__(*args, **kwargs)
+                return []
+
+        return WebSocketResponse()
+
+    def ws_unregister(conn, me):
         with online_lock:
-            first = not online.get(me["id"])
-            online.setdefault(me["id"], set()).add(conn)
-        if first:
+            s = online.get(me["id"])
+            last = False
+            if s is not None:
+                s.discard(conn)
+                if not s:
+                    online.pop(me["id"], None)
+                    last = True
+        if last:
             for peer in db.contacts_of(me["id"]):
-                send_to(peer, {"type": "presence", "userId": me["id"], "online": True})
+                send_to(peer, {"type": "presence", "userId": me["id"], "online": False})
+
+    def ws_session(ws, conn, me):
 
         # Oddiy rate-limit: 20 xabar, soniyasiga 2 tadan to'ladi
         bucket = {"n": 20.0, "t": time.monotonic()}
@@ -817,32 +886,16 @@ def create_app():
                 send_to(c["client_id"], {"type": "message_update", "message": updated})
                 send_to(c["master_id"], {"type": "message_update", "message": updated})
 
-        try:
-            while True:
-                raw = ws.receive()
-                if raw is None:
-                    break
-                # Har qanday kutilmagan xato faqat shu xabarni rad etadi — server yiqilmaydi
-                try:
-                    on_message(raw)
-                except Exception as e:  # noqa: BLE001
-                    print("ws xatosi:", repr(e))
-                    ws_error(GENERIC_ERROR)
-        except Exception:  # noqa: BLE001 — ulanish uzildi
-            pass
-        finally:
-            with online_lock:
-                s = online.get(me["id"])
-                if s is not None:
-                    s.discard(conn)
-                    last = not s
-                    if last:
-                        online.pop(me["id"], None)
-                else:
-                    last = False
-            if last:
-                for peer in db.contacts_of(me["id"]):
-                    send_to(peer, {"type": "presence", "userId": me["id"], "online": False})
+        while True:
+            raw = ws.receive()
+            if raw is None:
+                break
+            # Har qanday kutilmagan xato faqat shu xabarni rad etadi — server yiqilmaydi
+            try:
+                on_message(raw)
+            except Exception as e:  # noqa: BLE001
+                print("ws xatosi:", repr(e))
+                ws_error(GENERIC_ERROR)
 
     # ------------------------------------------------------------ fon vazifalari
     app.extensions["mirra_stop_bot"] = telegram.start_bot(db, norm_phone, public_url)

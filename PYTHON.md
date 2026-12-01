@@ -35,13 +35,12 @@ Birinchi marta kutubxonalar o'rnatiladi (1–2 daqiqa). Keyin brauzer o'zi ochil
 Zip'ni oching, terminalni shu papkada oching va yozing:
 
 ```
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python run.py
 ```
 
 Keyin brauzerda **http://localhost:8787** ni oching. To'xtatish uchun terminalda `Ctrl + C` bosing.
 
-Kerak bo'lsa, `pip` o'rniga `python -m pip` deb yozing.
 
 ## Nimani sinab ko'rish mumkin
 
@@ -56,6 +55,20 @@ Kerak bo'lsa, `pip` o'rniga `python -m pip` deb yozing.
 Kamera faqat `localhost` yoki `https://` manzilda ishlaydi. Bu brauzerning xavfsizlik qoidasi.
 
 AI natijalari taxminiy vizual ko'rinish. Haqiqiy natija sochingiz holatiga bog'liq, shuning uchun ustangiz bilan maslahatlashing.
+
+## Xato chiqsa
+
+| Xato | Yechim |
+|---|---|
+| `'python' is not recognized` yoki `Python was not found` | Python o'rnatilmagan yoki PATH'ga qo'shilmagan. Python'ni qayta o'rnating va **"Add python.exe to PATH"** belgisini qo'ying. Yoki `python` o'rniga `py` deb yozing. |
+| `'pip' is not recognized` | `pip install` o'rniga `python -m pip install` deb yozing. |
+| `can't open file 'run.py'` | Terminal noto'g'ri papkada ochilgan. Zip ichidagi `mirra` papkasiga kiring, chunki `run.py` o'sha yerda. |
+| `externally-managed-environment` (Mac/Linux) | `bash ishga-tushirish.sh` dan foydalaning: u alohida muhit yaratadi. |
+| `No module named flask` | Kutubxonalar o'rnatilmagan: `python -m pip install -r requirements.txt` |
+| Sahifa ochilmayapti | Terminalda `MIRRA serveri: http://localhost:...` qatoridagi manzilni oching. Port band bo'lsa, server o'zi keyingi portni tanlaydi (8788, 8789...). |
+| Kamera yoqilmayapti | Manzil `localhost` bo'lishi kerak. Brauzerda kameraga ruxsat bering. |
+
+Boshqa xato chiqsa, terminaldagi yozuvni **to'liq** nusxalab yuboring.
 
 ## Sozlamalar (ixtiyoriy)
 
@@ -89,7 +102,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-28 ta test bor. Ular kirish, chat, band qilish, Payme, Click, Telegram bot, admin va xavfsizlikni tekshiradi.
+29 ta test bor. Ular kirish, chat, band qilish, Payme, Click, Telegram bot, admin va xavfsizlikni tekshiradi.
 
 ## Fayllar
 
