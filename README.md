@@ -2,7 +2,7 @@
 
 Mijoz salonga borishdan oldin yangi qiyofasini kamerada jonli ko'radi va yoqqan obrazini bir bosishda ustasiga yuboradi.
 
-> **Python versiyasi:** server Python (Flask) da ham bor. Node.js'siz ishga tushirish uchun [PYTHON.md](PYTHON.md) ga qarang: `pip install -r requirements.txt`, keyin `python run.py`.
+> **Python versiyasi:** server Python (Flask) da ham bor. Node.js'siz ishga tushirish uchun [TERMINAL.md](TERMINAL.md) (qadamma-qadam) va [PYTHON.md](PYTHON.md) ga qarang: `pip install -r requirements.txt`, keyin `python run.py`.
 
 ## Imkoniyatlar
 
