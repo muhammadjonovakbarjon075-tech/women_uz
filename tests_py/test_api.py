@@ -309,3 +309,88 @@ def test_admin():
     assert api("/api/admin/care/sync", "POST", token=tok)[0] == 400
     assert api(f"/api/admin/users/{nm['user']['id']}", "DELETE", token=tok)[0] == 200
 
+
+
+# ---------------------------------------------------------------- ONLAYN NAVBAT, JADVAL, PORTFOLIO
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+
+
+def tomorrow():
+    return time.strftime("%Y-%m-%d", time.gmtime(time.time() + 5 * 3600 + 86400))
+
+
+def test_appointment_free_busy_and_schedule():
+    day = tomorrow()
+    mid = S["master"]["user"]["id"]
+    st, svc = api("/api/services")
+    assert st == 200 and any(s["id"] == "nails" for s in svc["services"]) and svc["hours"]["start"] == "09:00"
+    c1 = login("client", "+998935553001", "Nigora")
+    c2 = login("client", "+998935553002", "Kamola")
+    st, sl = api(f"/api/slots?masterId={mid}&date={day}&service=nails")
+    assert st == 200 and next(s for s in sl["slots"] if s["time"] == "10:00")["free"]
+
+    wsm = S["api"].ws(S["master"]["token"])
+    st, ok = api("/api/appointments", "POST", {"masterId": mid, "service": "nails", "date": day, "time": "10:00"}, token=c1["token"])
+    assert st == 200, ok
+    assert ok["booking"]["meta"]["status"] == "accepted" and ok["booking"]["meta"]["duration"] == 90
+    ev = wait_for(wsm, lambda e: e["type"] == "message" and e["message"]["kind"] == "booking")
+    assert ev["message"]["meta"]["time"] == "10:00"
+    wsm.close()
+
+    st, busy = api("/api/appointments", "POST", {"masterId": mid, "service": "henna", "date": day, "time": "10:30"},
+                   token=c2["token"], headers={"x-lang": "ru"})
+    assert st == 409 and busy["error"] == "Это время занято"
+    assert "10:30" not in busy["free"] and "09:00" in busy["free"] and "11:30" in busy["free"] and "09:30" not in busy["free"]
+
+    sm = api(f"/api/schedule?from={day}&days=1", token=S["master"]["token"])[1]
+    item = next(i for i in sm["items"] if i["time"] == "10:00" and i["masterId"] == mid)
+    assert item["client"] == "Nigora"
+    hidden = next(i for i in api(f"/api/schedule?from={day}&days=1", token=c2["token"])[1]["items"] if i["id"] == item["id"])
+    assert hidden["client"] is None and hidden["service"] is None and hidden["mine"] is False
+    own = next(i for i in api(f"/api/schedule?from={day}&days=1", token=c1["token"])[1]["items"] if i["id"] == item["id"])
+    assert own["mine"] is True
+    anon = next(i for i in api(f"/api/schedule?from={day}&days=1")[1]["items"] if i["id"] == item["id"])
+    assert anon["client"] is None
+
+    assert api(f"/api/appointments/{item['id']}/cancel", "POST", token=c2["token"])[0] == 404
+    st, cn = api(f"/api/appointments/{item['id']}/cancel", "POST", token=c1["token"])
+    assert cn["booking"]["meta"]["status"] == "cancelled"
+    assert api("/api/appointments", "POST", {"masterId": mid, "service": "henna", "date": day, "time": "10:30"}, token=c2["token"])[0] == 200
+
+
+def test_appointment_validation():
+    day = tomorrow()
+    mid = S["master"]["user"]["id"]
+    c = login("client", "+998935553003", "Dilfuza")
+
+    def post(**kw):
+        return api("/api/appointments", "POST", {"masterId": mid, "service": "nails", "date": day, "time": "12:00", **kw}, token=c["token"])[0]
+    assert post(time="25:00") == 400
+    assert post(date="2020-01-01") == 400
+    assert post(date="2099-01-01") == 400
+    assert post(date="2030-02-30") == 400
+    assert post(time="19:00") == 400
+    assert post(time="12:10") == 400
+    assert post(service="nope") == 400
+    assert post(masterId=c["user"]["id"]) == 404
+    assert api("/api/appointments", "POST", {}, token=S["master"]["token"])[0] == 403
+    assert api("/api/appointments", "POST", {})[0] == 401
+
+
+def test_portfolio():
+    mt = S["master"]["token"]
+    st, up = api("/api/upload", "POST", PNG, token=mt, headers={"content-type": "image/png"})
+    st, add = api("/api/portfolio", "POST", {"category": "brow", "style": "fox", "image": up["url"], "caption": "Lisa qosh"}, token=mt)
+    assert st == 200, add
+    assert add["item"]["master_name"] == S["master"]["user"]["name"]
+    assert api("/api/portfolio", "POST", {"category": "brow", "style": "xxx", "image": up["url"]}, token=mt)[0] == 400
+    assert api("/api/portfolio", "POST", {"category": "brow", "style": "fox", "image": "/uploads/nope.png"}, token=mt)[0] == 400
+    c = login("client", "+998935553004", "Zarina")
+    assert api("/api/portfolio", "POST", {"category": "brow", "style": "fox", "image": up["url"]}, token=c["token"])[0] == 403
+    st, lst = api("/api/portfolio?category=brow&style=fox")
+    assert st == 200 and lst["items"][0]["id"] == add["item"]["id"]
+    assert api("/api/portfolio?category=brow&style=arch")[1]["items"] == []
+    assert api(f"/api/portfolio/{add['item']['id']}", "DELETE", token=c["token"])[0] == 403
+    assert api(f"/api/portfolio/{add['item']['id']}", "DELETE", token=mt)[0] == 200
+    assert api("/api/portfolio?category=brow&style=fox")[1]["items"] == []
+    assert S["api"].raw(up["url"]).status_code == 404

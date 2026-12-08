@@ -305,3 +305,97 @@ test('admin: kod, statistika, ruxsatlar', async () => {
   assert.equal(b.data.bookings.filter((x) => x.meta.payment?.status === 'paid').length, 2);
   ws1.close(); ws2.close();
 });
+
+// ---------------------------------------------------------------- ONLAYN NAVBAT VA JADVAL
+const tomorrow = () => new Date(Date.now() + 5 * 3600_000 + 86400_000).toISOString().slice(0, 10);
+
+test('navbat: bo\'sh vaqt darhol tasdiqlanadi, band vaqtda bo\'sh soatlar taklif qilinadi', async () => {
+  const day = tomorrow();
+  const svc = await api('/api/services');
+  assert.equal(svc.status, 200);
+  assert.ok(svc.data.services.some((s) => s.id === 'nails'));
+  assert.equal(svc.data.hours.start, '09:00');
+
+  const c1 = await login('client', '+998935553001', 'Nigora');
+  const c2 = await login('client', '+998935553002', 'Kamola');
+  const slots = await api(`/api/slots?masterId=${master.user.id}&date=${day}&service=nails`);
+  assert.equal(slots.status, 200);
+  assert.ok(slots.data.slots.find((s) => s.time === '10:00').free);
+
+  const wsm = await wsConnect(master.token);
+  const ok = await api('/api/appointments', { method: 'POST', token: c1.token, body: { masterId: master.user.id, service: 'nails', date: day, time: '10:00' } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.data));
+  assert.equal(ok.data.booking.meta.status, 'accepted');
+  assert.equal(ok.data.booking.meta.duration, 90);
+  const ev = await waitFor(wsm, (e) => e.type === 'message' && e.message.kind === 'booking');
+  assert.equal(ev.message.meta.time, '10:00', 'usta darhol xabar oladi');
+
+  // 10:30 — 10:00–11:30 oralig'iga to'g'ri keladi → band
+  const busy = await api('/api/appointments', { method: 'POST', token: c2.token, headers: { 'x-lang': 'ru' }, body: { masterId: master.user.id, service: 'henna', date: day, time: '10:30' } });
+  assert.equal(busy.status, 409);
+  assert.equal(busy.data.error, 'Это время занято');
+  assert.ok(!busy.data.free.includes('10:30') && busy.data.free.includes('09:00') && busy.data.free.includes('11:30'));
+  assert.ok(busy.data.free.includes('09:30') === false, '09:30 + 60 daqiqa 10:00 bilan kesishadi');
+
+  const after2 = await api(`/api/slots?masterId=${master.user.id}&date=${day}&service=henna`);
+  assert.equal(after2.data.slots.find((s) => s.time === '10:00').free, false);
+  assert.equal(after2.data.slots.find((s) => s.time === '11:30').free, true);
+
+  // jadval: usta mijoz ismini ko'radi, boshqa mijoz — faqat "band"
+  const sm = await api(`/api/schedule?from=${day}&days=1`, { token: master.token });
+  const item = sm.data.items.find((i) => i.time === '10:00' && i.masterId === master.user.id);
+  assert.equal(item.client, 'Nigora');
+  const sc = await api(`/api/schedule?from=${day}&days=1`, { token: c2.token });
+  const hidden = sc.data.items.find((i) => i.id === item.id);
+  assert.equal(hidden.client, null);
+  assert.equal(hidden.service, null);
+  assert.equal(hidden.mine, false);
+  const own = (await api(`/api/schedule?from=${day}&days=1`, { token: c1.token })).data.items.find((i) => i.id === item.id);
+  assert.equal(own.mine, true);
+  const anon = (await api(`/api/schedule?from=${day}&days=1`)).data.items.find((i) => i.id === item.id);
+  assert.equal(anon.client, null, 'kirmagan foydalanuvchi ham ism ko\'rmaydi');
+
+  // bekor qilish: vaqt yana bo'shaydi
+  assert.equal((await api(`/api/appointments/${item.id}/cancel`, { method: 'POST', token: c2.token })).status, 404, 'begona navbatni bekor qilib bo\'lmaydi');
+  const cancel = await api(`/api/appointments/${item.id}/cancel`, { method: 'POST', token: c1.token });
+  assert.equal(cancel.data.booking.meta.status, 'cancelled');
+  const again = await api('/api/appointments', { method: 'POST', token: c2.token, body: { masterId: master.user.id, service: 'henna', date: day, time: '10:30' } });
+  assert.equal(again.status, 200);
+  wsm.close();
+});
+
+test('navbat: noto\'g\'ri ma\'lumotlar rad etiladi', async () => {
+  const day = tomorrow();
+  const c = await login('client', '+998935553003', 'Dilfuza');
+  const post = (body) => api('/api/appointments', { method: 'POST', token: c.token, body: { masterId: master.user.id, service: 'nails', date: day, time: '12:00', ...body } });
+  assert.equal((await post({ time: '25:00' })).status, 400);
+  assert.equal((await post({ date: '2020-01-01' })).status, 400);
+  assert.equal((await post({ date: '2099-01-01' })).status, 400);
+  assert.equal((await post({ time: '19:00' })).status, 400, '90 daqiqalik xizmat 20:00 dan oshadi');
+  assert.equal((await post({ time: '12:10' })).status, 400, 'qadam 30 daqiqa');
+  assert.equal((await post({ service: 'nope' })).status, 400);
+  assert.equal((await post({ masterId: c.user.id })).status, 404);
+  assert.equal((await api('/api/appointments', { method: 'POST', token: master.token, body: {} })).status, 403, 'usta o\'ziga navbat olmaydi');
+  assert.equal((await api('/api/appointments', { method: 'POST', body: {} })).status, 401);
+});
+
+test('portfolio: usta ishini fasonga qo\'shadi, hamma ko\'radi, faqat egasi o\'chiradi', async () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const up = await api('/api/upload', { method: 'POST', token: master.token, body: png, headers: { 'content-type': 'image/png' } });
+  const add = await api('/api/portfolio', { method: 'POST', token: master.token, body: { category: 'brow', style: 'fox', image: up.data.url, caption: 'Lisa qosh, pudra' } });
+  assert.equal(add.status, 200, JSON.stringify(add.data));
+  assert.equal(add.data.item.master_name, master.user.name);
+  assert.equal((await api('/api/portfolio', { method: 'POST', token: master.token, body: { category: 'brow', style: 'xxx', image: up.data.url } })).status, 400);
+  assert.equal((await api('/api/portfolio', { method: 'POST', token: master.token, body: { category: 'brow', style: 'fox', image: '/uploads/nope.png' } })).status, 400);
+  const c = await login('client', '+998935553004', 'Zarina');
+  assert.equal((await api('/api/portfolio', { method: 'POST', token: c.token, body: { category: 'brow', style: 'fox', image: up.data.url } })).status, 403);
+
+  const list = await api('/api/portfolio?category=brow&style=fox');
+  assert.equal(list.status, 200);
+  assert.equal(list.data.items[0].id, add.data.item.id);
+  assert.equal((await api('/api/portfolio?category=brow&style=arch')).data.items.length, 0);
+  assert.equal((await api(`/api/portfolio/${add.data.item.id}`, { method: 'DELETE', token: c.token })).status, 403);
+  assert.equal((await api(`/api/portfolio/${add.data.item.id}`, { method: 'DELETE', token: master.token })).status, 200);
+  assert.equal((await api('/api/portfolio?category=brow&style=fox')).data.items.length, 0);
+  assert.equal((await fetch(BASE + up.data.url)).status, 404, 'rasm diskdan ham o\'chadi');
+});

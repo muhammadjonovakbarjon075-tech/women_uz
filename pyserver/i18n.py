@@ -38,6 +38,18 @@ RU = {
     "O'tib ketgan sanaga yozib bo'lmaydi.": "Нельзя записать на прошедшую дату.",
     "Bu vaqtda sizda boshqa tasdiqlangan yozilish bor.": "На это время у вас уже есть подтверждённая запись.",
     "Afsuski, bu vaqt band bo'lib qoldi. Ustadan boshqa vaqt so'rang.": "К сожалению, это время уже занято. Попросите мастера предложить другое.",
+    "Faqat mijoz navbatga yoziladi": "Записаться может только клиент",
+    "Sana yoki vaqt noto'g'ri": "Неверная дата или время",
+    "Xizmatni tanlang": "Выберите услугу",
+    "Bu vaqt allaqachon o'tib ketgan": "Это время уже прошло",
+    "Juda uzoq sana (60 kungacha)": "Слишком далёкая дата (до 60 дней)",
+    "Bu vaqt ish vaqtiga to'g'ri kelmaydi": "Это время вне рабочих часов",
+    "Bu vaqt band": "Это время занято",
+    "Faqat usta ish qo'sha oladi": "Добавлять работы может только мастер",
+    "Bo'lim yoki fason noto'g'ri": "Неверный раздел или стиль",
+    "Rasm topilmadi": "Фото не найдено",
+    "Portfolio to'ldi (60 ta ishgacha)": "Портфолио заполнено (до 60 работ)",
+    "Ruxsat yo'q": "Нет доступа",
 }
 PATTERNS = [
     (re.compile(r"^Kod noto'g'ri\. Yana (\d+) ta urinish qoldi\.$"), lambda m: f"Неверный код. Осталось попыток: {m.group(1)}."),
@@ -68,7 +80,11 @@ def fmt_sum(n):
 # Bildirishnoma va Telegram matnlari
 NOTE = {
     "uz": {"image": "📷 Rasm", "look": "✦ Obraz kartasi", "booking": "📅 Band qilish taklifi",
-           "paid": lambda s: f"✅ Oldindan to'lov qabul qilindi: {s} so'm", "client": "Mijoz"},
+           "paid": lambda s: f"✅ Oldindan to'lov qabul qilindi: {s} so'm", "client": "Mijoz",
+           "appointment": lambda d, t, s: f"📅 Yangi navbat: {d}, soat {t} — {s}",
+           "cancelled": lambda d, t: f"❌ Navbat bekor qilindi: {d}, soat {t}"},
     "ru": {"image": "📷 Фото", "look": "✦ Карточка образа", "booking": "📅 Предложение записи",
-           "paid": lambda s: f"✅ Предоплата получена: {s} сум", "client": "Клиент"},
+           "paid": lambda s: f"✅ Предоплата получена: {s} сум", "client": "Клиент",
+           "appointment": lambda d, t, s: f"📅 Новая запись: {d}, в {t} — {s}",
+           "cancelled": lambda d, t: f"❌ Запись отменена: {d}, в {t}"},
 }

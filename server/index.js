@@ -18,6 +18,7 @@ import { telegramConfigured, botUsername, startBot, tgSend, tgEscape } from './t
 import { initPush, sendPush } from './push.js';
 import { paymentConfig, depositAmount, paymentUrl, handlePayme, handleClick } from './payments.js';
 import { tr, langOf, NOTE } from './i18n.js';
+import { SERVICES, STYLES, workHours, daySlots, isDate, isTime, toMin, tashkentNow, addDays, serviceById } from './salon.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 8787);
@@ -257,6 +258,51 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { topics: TOPICS, videos: byTopic, live: Boolean(YT_KEY) });
     }
 
+    // --- Navbat: xizmatlar, bo'sh vaqtlar, jadval (ochiq — ism-familiyalar faqat tegishli odamga)
+    if (req.method === 'GET' && p === '/api/services') {
+      return json(res, 200, { services: SERVICES, hours: workHours(), today: tashkentNow().date });
+    }
+    if (req.method === 'GET' && p === '/api/slots') {
+      const master = db.user(url.searchParams.get('masterId'));
+      const date = url.searchParams.get('date');
+      const service = serviceById(url.searchParams.get('service'));
+      if (!master || master.role !== 'master') return json(res, 404, { error: 'Usta topilmadi' });
+      if (!isDate(date)) return json(res, 400, { error: "Sana yoki vaqt noto'g'ri" });
+      const duration = service?.duration ?? 60;
+      return json(res, 200, { date, duration, slots: daySlots({ date, duration, busy: db.dayBookings(master.id, date) }) });
+    }
+    if (req.method === 'GET' && p === '/api/schedule') {
+      const me = authUser(bearer(req));
+      const today = tashkentNow().date;
+      const from = isDate(url.searchParams.get('from')) ? url.searchParams.get('from') : today;
+      const days = Math.min(14, Math.max(1, Number(url.searchParams.get('days')) || 7));
+      const to = addDays(from, days - 1);
+      const masterFilter = url.searchParams.get('masterId');
+      const items = db.scheduleRange(from, to)
+        .filter((r) => !masterFilter || r.master_id === masterFilter)
+        .map((r) => {
+          // Usta o'z mijozlarining ismini, mijoz faqat o'zini, admin hammasini ko'radi; boshqalar uchun — "band"
+          const mine = me && (r.client_id === me.id || r.master_id === me.id);
+          const showName = me && (me.role === 'admin' || r.master_id === me.id);
+          return {
+            id: r.id, masterId: r.master_id, date: r.meta.date, time: r.meta.time,
+            duration: Math.max(15, Number(r.meta.duration) || 60),
+            service: mine || me?.role === 'admin' ? r.meta.service : null,
+            client: showName ? r.client_name : null,
+            mine: Boolean(mine),
+          };
+        });
+      const masters = db.masters().map((m) => ({ id: m.id, name: m.name, specialty: m.specialty }));
+      return json(res, 200, { from, to, days: Array.from({ length: days }, (_, i) => addDays(from, i)), hours: workHours(), masters, items });
+    }
+    // --- Portfolio: ustalar ishlari fasonlar bo'yicha (ochiq)
+    if (req.method === 'GET' && p === '/api/portfolio') {
+      const category = url.searchParams.get('category'), style = url.searchParams.get('style');
+      if (category && !STYLES[category]) return json(res, 400, { error: "Bo'lim yoki fason noto'g'ri" });
+      const items = db.portfolioList({ category: category || null, style: style || null, masterId: url.searchParams.get('masterId') || null, limit: 40 });
+      return json(res, 200, { items, styles: STYLES });
+    }
+
     // --- Admin kirish (maxfiy kod bilan)
     if (req.method === 'POST' && p === '/api/admin/login') {
       const ip = req.socket.remoteAddress ?? '?';
@@ -326,6 +372,81 @@ const server = http.createServer(async (req, res) => {
         if (order?.status === 'paid') return json(res, 409, { error: 'Allaqachon to\'langan' });
         if (!order) order = db.createOrder({ bookingId: booking.id, clientId: conv.client_id, masterId: conv.master_id, amount: depositAmount(booking.meta.price) });
         return json(res, 200, { order: { id: order.id, amount: order.amount }, url: paymentUrl(provider, order, `${PUBLIC_URL}/#chat`) });
+      }
+
+      // ---- Onlayn navbat: mijoz o'zi vaqt tanlaydi. Bo'sh bo'lsa — darhol tasdiqlanadi, band bo'lsa — bo'sh vaqtlar qaytadi
+      if (req.method === 'POST' && p === '/api/appointments') {
+        if (me.role !== 'client') return json(res, 403, { error: 'Faqat mijoz navbatga yoziladi' });
+        if (!rateOk(`appt:${me.id}`, 12, 3600_000)) return json(res, 429, { error: "Juda ko'p so'rov. Birozdan keyin urinib ko'ring." });
+        const b = await readJson(req);
+        const master = db.user(b.masterId);
+        if (!master || master.role !== 'master') return json(res, 404, { error: 'Usta topilmadi' });
+        const service = serviceById(b.service);
+        if (!service) return json(res, 400, { error: 'Xizmatni tanlang' });
+        const date = String(b.date ?? ''), time = String(b.time ?? '');
+        if (!isDate(date) || !isTime(time)) return json(res, 400, { error: "Sana yoki vaqt noto'g'ri" });
+        const now = tashkentNow();
+        if (date < now.date || (date === now.date && toMin(time) < now.minute + 30)) return json(res, 400, { error: "Bu vaqt allaqachon o'tib ketgan" });
+        if (date > addDays(now.date, 60)) return json(res, 400, { error: 'Juda uzoq sana (60 kungacha)' });
+        const hours = workHours();
+        if (toMin(time) < toMin(hours.start) || toMin(time) + service.duration > toMin(hours.end) || (toMin(time) - toMin(hours.start)) % hours.step) {
+          return json(res, 400, { error: "Bu vaqt ish vaqtiga to'g'ri kelmaydi" });
+        }
+        if (db.bookingConflict(master.id, date, time, service.duration)) {
+          const free = daySlots({ date, duration: service.duration, busy: db.dayBookings(master.id, date), hours }).filter((x) => x.free).map((x) => x.time);
+          return json(res, 409, { error: 'Bu vaqt band', free });
+        }
+        const conv = db.openConversation(me.id, master.id);
+        const note = clean(b.note, 300);
+        const msg = db.addMessage({
+          convId: conv.id, senderId: me.id, kind: 'booking', body: note,
+          meta: { date, time, service: service.name, serviceId: service.id, duration: service.duration, price: 0, status: 'accepted', self: true },
+        });
+        sendTo(me.id, { type: 'message', message: msg });
+        sendTo(master.id, { type: 'message', message: msg });
+        if (!online.has(master.id)) {
+          const L = NOTE[db.langOf(master.id)] ?? NOTE.uz;
+          notifyOffline(master.id, me, { kind: 'text', conv_id: conv.id, body: L.appointment(date, time, service.name) });
+        }
+        return json(res, 200, { ok: true, booking: msg, conversation: conv });
+      }
+      const ca = p.match(/^\/api\/appointments\/([\w-]+)\/cancel$/);
+      if (req.method === 'POST' && ca) {
+        const msg = db.message(ca[1]);
+        const c = msg && db.conversation(msg.conv_id);
+        if (!c || msg.kind !== 'booking' || (c.client_id !== me.id && c.master_id !== me.id)) return json(res, 404, { error: 'Band qilish topilmadi' });
+        if (!['accepted', 'pending'].includes(msg.meta.status)) return json(res, 400, { error: 'Band qilish topilmadi' });
+        if (msg.meta.date < tashkentNow().date) return json(res, 400, { error: "Bu vaqt allaqachon o'tib ketgan" });
+        const updated = db.updateMeta(msg.id, { ...msg.meta, status: 'cancelled', cancelledBy: me.role });
+        const other = c.client_id === me.id ? c.master_id : c.client_id;
+        sendTo(me.id, { type: 'message_update', message: updated });
+        sendTo(other, { type: 'message_update', message: updated });
+        if (!online.has(other)) {
+          const L = NOTE[db.langOf(other)] ?? NOTE.uz;
+          notifyOffline(other, me, { kind: 'text', conv_id: c.id, body: L.cancelled(msg.meta.date, msg.meta.time) });
+        }
+        return json(res, 200, { ok: true, booking: updated });
+      }
+
+      // ---- Portfolio: usta o'z ishini fasonga biriktiradi
+      if (req.method === 'POST' && p === '/api/portfolio') {
+        if (me.role !== 'master') return json(res, 403, { error: "Faqat usta ish qo'sha oladi" });
+        const b = await readJson(req);
+        const category = String(b.category ?? ''), style = String(b.style ?? '');
+        if (!STYLES[category]?.includes(style)) return json(res, 400, { error: "Bo'lim yoki fason noto'g'ri" });
+        const image = String(b.image ?? '');
+        if (!/^\/uploads\/[\w-]+\.(png|jpg|webp)$/.test(image) || !existsSync(path.join(UPLOADS, path.basename(image)))) return json(res, 400, { error: 'Rasm topilmadi' });
+        if (db.portfolioCount(me.id) >= 60) return json(res, 400, { error: "Portfolio to'ldi (60 ta ishgacha)" });
+        return json(res, 200, { item: db.portfolioAdd({ masterId: me.id, category, style, image, caption: clean(b.caption, 140) }) });
+      }
+      const pd = p.match(/^\/api\/portfolio\/([\w-]+)$/);
+      if (req.method === 'DELETE' && pd) {
+        const item = db.portfolioGet(pd[1]);
+        if (!item) return json(res, 404, { error: 'Rasm topilmadi' });
+        if (item.master_id !== me.id && me.role !== 'admin') return json(res, 403, { error: "Ruxsat yo'q" });
+        db.portfolioDelete(item.id);
+        await removeUploads([item.image]);
+        return json(res, 200, { ok: true });
       }
 
       if (req.method === 'GET' && p === '/api/masters') {

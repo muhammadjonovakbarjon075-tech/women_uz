@@ -99,6 +99,16 @@ CREATE TABLE IF NOT EXISTS click_txns (
   status TEXT NOT NULL DEFAULT 'prepared',
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS portfolio (
+  id TEXT PRIMARY KEY,
+  master_id TEXT NOT NULL REFERENCES users(id),
+  category TEXT NOT NULL,
+  style TEXT NOT NULL,
+  image TEXT NOT NULL,
+  caption TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_portfolio_style ON portfolio (category, style, created_at);
 CREATE TABLE IF NOT EXISTS care_videos (
   id TEXT PRIMARY KEY,
   topic TEXT NOT NULL,
@@ -211,6 +221,39 @@ export function openDb(file) {
       });
     },
     masters: () => s.masters.all(),
+    /** Ustaning shu kundagi tasdiqlangan yozilishlari: [{ id, time, duration }] */
+    dayBookings(masterId, date) {
+      return db.prepare(`SELECT m.id, json_extract(m.meta, '$.time') AS time, json_extract(m.meta, '$.duration') AS duration
+        FROM messages m JOIN conversations c ON c.id = m.conv_id
+        WHERE c.master_id = ? AND m.kind = 'booking' AND json_extract(m.meta, '$.status') = 'accepted'
+          AND json_extract(m.meta, '$.date') = ?`).all(masterId, date);
+    },
+    /** Jadval: [from, to] oralig'idagi barcha tasdiqlangan yozilishlar */
+    scheduleRange(from, to) {
+      return db.prepare(`SELECT m.id, m.meta, c.master_id, c.client_id, cl.name AS client_name
+        FROM messages m JOIN conversations c ON c.id = m.conv_id JOIN users cl ON cl.id = c.client_id
+        WHERE m.kind = 'booking' AND json_extract(m.meta, '$.status') = 'accepted'
+          AND json_extract(m.meta, '$.date') BETWEEN ? AND ?
+        ORDER BY json_extract(m.meta, '$.date'), json_extract(m.meta, '$.time')`).all(from, to)
+        .map((r) => ({ ...r, meta: JSON.parse(r.meta) }));
+    },
+    // ---------------- portfolio (usta ishlari)
+    portfolioAdd({ masterId, category, style, image, caption }) {
+      const id = randomUUID();
+      db.prepare('INSERT INTO portfolio (id, master_id, category, style, image, caption, created_at) VALUES (?,?,?,?,?,?,?)')
+        .run(id, masterId, category, style, image, caption, now());
+      return this.portfolioGet(id);
+    },
+    portfolioGet: (id) => db.prepare(`SELECT p.*, u.name AS master_name, u.specialty AS master_specialty, u.rating AS master_rating
+      FROM portfolio p JOIN users u ON u.id = p.master_id WHERE p.id = ?`).get(String(id ?? '')) ?? null,
+    portfolioList({ category = null, style = null, masterId = null, limit = 30 } = {}) {
+      return db.prepare(`SELECT p.*, u.name AS master_name, u.specialty AS master_specialty, u.rating AS master_rating
+        FROM portfolio p JOIN users u ON u.id = p.master_id
+        WHERE (? IS NULL OR p.category = ?) AND (? IS NULL OR p.style = ?) AND (? IS NULL OR p.master_id = ?)
+        ORDER BY p.created_at DESC LIMIT ?`).all(category, category, style, style, masterId, masterId, limit);
+    },
+    portfolioCount: (masterId) => db.prepare('SELECT COUNT(*) n FROM portfolio WHERE master_id = ?').get(masterId).n,
+    portfolioDelete: (id) => db.prepare('DELETE FROM portfolio WHERE id = ?').run(id),
     conversation: (id) => s.conv.get(id) ?? null,
     openConversation(clientId, masterId) {
       let c = s.convPair.get(clientId, masterId);
@@ -380,7 +423,8 @@ export function openDb(file) {
       // Qaytaradi: diskdan o'chirilishi kerak bo'lgan yuklangan rasmlar ro'yxati.
       const files = db.prepare(`SELECT json_extract(meta, '$.url') AS a, json_extract(meta, '$.image') AS b FROM messages
         WHERE kind IN ('image', 'look') AND conv_id IN (SELECT id FROM conversations WHERE client_id = ? OR master_id = ?)`)
-        .all(id, id).flatMap((r) => [r.a, r.b]).filter(Boolean);
+        .all(id, id).flatMap((r) => [r.a, r.b]).filter(Boolean)
+        .concat(db.prepare('SELECT image FROM portfolio WHERE master_id = ?').all(id).map((r) => r.image));
       db.exec('BEGIN');
       try {
         const convs = 'SELECT id FROM conversations WHERE client_id = ? OR master_id = ?';
@@ -390,6 +434,7 @@ export function openDb(file) {
         db.prepare(`DELETE FROM orders WHERE booking_id IN (SELECT id FROM messages WHERE conv_id IN (${convs}))`).run(id, id);
         db.prepare(`DELETE FROM messages WHERE conv_id IN (${convs})`).run(id, id);
         db.prepare('DELETE FROM push_subs WHERE user_id = ?').run(id);
+        db.prepare('DELETE FROM portfolio WHERE master_id = ?').run(id);
         db.prepare('DELETE FROM conversations WHERE client_id = ? OR master_id = ?').run(id, id);
         db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
         db.prepare("DELETE FROM users WHERE id = ? AND role != 'admin'").run(id);

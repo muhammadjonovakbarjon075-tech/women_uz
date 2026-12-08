@@ -36,6 +36,18 @@ const RU = {
   "O'tib ketgan sanaga yozib bo'lmaydi.": 'Нельзя записать на прошедшую дату.',
   'Bu vaqtda sizda boshqa tasdiqlangan yozilish bor.': 'На это время у вас уже есть подтверждённая запись.',
   "Afsuski, bu vaqt band bo'lib qoldi. Ustadan boshqa vaqt so'rang.": 'К сожалению, это время уже занято. Попросите мастера предложить другое.',
+  'Faqat mijoz navbatga yoziladi': 'Записаться может только клиент',
+  "Sana yoki vaqt noto'g'ri": 'Неверная дата или время',
+  'Xizmatni tanlang': 'Выберите услугу',
+  "Bu vaqt allaqachon o'tib ketgan": 'Это время уже прошло',
+  'Juda uzoq sana (60 kungacha)': 'Слишком далёкая дата (до 60 дней)',
+  "Bu vaqt ish vaqtiga to'g'ri kelmaydi": 'Это время вне рабочих часов',
+  'Bu vaqt band': 'Это время занято',
+  "Faqat usta ish qo'sha oladi": 'Добавлять работы может только мастер',
+  "Bo'lim yoki fason noto'g'ri": 'Неверный раздел или стиль',
+  'Rasm topilmadi': 'Фото не найдено',
+  "Portfolio to'ldi (60 ta ishgacha)": 'Портфолио заполнено (до 60 работ)',
+  "Ruxsat yo'q": 'Нет доступа',
 };
 const PATTERNS = [
   [/^Kod noto'g'ri\. Yana (\d+) ta urinish qoldi\.$/, (m) => `Неверный код. Осталось попыток: ${m[1]}.`],
@@ -52,6 +64,8 @@ export const langOf = (req) => (String(req.headers['x-lang'] ?? '').toLowerCase(
 
 // Bildirishnoma va Telegram matnlari
 export const NOTE = {
-  uz: { image: '📷 Rasm', look: '✦ Obraz kartasi', booking: '📅 Band qilish taklifi', paid: (sum) => `✅ Oldindan to'lov qabul qilindi: ${sum} so'm`, client: 'Mijoz' },
-  ru: { image: '📷 Фото', look: '✦ Карточка образа', booking: '📅 Предложение записи', paid: (sum) => `✅ Предоплата получена: ${sum} сум`, client: 'Клиент' },
+  uz: { image: '📷 Rasm', look: '✦ Obraz kartasi', booking: '📅 Band qilish taklifi', paid: (sum) => `✅ Oldindan to'lov qabul qilindi: ${sum} so'm`, client: 'Mijoz',
+    appointment: (d, t, s) => `📅 Yangi navbat: ${d}, soat ${t} — ${s}`, cancelled: (d, t) => `❌ Navbat bekor qilindi: ${d}, soat ${t}` },
+  ru: { image: '📷 Фото', look: '✦ Карточка образа', booking: '📅 Предложение записи', paid: (sum) => `✅ Предоплата получена: ${sum} сум`, client: 'Клиент',
+    appointment: (d, t, s) => `📅 Новая запись: ${d}, в ${t} — ${s}`, cancelled: (d, t) => `❌ Запись отменена: ${d}, в ${t}` },
 };

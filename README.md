@@ -83,6 +83,7 @@ Server `dist/` papkasini va API'ni bitta portda (`PORT`, standart 8787) beradi. 
 | `SEED_DEMO=0` | 3 ta demo ustani yaratmaslik |
 | `YOUTUBE_API_KEY` | Parvarish videolarini YouTube'dan avtomatik olish |
 | `PORT` | Server porti |
+| `WORK_START`, `WORK_END`, `SLOT_STEP` | Onlayn navbat: ish vaqti (standart 09:00–20:00) va bo'sh vaqt qadami, daqiqada (standart 30) |
 
 ## YouTube videolari
 

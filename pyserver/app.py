@@ -20,7 +20,7 @@ from simple_websocket import ConnectionClosed, Server as WsServer
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import safe_join
 
-from . import payments, telegram, youtube
+from . import payments, salon, telegram, youtube
 from .db import Database, HttpError, now_ms
 from .i18n import NOTE, fmt_sum, lang_of_header, tr
 from .push import init_push, send_push
@@ -496,6 +496,54 @@ def create_app():
                         for t in youtube.TOPICS}
             return jres(200, {"topics": youtube.TOPICS, "videos": by_topic, "live": bool(yt_key)})
 
+        # --- Navbat: xizmatlar, bo'sh vaqtlar, jadval (ochiq — ismlar faqat tegishli odamga)
+        if m == "GET" and p == "/api/services":
+            return jres(200, {"services": salon.SERVICES, "hours": salon.work_hours(), "today": salon.tashkent_now()["date"]})
+        if m == "GET" and p == "/api/slots":
+            master = db.user(q.get("masterId") or "")
+            date = q.get("date")
+            service = salon.service_by_id(q.get("service"))
+            if not master or master["role"] != "master":
+                return jres(404, {"error": "Usta topilmadi"})
+            if not salon.is_date(date):
+                return jres(400, {"error": "Sana yoki vaqt noto'g'ri"})
+            duration = service["duration"] if service else 60
+            return jres(200, {"date": date, "duration": duration,
+                              "slots": salon.day_slots(date, duration, db.day_bookings(master["id"], date))})
+        if m == "GET" and p == "/api/schedule":
+            me = auth_user(bearer())
+            today = salon.tashkent_now()["date"]
+            frm = q.get("from") if salon.is_date(q.get("from")) else today
+            try:
+                days = min(14, max(1, int(q.get("days") or 7)))
+            except ValueError:
+                days = 7
+            to = salon.add_days(frm, days - 1)
+            mf = q.get("masterId")
+            items = []
+            for r in db.schedule_range(frm, to):
+                if mf and r["master_id"] != mf:
+                    continue
+                mine = bool(me) and me["id"] in (r["client_id"], r["master_id"])
+                show_name = bool(me) and (me["role"] == "admin" or r["master_id"] == me["id"])
+                items.append({
+                    "id": r["id"], "masterId": r["master_id"], "date": r["meta"].get("date"), "time": r["meta"].get("time"),
+                    "duration": salon._dur(r["meta"].get("duration")),
+                    "service": r["meta"].get("service") if mine or (me and me["role"] == "admin") else None,
+                    "client": r["client_name"] if show_name else None,
+                    "mine": mine,
+                })
+            masters = [{"id": x["id"], "name": x["name"], "specialty": x["specialty"]} for x in db.masters()]
+            return jres(200, {"from": frm, "to": to, "days": [salon.add_days(frm, i) for i in range(days)],
+                              "hours": salon.work_hours(), "masters": masters, "items": items})
+        # --- Portfolio: ustalar ishlari fasonlar bo'yicha (ochiq)
+        if m == "GET" and p == "/api/portfolio":
+            category, style = q.get("category"), q.get("style")
+            if category and category not in salon.STYLES:
+                return jres(400, {"error": "Bo'lim yoki fason noto'g'ri"})
+            items = db.portfolio_list(category or None, style or None, q.get("masterId") or None, 40)
+            return jres(200, {"items": items, "styles": salon.STYLES})
+
         # --- Admin kirish (maxfiy kod bilan)
         if m == "POST" and p == "/api/admin/login":
             with admin_lock:
@@ -605,6 +653,90 @@ def create_app():
                 order = db.create_order(booking["id"], conv["client_id"], conv["master_id"], payments.deposit_amount(meta["price"]))
             return jres(200, {"order": {"id": order["id"], "amount": order["amount"]},
                               "url": payments.payment_url(provider, order, f"{public_url}/#chat")})
+
+        # ---- Onlayn navbat: bo'sh bo'lsa — darhol tasdiqlanadi, band bo'lsa — bo'sh vaqtlar qaytadi
+        if m == "POST" and p == "/api/appointments":
+            if me["role"] != "client":
+                return jres(403, {"error": "Faqat mijoz navbatga yoziladi"})
+            if not limiter.ok(f"appt:{me['id']}", 12, 3600_000):
+                return jres(429, {"error": "Juda ko'p so'rov. Birozdan keyin urinib ko'ring."})
+            b = jdict()
+            master = db.user(js_str(b.get("masterId")))
+            if not master or master["role"] != "master":
+                return jres(404, {"error": "Usta topilmadi"})
+            service = salon.service_by_id(b.get("service"))
+            if not service:
+                return jres(400, {"error": "Xizmatni tanlang"})
+            date, tm = js_str(b.get("date")), js_str(b.get("time"))
+            if not salon.is_date(date) or not salon.is_time(tm):
+                return jres(400, {"error": "Sana yoki vaqt noto'g'ri"})
+            now = salon.tashkent_now()
+            if date < now["date"] or (date == now["date"] and salon.to_min(tm) < now["minute"] + 30):
+                return jres(400, {"error": "Bu vaqt allaqachon o'tib ketgan"})
+            if date > salon.add_days(now["date"], 60):
+                return jres(400, {"error": "Juda uzoq sana (60 kungacha)"})
+            hours = salon.work_hours()
+            st, hs = salon.to_min(tm), salon.to_min(hours["start"])
+            if st < hs or st + service["duration"] > salon.to_min(hours["end"]) or (st - hs) % hours["step"]:
+                return jres(400, {"error": "Bu vaqt ish vaqtiga to'g'ri kelmaydi"})
+            with db.lock:  # tekshiruv va yozish bitta qulf ostida — ikki kishi bir vaqtni ololmaydi
+                if db.booking_conflict(master["id"], date, tm, service["duration"]):
+                    free = [x["time"] for x in salon.day_slots(date, service["duration"], db.day_bookings(master["id"], date), hours) if x["free"]]
+                    return jres(409, {"error": "Bu vaqt band", "free": free})
+                conv = db.open_conversation(me["id"], master["id"])
+                msg = db.add_message(conv["id"], me["id"], "booking", clean(b.get("note"), 300), {
+                    "date": date, "time": tm, "service": service["name"], "serviceId": service["id"],
+                    "duration": service["duration"], "price": 0, "status": "accepted", "self": True}, None)
+            send_to(me["id"], {"type": "message", "message": msg})
+            send_to(master["id"], {"type": "message", "message": msg})
+            if not is_online(master["id"]):
+                L = NOTE.get(db.lang_of(master["id"]), NOTE["uz"])
+                notify_offline(master["id"], me["name"], "text", L["appointment"](date, tm, service["name"]), conv["id"])
+            return jres(200, {"ok": True, "booking": msg, "conversation": conv})
+        cm = re.fullmatch(r"/api/appointments/([\w-]+)/cancel", p)
+        if m == "POST" and cm:
+            msg = db.message(cm.group(1))
+            c = msg and db.conversation(msg["conv_id"])
+            if not c or msg["kind"] != "booking" or me["id"] not in (c["client_id"], c["master_id"]):
+                return jres(404, {"error": "Band qilish topilmadi"})
+            meta = msg["meta"] or {}
+            if meta.get("status") not in ("accepted", "pending"):
+                return jres(400, {"error": "Band qilish topilmadi"})
+            if str(meta.get("date")) < salon.tashkent_now()["date"]:
+                return jres(400, {"error": "Bu vaqt allaqachon o'tib ketgan"})
+            updated = db.update_meta(msg["id"], {**meta, "status": "cancelled", "cancelledBy": me["role"]})
+            other = c["master_id"] if c["client_id"] == me["id"] else c["client_id"]
+            send_to(me["id"], {"type": "message_update", "message": updated})
+            send_to(other, {"type": "message_update", "message": updated})
+            if not is_online(other):
+                L = NOTE.get(db.lang_of(other), NOTE["uz"])
+                notify_offline(other, me["name"], "text", L["cancelled"](meta.get("date"), meta.get("time")), c["id"])
+            return jres(200, {"ok": True, "booking": updated})
+
+        # ---- Portfolio: usta o'z ishini fasonga biriktiradi
+        if m == "POST" and p == "/api/portfolio":
+            if me["role"] != "master":
+                return jres(403, {"error": "Faqat usta ish qo'sha oladi"})
+            b = jdict()
+            category, style = js_str(b.get("category")), js_str(b.get("style"))
+            if style not in salon.STYLES.get(category, []):
+                return jres(400, {"error": "Bo'lim yoki fason noto'g'ri"})
+            image = js_str(b.get("image"))
+            if not UPLOAD_RE.match(image) or not os.path.isfile(os.path.join(uploads, os.path.basename(image))):
+                return jres(400, {"error": "Rasm topilmadi"})
+            if db.portfolio_count(me["id"]) >= 60:
+                return jres(400, {"error": "Portfolio to'ldi (60 ta ishgacha)"})
+            return jres(200, {"item": db.portfolio_add(me["id"], category, style, image, clean(b.get("caption"), 140))})
+        pm = re.fullmatch(r"/api/portfolio/([\w-]+)", p)
+        if m == "DELETE" and pm:
+            item = db.portfolio_get(pm.group(1))
+            if not item:
+                return jres(404, {"error": "Rasm topilmadi"})
+            if item["master_id"] != me["id"] and me["role"] != "admin":
+                return jres(403, {"error": "Ruxsat yo'q"})
+            db.portfolio_delete(item["id"])
+            remove_uploads([item["image"]])
+            return jres(200, {"ok": True})
 
         if m == "GET" and p == "/api/masters":
             return jres(200, {"masters": [{**x, "online": is_online(x["id"])} for x in db.masters()]})

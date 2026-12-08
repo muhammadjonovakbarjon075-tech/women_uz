@@ -130,6 +130,16 @@ CREATE TABLE IF NOT EXISTS click_txns (
   status TEXT NOT NULL DEFAULT 'prepared',
   created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS portfolio (
+  id TEXT PRIMARY KEY,
+  master_id TEXT NOT NULL REFERENCES users(id),
+  category TEXT NOT NULL,
+  style TEXT NOT NULL,
+  image TEXT NOT NULL,
+  caption TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_portfolio_style ON portfolio (category, style, created_at);
 CREATE TABLE IF NOT EXISTS care_videos (
   id TEXT PRIMARY KEY,
   topic TEXT NOT NULL,
@@ -283,6 +293,47 @@ class Database:
             if start < e2 and s2 < end:
                 return True
         return False
+
+    def day_bookings(self, master_id, date):
+        """Ustaning shu kundagi tasdiqlangan yozilishlari: [{id, time, duration}]."""
+        return self.all(
+            "SELECT m.id, json_extract(m.meta, '$.time') AS time, json_extract(m.meta, '$.duration') AS duration "
+            "FROM messages m JOIN conversations c ON c.id = m.conv_id "
+            "WHERE c.master_id = ? AND m.kind = 'booking' AND json_extract(m.meta, '$.status') = 'accepted' "
+            "AND json_extract(m.meta, '$.date') = ?", master_id, date)
+
+    def schedule_range(self, frm, to):
+        rows = self.all(
+            "SELECT m.id, m.meta, c.master_id, c.client_id, cl.name AS client_name "
+            "FROM messages m JOIN conversations c ON c.id = m.conv_id JOIN users cl ON cl.id = c.client_id "
+            "WHERE m.kind = 'booking' AND json_extract(m.meta, '$.status') = 'accepted' "
+            "AND json_extract(m.meta, '$.date') BETWEEN ? AND ? "
+            "ORDER BY json_extract(m.meta, '$.date'), json_extract(m.meta, '$.time')", frm, to)
+        return [{**r, "meta": json.loads(r["meta"])} for r in rows]
+
+    # ---------------------------------------------------------------- portfolio (usta ishlari)
+    _PF = ("SELECT p.*, u.name AS master_name, u.specialty AS master_specialty, u.rating AS master_rating "
+           "FROM portfolio p JOIN users u ON u.id = p.master_id ")
+
+    def portfolio_add(self, master_id, category, style, image, caption):
+        id_ = str(uuid.uuid4())
+        self.run("INSERT INTO portfolio (id, master_id, category, style, image, caption, created_at) VALUES (?,?,?,?,?,?,?)",
+                 id_, master_id, category, style, image, caption, now_ms())
+        return self.portfolio_get(id_)
+
+    def portfolio_get(self, id_):
+        return self.one(self._PF + "WHERE p.id = ?", str(id_ or ""))
+
+    def portfolio_list(self, category=None, style=None, master_id=None, limit=30):
+        return self.all(self._PF + "WHERE (? IS NULL OR p.category = ?) AND (? IS NULL OR p.style = ?) "
+                        "AND (? IS NULL OR p.master_id = ?) ORDER BY p.created_at DESC LIMIT ?",
+                        category, category, style, style, master_id, master_id, limit)
+
+    def portfolio_count(self, master_id):
+        return self.one("SELECT COUNT(*) AS n FROM portfolio WHERE master_id = ?", master_id)["n"]
+
+    def portfolio_delete(self, id_):
+        self.run("DELETE FROM portfolio WHERE id = ?", id_)
 
     def upcoming_bookings(self, user_id, from_date):
         rows = self.all(
@@ -531,6 +582,7 @@ class Database:
             rows = self.all("""SELECT json_extract(meta, '$.url') AS a, json_extract(meta, '$.image') AS b FROM messages
               WHERE kind IN ('image', 'look') AND conv_id IN (SELECT id FROM conversations WHERE client_id = ? OR master_id = ?)""", id_, id_)
             files = [x for r in rows for x in (r["a"], r["b"]) if x]
+            files += [r["image"] for r in self.all("SELECT image FROM portfolio WHERE master_id = ?", id_)]
             convs = "SELECT id FROM conversations WHERE client_id = ? OR master_id = ?"
             orders = f"SELECT id FROM orders WHERE booking_id IN (SELECT id FROM messages WHERE conv_id IN ({convs}))"
             self.conn.execute("BEGIN")
@@ -540,6 +592,7 @@ class Database:
                 self.conn.execute(f"DELETE FROM orders WHERE booking_id IN (SELECT id FROM messages WHERE conv_id IN ({convs}))", (id_, id_))
                 self.conn.execute(f"DELETE FROM messages WHERE conv_id IN ({convs})", (id_, id_))
                 self.conn.execute("DELETE FROM push_subs WHERE user_id = ?", (id_,))
+                self.conn.execute("DELETE FROM portfolio WHERE master_id = ?", (id_,))
                 self.conn.execute("DELETE FROM conversations WHERE client_id = ? OR master_id = ?", (id_, id_))
                 self.conn.execute("DELETE FROM sessions WHERE user_id = ?", (id_,))
                 self.conn.execute("DELETE FROM users WHERE id = ? AND role != 'admin'", (id_,))
