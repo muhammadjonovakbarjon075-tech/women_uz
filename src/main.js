@@ -1,10 +1,11 @@
 import { Vision } from './vision.js';
 import { Renderer } from './renderer.js';
-import { FeatureMasks } from './masks.js';
+import { FeatureMasks, BROW_SHAPES, BROW_TECHS } from './masks.js';
 import { HandsFree } from './handsfree.js';
 import { HandArt, SHELLAC, NAIL_DESIGNS, NAIL_SHAPES, HENNA_STYLES, HENNA_COLORS } from './handart.js';
 import { initChat } from './chat.js';
 import { initCare } from './care.js';
+import { initBooking } from './booking.js';
 import { renderHeroArt } from './hero-art.js';
 import { t, tn, applyI18n, onLangChange, mountLangSwitch } from './i18n.js';
 import { goldDust, parallax, cursorGlow, scanBeam, sparkleAt, stickyHeader } from './fx.js';
@@ -21,11 +22,14 @@ const state = {
   mirror: true,
   split: -1,
   hair: { on: true, mode: 1, a: hex2rgb(HAIR[3].hex), b: hex2rgb(HAIR[5].hex), amount: 0.85, aName: HAIR[3], bName: HAIR[5] },
-  lip: { on: false, color: hex2rgb(LIPS[2].hex), amount: 0.75, finish: 1 },
-  brow: { on: false, color: hex2rgb(BROWS[1].hex), amount: 0.6, shape: 'natural', strokes: false },
+  lip: { on: false, color: hex2rgb(LIPS[2].hex), amount: 0.75, finish: 1, plump: 0 },
+  brow: { on: false, color: hex2rgb(BROWS[1].hex), amount: 0.75, shape: 'natural', tech: 'powder' },
   nails: { on: false, color: SHELLAC[1].hex, design: 'mono', shape: 'almond', finish: 'gloss', always: false, name: SHELLAC[1].name },
   henna: { on: false, color: hex2rgb(HENNA_COLORS[1].hex), white: false, amount: 0.8, style: 'classic', name: HENNA_COLORS[1].name },
-  stats: { hairMeanL: 0.22, hairTop: 0.05, hairBottom: 0.6, lipMeanL: 0.45 },
+  stats: {
+    hairMeanL: 0.22, hairMeanC: [0.25, 0.18, 0.14], hairTop: 0.05, hairBottom: 0.6, lipMeanL: 0.45,
+    skin: [0.8, 0.62, 0.52], face: [0.5, 0.4, 0.15, 0.2], lipC: [0.5, 0.6], lipR: [0.05, 0.02],
+  },
   tone: null,
 };
 
@@ -104,7 +108,7 @@ swatch($('#hennaColors'), HENNA_COLORS, (it) => {
   state.henna.color = hex2rgb(it.hex); state.henna.white = it.mode === 1; state.henna.name = it.name; setOn('henna', true);
 }, 1);
 
-const hairTech = (mode) => ({ 1: t('tech.full'), 2: t('hair.ombre'), 3: t('hair.balayage') }[mode]);
+const hairTech = (mode) => ({ 1: t('tech.full'), 2: t('hair.ombre'), 3: t('hair.balayage'), 4: t('hair.babylights'), 5: t('hair.contour') }[mode]);
 
 // Segment tugmalarini ma'lumotdan quramiz (yorliq o'zbekcha nom bo'yicha tarjima qilinadi)
 function buildSeg(container, entries, selected) {
@@ -122,6 +126,8 @@ function buildSeg(container, entries, selected) {
 buildSeg($('#nailDesign'), Object.entries(NAIL_DESIGNS), 'mono');
 buildSeg($('#nailShape'), Object.entries(NAIL_SHAPES).map(([k, v]) => [k, v.label]), 'almond');
 buildSeg($('#hennaStyle'), Object.entries(HENNA_STYLES), 'classic');
+buildSeg($('#browShape'), Object.entries(BROW_SHAPES), 'natural');
+buildSeg($('#browTech'), Object.entries(BROW_TECHS), 'powder');
 
 seg($('#hairMode'), (v) => {
   state.hair.mode = +v;
@@ -131,7 +137,8 @@ seg($('#hairMode'), (v) => {
   updateMaster();
 });
 seg($('#browShape'), (v) => { state.brow.shape = v; setOn('brow', true); });
-seg($('#browTech'), (v) => { state.brow.strokes = v === 'micro'; setOn('brow', true); });
+seg($('#browTech'), (v) => { state.brow.tech = v; setOn('brow', true); });
+seg($('#lipPlump'), (v) => { state.lip.plump = +v; photoDirty = true; });
 seg($('#lipFinish'), (v) => { state.lip.finish = +v; setOn('lip', true); });
 seg($('#nailDesign'), (v) => { state.nails.design = v; setOn('nails', true); });
 seg($('#nailShape'), (v) => { state.nails.shape = v; setOn('nails', true); });
@@ -362,7 +369,8 @@ function updateHandTip(r) {
 function drawOverlays(r, W, H) {
   const fw = 960, fh = Math.round((fw * H) / W);
   features.resize(fw, fh);
-  features.draw(r.landmarks, { browShape: state.brow.shape });
+  features.draw(r.landmarks, { browShape: state.brow.shape, browTech: state.brow.tech });
+  faceGeometry(r.landmarks);
   handArt.drawHenna(features.ctx, r.hands, state.henna);
   renderer.uploadFeatures(features.canvas);
   if (state.nails.on) {
@@ -373,26 +381,40 @@ function drawOverlays(r, W, H) {
   updateHandTip(r);
 }
 
-// Rang statistikasi: soch o'rtacha yorug'ligi, lab yorug'ligi, teri ohangi
+// Lab markazi/o'lchami (lab hajmi uchun) va yuz chegarasi (yuz atrofidagi tolalar uchun) — har kadrda
+function faceGeometry(lm) {
+  if (!lm) return;
+  const st = state.stats;
+  const k = source === video ? 0.5 : 1;   // videoda biroz silliqlaymiz — titramasin
+  const ema = (a, b) => a + (b - a) * k;
+  const l = lm[61], r = lm[291], up = lm[0], lo = lm[17];
+  st.lipC = [ema(st.lipC[0], (l.x + r.x) / 2), ema(st.lipC[1], (up.y + lo.y) / 2)];
+  st.lipR = [ema(st.lipR[0], Math.abs(r.x - l.x) / 2), ema(st.lipR[1], Math.abs(lo.y - up.y) / 2)];
+  const a = lm[234], b = lm[454], top = lm[10];
+  st.face = [ema(st.face[0], (a.x + b.x) / 2), ema(st.face[1], (a.y + b.y) / 2), ema(st.face[2], Math.abs(b.x - a.x) / 2), ema(st.face[3], top.y)];
+}
+
+// Rang statistikasi: soch o'rtacha yorug'ligi va rangi, lab yorug'ligi, teri rangi va ohangi
 function computeStats(r, W, H, frame = source) {
   if (!r.hair) return;
   const sw = 96, sh = Math.round((96 * H) / W);
   sampler.width = sw; sampler.height = sh;
   sctx.drawImage(frame, 0, 0, sw, sh);
   const d = sctx.getImageData(0, 0, sw, sh).data;
-  let hl = 0, hn = 0, sr = 0, sg = 0, sb = 0, sn = 0;
+  let hl = 0, hn = 0, hr = 0, hg = 0, hb = 0, sr = 0, sg = 0, sb = 0, sn = 0;
   for (let y = 0; y < sh; y++) {
     const my = Math.floor((y / sh) * r.maskH);
     for (let x = 0; x < sw; x++) {
       const mi = my * r.maskW + Math.floor((x / sw) * r.maskW);
       const i = (y * sw + x) * 4;
       const R = d[i] / 255, G = d[i + 1] / 255, B = d[i + 2] / 255;
-      if (r.hair[mi] > 0.75) { hl += (Math.max(R, G, B) + Math.min(R, G, B)) / 2; hn++; }
+      if (r.hair[mi] > 0.75) { hl += (Math.max(R, G, B) + Math.min(R, G, B)) / 2; hr += R; hg += G; hb += B; hn++; }
       if (r.skin[mi] > 0.85) { sr += R; sg += G; sb += B; sn++; }
     }
   }
-  if (hn > 20) state.stats.hairMeanL = hl / hn;
+  if (hn > 20) { state.stats.hairMeanL = hl / hn; state.stats.hairMeanC = [hr / hn, hg / hn, hb / hn]; }
   if (sn > 30) {
+    state.stats.skin = [sr / sn, sg / sn, sb / sn];
     const tone = undertone([sr / sn, sg / sn, sb / sn]);
     if (tone !== state.tone) { state.tone = tone; showTone(tone); }
   }
@@ -689,7 +711,7 @@ function lookItems() {
     if (h.mode > 1) v += ` → ${tn(h.bName.name)}`;
     items.push({ label: t('item.hair'), value: v, color: rgb2hex(h.a) });
   }
-  if (state.brow.on) items.push({ label: t('item.brow'), value: `${t(`brow.${state.brow.shape}`)} · ${t(state.brow.strokes ? 'brow.micro' : 'brow.powder')}`, color: rgb2hex(state.brow.color) });
+  if (state.brow.on) items.push({ label: t('item.brow'), value: `${tn(BROW_SHAPES[state.brow.shape])} · ${tn(BROW_TECHS[state.brow.tech])}`, color: rgb2hex(state.brow.color) });
   if (state.lip.on) items.push({ label: t('item.lip'), value: `${t(LIP_FINISH[state.lip.finish])} · ${rgb2hex(state.lip.color).toUpperCase()}`, color: rgb2hex(state.lip.color) });
   if (state.nails.on) items.push({ label: t('item.nails'), value: `${tn(state.nails.name)} · ${tn(NAIL_DESIGNS[state.nails.design])} · ${tn(NAIL_SHAPES[state.nails.shape].label)}`, color: state.nails.color });
   if (state.henna.on) items.push({ label: t('item.henna'), value: `${tn(HENNA_STYLES[state.henna.style])} · ${tn(state.henna.name)}`, color: rgb2hex(state.henna.color) });
@@ -714,26 +736,56 @@ async function getLook() {
 const chat = initChat({ getLook, toast: (m) => toast(m), showChat: () => showView('chat') });
 const care = initCare();
 
+// Fason nomi (portfolio va jadval uchun) — ko'zgudagi tugmalar bilan bir xil yorliqlar
+const HAIR_MODES = ['full', 'ombre', 'balayage', 'babylights', 'contour'];
+const LIP_KEYS = ['matte', 'satin', 'gloss'];
+function styleLabel(cat, key) {
+  if (cat === 'hair') return t(`hair.${key}`);
+  if (cat === 'brow') return tn(BROW_SHAPES[key] ?? BROW_TECHS[key] ?? key);
+  if (cat === 'lip') return key === 'plump' ? t('lip.plumpShort') : t(`lip.${key}`);
+  if (cat === 'nails') return tn(NAIL_DESIGNS[key] ?? key);
+  if (cat === 'henna') return tn(HENNA_STYLES[key] ?? key);
+  return key;
+}
+const booking = initBooking({ toast: (m) => toast(m), showView: (v) => showView(v), styleLabel });
+
+// Har bir bo'lim ostida — tanlangan fason bo'yicha ustalarning haqiqiy ishlari
+function updateWorks() {
+  const W = (cat) => document.querySelector(`.works[data-cat="${cat}"]`);
+  const pane = document.querySelector('.tab[aria-selected="true"]')?.dataset.tab;
+  if (pane === 'hair') booking.renderWorks(W('hair'), 'hair', [HAIR_MODES[state.hair.mode - 1]]);
+  if (pane === 'brow') booking.renderWorks(W('brow'), 'brow', [state.brow.shape, state.brow.tech]);
+  if (pane === 'lip') booking.renderWorks(W('lip'), 'lip', [LIP_KEYS[state.lip.finish], state.lip.plump ? 'plump' : null]);
+  if (pane === 'nails') {
+    if (state.henna.on) booking.renderWorks(W('nails'), 'henna', [state.henna.style]);
+    else booking.renderWorks(W('nails'), 'nails', [state.nails.design]);
+  }
+}
+document.addEventListener('click', (e) => { if (e.target.closest('.seg, .tab, .switch, input[type=checkbox]')) requestAnimationFrame(updateWorks); });
+document.addEventListener('change', (e) => { if (e.target.matches('input[type=checkbox]')) requestAnimationFrame(updateWorks); });
+updateWorks();
+
 function showView(name) {
   const apply = () => {
     document.querySelectorAll('.view-btn').forEach((b) => {
       if (b.dataset.view === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    ['mirror', 'care', 'chat'].forEach((v) => ($(`#view-${v}`).hidden = v !== name));
+    ['mirror', 'booking', 'care', 'chat'].forEach((v) => ($(`#view-${v}`).hidden = v !== name));
     $('#toast').classList.remove('on');
     // Toast har doim ko'rinadigan joyda bo'lsin
     (name === 'mirror' ? stage : document.body).appendChild($('#toast'));
     $('#toast').classList.toggle('floating', name !== 'mirror');
   };
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(apply);
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const vt = document.startViewTransition(apply); vt.ready?.catch(() => {}); vt.finished?.catch(() => {}); vt.updateCallbackDone?.catch(() => {}); }
   else apply();
   if (name === 'chat') chat.onShow();
   if (name === 'care') care.onShow();
+  if (name === 'booking') booking.onShow();
   const target = name === 'mirror' ? '' : `#${name}`;
   if (location.hash !== target) try { history.replaceState(null, '', target || location.pathname); } catch {}
 }
 document.querySelectorAll('.view-btn').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
-const viewFromHash = () => (['care', 'chat'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'mirror');
+const viewFromHash = () => (['booking', 'care', 'chat'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'mirror');
 if (viewFromHash() !== 'mirror') showView(viewFromHash());
 addEventListener('hashchange', () => showView(viewFromHash()));
 
@@ -751,6 +803,7 @@ stickyHeader($('.top'));
 
 // Til almashganda: ma'lumotdan qurilgan elementlarni qayta yozamiz
 onLangChange(() => {
+  requestAnimationFrame(updateWorks);
   document.querySelectorAll('.sw[data-name]').forEach((b) => {
     const nm = tn(b.dataset.name);
     b.setAttribute('aria-label', nm);

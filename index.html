@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/src/styles.css" />
   <link rel="stylesheet" href="/src/chat.css" />
   <link rel="stylesheet" href="/src/care.css" />
+  <link rel="stylesheet" href="/src/booking.css" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
@@ -26,6 +27,7 @@
     </h1>
     <nav class="views" aria-label="Bo'limlar" data-i18n-aria="nav.aria">
       <button class="view-btn" data-view="mirror" aria-current="page" data-i18n="nav.mirror">Ko'zgu</button>
+      <button class="view-btn" data-view="booking" data-i18n="nav.booking">Navbat</button>
       <button class="view-btn" data-view="care" data-i18n="nav.care">Parvarish</button>
       <button class="view-btn" data-view="chat"><span data-i18n="nav.chat">Chat</span> <span id="unreadBadge" class="badge" hidden>0</span></button>
     </nav>
@@ -98,10 +100,12 @@
           <h2 data-i18n="hair.title">Soch rangi</h2>
           <label class="switch"><input id="hairOn" type="checkbox" checked aria-label="Soch rangini yoqish" data-i18n-aria="hair.on" /><span></span></label>
         </div>
-        <div class="seg" id="hairMode" role="radiogroup" aria-label="Bo'yash texnikasi" data-i18n-aria="hair.mode">
+        <div class="seg wrap" id="hairMode" role="radiogroup" aria-label="Bo'yash texnikasi" data-i18n-aria="hair.mode">
           <button data-v="1" aria-checked="true" role="radio" data-i18n="hair.full">To'liq</button>
           <button data-v="2" aria-checked="false" role="radio" data-i18n="hair.ombre">Ombre</button>
           <button data-v="3" aria-checked="false" role="radio" data-i18n="hair.balayage">Balayage</button>
+          <button data-v="4" aria-checked="false" role="radio" data-i18n="hair.babylights">Babylights</button>
+          <button data-v="5" aria-checked="false" role="radio" data-i18n="hair.contour">Kontur</button>
         </div>
         <p class="label" id="hairALabel" data-i18n="hair.base">Asosiy rang</p>
         <div class="swatches" id="hairA"></div>
@@ -110,6 +114,7 @@
           <div class="swatches" id="hairB"></div>
         </div>
         <div class="slider"><label for="hairAmt" data-i18n="hair.intensity">Intensivlik</label><input id="hairAmt" type="range" min="0" max="100" value="85" /></div>
+        <div class="works" data-cat="hair"></div>
         <div class="slider"><label for="hairCustom" data-i18n="hair.custom">O'z rangingiz</label><input id="hairCustom" type="color" value="#7a3b2e" /></div>
         <div class="card master">
           <p class="eyebrow" data-i18n="master.card">Usta uchun karta</p>
@@ -124,20 +129,13 @@
           <label class="switch"><input id="browOn" type="checkbox" aria-label="Qoshni yoqish" data-i18n-aria="brow.on" /><span></span></label>
         </div>
         <p class="label" data-i18n="label.shape">Shakl</p>
-        <div class="seg" id="browShape" role="radiogroup" aria-label="Qosh shakli" data-i18n-aria="brow.shape">
-          <button data-v="natural" aria-checked="true" role="radio" data-i18n="brow.natural">Tabiiy</button>
-          <button data-v="arch" aria-checked="false" role="radio" data-i18n="brow.arch">Arka</button>
-          <button data-v="bold" aria-checked="false" role="radio" data-i18n="brow.bold">Qalin</button>
-          <button data-v="soft" aria-checked="false" role="radio" data-i18n="brow.soft">Yumshoq</button>
-        </div>
+        <div class="seg wrap" id="browShape" role="radiogroup" aria-label="Qosh shakli" data-i18n-aria="brow.shape"></div>
         <p class="label" data-i18n="label.technique">Texnika</p>
-        <div class="seg" id="browTech" role="radiogroup" aria-label="Texnika" data-i18n-aria="label.technique">
-          <button data-v="powder" aria-checked="true" role="radio" data-i18n="brow.powder">Pudra</button>
-          <button data-v="micro" aria-checked="false" role="radio" data-i18n="brow.micro">Mikroblading</button>
-        </div>
+        <div class="seg wrap" id="browTech" role="radiogroup" aria-label="Texnika" data-i18n-aria="label.technique"></div>
         <p class="label" data-i18n="label.color">Rang</p>
         <div class="swatches" id="browColors"></div>
         <div class="slider"><label for="browAmt" data-i18n="brow.saturation">To'yinganlik</label><input id="browAmt" type="range" min="0" max="100" value="60" /></div>
+        <div class="works" data-cat="brow"></div>
       </div>
 
       <!-- LAB -->
@@ -152,9 +150,18 @@
           <button data-v="1" aria-checked="true" role="radio" data-i18n="lip.satin">Satin</button>
           <button data-v="2" aria-checked="false" role="radio" data-i18n="lip.gloss">Glyanets</button>
         </div>
+        <p class="label" data-i18n="lip.volume">Lab hajmi (filler simulyatsiyasi)</p>
+        <div class="seg" id="lipPlump" role="radiogroup" aria-label="Lab hajmi" data-i18n-aria="lip.volume">
+          <button data-v="0" aria-checked="true" role="radio" data-i18n="lip.vol0">Asl</button>
+          <button data-v="1" aria-checked="false" role="radio" data-i18n="lip.vol1">Yengil</button>
+          <button data-v="2" aria-checked="false" role="radio" data-i18n="lip.vol2">O'rta</button>
+          <button data-v="3" aria-checked="false" role="radio" data-i18n="lip.vol3">Hajmli</button>
+        </div>
+        <p class="hint" data-i18n="lip.volNote">Taxminiy ko'rinish. Natija organizmga va usta mahoratiga bog'liq.</p>
         <p class="label" data-i18n="label.color">Rang</p>
         <div class="swatches" id="lipColors"></div>
         <div class="slider"><label for="lipAmt" data-i18n="lip.coverage">Qoplama</label><input id="lipAmt" type="range" min="0" max="100" value="75" /></div>
+        <div class="works" data-cat="lip"></div>
         <p class="label" data-i18n="lip.looks">Tayyor obrazlar</p>
         <div class="looks" id="looks"></div>
       </div>
@@ -185,10 +192,11 @@
           <label class="switch"><input id="hennaOn" type="checkbox" aria-label="Xinani yoqish" data-i18n-aria="henna.on" /><span></span></label>
         </div>
         <p class="label" data-i18n="henna.pattern">Naqsh</p>
-        <div class="seg" id="hennaStyle" role="radiogroup" aria-label="Xina naqshi" data-i18n-aria="henna.pattern"></div>
+        <div class="seg wrap" id="hennaStyle" role="radiogroup" aria-label="Xina naqshi" data-i18n-aria="henna.pattern"></div>
         <p class="label" data-i18n="label.color">Rang</p>
         <div class="swatches" id="hennaColors"></div>
         <div class="slider"><label for="hennaAmt" data-i18n="henna.depth">To'qlik</label><input id="hennaAmt" type="range" min="0" max="100" value="80" /></div>
+        <div class="works" data-cat="nails"></div>
       </div>
 
       <!-- ILHOM -->
@@ -231,6 +239,59 @@
   </main>
 
   <!-- =================================================================== CHAT -->
+  <main class="booking" id="view-booking" hidden>
+    <header class="bk-hero">
+      <p class="eyebrow" data-i18n="ap.eyebrow">Onlayn navbat</p>
+      <h2 data-i18n-html="ap.title">Salonga <em>yozilish</em></h2>
+      <p class="hint" data-i18n="ap.lead">Xizmat, usta, kun va soatni tanlang. Vaqt bo'sh bo'lsa — darhol tasdiqlanadi, band bo'lsa — bo'sh soatlarni ko'rsatamiz.</p>
+    </header>
+    <div class="bk-grid">
+      <section class="bk-card" aria-labelledby="apPickTitle">
+        <h3 id="apPickTitle" data-i18n="ap.pick">Vaqt tanlash</h3>
+        <div class="grid2">
+          <label class="field"><span data-i18n="bk.service">Xizmat</span><select id="apService"></select></label>
+          <label class="field"><span data-i18n="ap.master">Usta</span><select id="apMaster"></select></label>
+        </div>
+        <p class="label" data-i18n="ap.day">Kun</p>
+        <div class="ap-days" id="apDays" role="radiogroup" aria-label="Kun" data-i18n-aria="ap.day"></div>
+        <p class="label" data-i18n="ap.hour">Soat</p>
+        <div class="ap-slots" id="apSlots" role="radiogroup" aria-label="Soat" data-i18n-aria="ap.hour"></div>
+        <p class="ap-legend"><i class="free"></i><span data-i18n="ap.free">Bo'sh</span> <i class="busy"></i><span data-i18n="ap.busy">Band</span> <i class="sel"></i><span data-i18n="ap.selected">Tanlangan</span></p>
+        <label class="field"><span data-i18n="ap.note">Izoh (ixtiyoriy)</span><input id="apNote" maxlength="300" placeholder="Masalan: rasmdagi kabi balayage" data-i18n-ph="ap.notePh" /></label>
+        <div id="apResult" class="ap-result" role="status" aria-live="polite" hidden></div>
+        <button class="btn gold wide" type="button" id="apConfirm" disabled data-i18n="ap.confirm">Yozilish</button>
+        <p class="hint" id="apLoginHint" hidden><span data-i18n="ap.needLogin">Yozilish uchun avval kiring.</span> <button type="button" class="link-btn" id="apLogin" data-i18n="ap.login">Kirish</button></p>
+        <p class="hint" id="apMasterHint" hidden data-i18n="ap.masterHint">Siz ustasiz: o'z jadvalingizni o'ngda ko'rasiz. Mijozlar shu yerdan sizga yoziladi.</p>
+      </section>
+      <section class="bk-card" aria-labelledby="apTableTitle">
+        <div class="ap-table-head">
+          <h3 id="apTableTitle" data-i18n="ap.table">Haftalik jadval</h3>
+          <div class="ap-nav">
+            <button type="button" class="icon-btn" id="apPrev" aria-label="Oldingi hafta" data-i18n-aria="ap.prev">‹</button>
+            <span id="apRange"></span>
+            <button type="button" class="icon-btn" id="apNext" aria-label="Keyingi hafta" data-i18n-aria="ap.next">›</button>
+          </div>
+        </div>
+        <p class="hint" id="apTableFor"></p>
+        <div class="ap-table-wrap"><table class="ap-table" id="apTable"></table></div>
+        <p class="hint small" data-i18n="ap.privacy">Boshqa mijozlarning ismi ko'rinmaydi — faqat "band". Usta o'z mijozlarini ko'radi.</p>
+      </section>
+    </div>
+    <section class="bk-card" id="apWorks" hidden aria-labelledby="apWorksTitle">
+      <h3 id="apWorksTitle" data-i18n="pf.mine">Mening ishlarim</h3>
+      <p class="hint" data-i18n="pf.mineLead">Qilgan ishingiz rasmini fasonga biriktiring — mijozlar shu fasonni sinab ko'rayotganda sizning ishingizni ko'radi va sizga yoziladi.</p>
+      <form class="pf-form" id="pfForm">
+        <label class="field"><span data-i18n="pf.category">Bo'lim</span><select id="pfCategory"></select></label>
+        <label class="field"><span data-i18n="pf.style">Fason</span><select id="pfStyle"></select></label>
+        <label class="field"><span data-i18n="pf.caption">Izoh</span><input id="pfCaption" maxlength="140" placeholder="Masalan: 3 soatlik airtouch" data-i18n-ph="pf.captionPh" /></label>
+        <label class="field"><span data-i18n="pf.photo">Rasm</span><input id="pfFile" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+        <button class="btn gold" type="submit" id="pfAdd" data-i18n="pf.add">Qo'shish</button>
+      </form>
+      <p id="pfError" class="error" role="alert"></p>
+      <div class="pf-grid" id="pfMine"></div>
+    </section>
+  </main>
+
   <main class="chat" id="view-chat" hidden>
     <!-- Kirish -->
     <section id="chatLogin" class="login">
@@ -353,6 +414,14 @@
       </div>
       <button class="btn gold wide" type="submit" data-i18n="bk.send">Taklif yuborish</button>
     </form>
+  </dialog>
+
+  <!-- Usta ishi -->
+  <dialog id="workDialog" class="sheet work-sheet">
+    <header><h3 id="workMaster"></h3><button type="button" class="icon-btn" data-close aria-label="Yopish" data-i18n-aria="close">✕</button></header>
+    <img id="workImg" alt="" />
+    <p class="hint" id="workMeta"></p>
+    <button class="btn gold wide" type="button" id="workBook" data-i18n="pf.book">Shu ustaga yozilish</button>
   </dialog>
 
   <dialog id="lightbox" class="lightbox"><img id="lightboxImg" alt="" /><button class="icon-btn" data-close aria-label="Yopish" data-i18n-aria="close">✕</button></dialog>

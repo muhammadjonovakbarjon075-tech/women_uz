@@ -589,7 +589,9 @@ export function initChat({ getLook, toast, showChat }) {
   function bookingCard(m, mine) {
     const b = m.meta;
     const card = el('div', 'booking');
-    card.append(el('p', 'eyebrow', t('bk.card')), el('h3', '', b.service || t('bk.service')));
+    const svcName = b.serviceId ? t(`svc.${b.serviceId}`) : b.service;
+    card.append(el('p', 'eyebrow', t(b.self ? 'bk.selfCard' : 'bk.card')), el('h3', '', svcName || t('bk.service')));
+    if (m.body && b.self) card.append(el('p', 'hint', m.body));
     const dl = el('dl');
     const dateStr = fmtDate(new Date(`${b.date}T${b.time}`), { weekday: true });
     [[t('bk.date'), dateStr], [t('bk.time'), b.time], [t('bk.duration'), b.duration ? t('bk.durationMin', { n: b.duration }) : '—'], [t('bk.price'), b.price ? fmtSum(b.price) : t('bk.negotiable')]]
@@ -622,6 +624,17 @@ export function initChat({ getLook, toast, showChat }) {
         pay.append(el('p', '', t('bk.payWait', { sum: fmtSum(dep) })));
       }
       card.append(pay);
+    }
+    // Navbatni bekor qilish (ikkala tomon ham) — vaqt boshqalar uchun bo'shaydi
+    const todayStr = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
+    if (b.status === 'accepted' && b.date >= todayStr && b.payment?.status !== 'paid') {
+      const cancel = el('button', 'link-btn bk-cancel', t('bk.cancel'));
+      cancel.type = 'button';
+      cancel.onclick = async () => {
+        if (!window.confirm(t('bk.cancelConfirm'))) return;
+        try { await api(`/api/appointments/${m.id}/cancel`, { method: 'POST' }); } catch (err) { toast(err.message); }
+      };
+      card.append(cancel);
     }
     if (!mine && S.me.role === 'client' && b.status === 'pending') {
       const act = el('div', 'actions');
