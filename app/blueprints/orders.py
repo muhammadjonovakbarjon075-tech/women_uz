@@ -2,7 +2,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user, login_required
 from sqlalchemy import select
 
-from ..extensions import db, limiter
+from ..extensions import db, limiter, user_or_ip
 from ..i18n import t
 from ..models import ORDER_CATEGORIES, Application, Order
 from ..services import ValidationError
@@ -26,6 +26,7 @@ def index():
 @bp.route("/yangi", methods=["GET", "POST"])
 @login_required
 @limiter.limit("20 per day", methods=["POST"])
+@limiter.limit("5 per day", methods=["POST"], key_func=user_or_ip)
 def new():
     errors, form = {}, {}
     if request.method == "POST":
@@ -69,6 +70,7 @@ def detail(order_id):
 @bp.post("/<int:order_id>/ariza")
 @login_required
 @limiter.limit("30 per day")
+@limiter.limit("20 per day", key_func=user_or_ip)
 def apply(order_id):
     order = db.session.get(Order, order_id) or abort(404)
     try:

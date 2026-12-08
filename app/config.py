@@ -35,6 +35,8 @@ class Config:
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True
 
+    PROXY_COUNT = 0  # number of trusted reverse proxies in front of the app
+
     DEFAULT_LANGUAGE = "uz"
     LANGUAGES = ("uz", "ru")
 
@@ -45,6 +47,9 @@ class DevelopmentConfig(Config):
 
 class ProductionConfig(Config):
     DEBUG = False
+    # Render (and most hosts) put one reverse proxy in front of the app. Without trusting it,
+    # every visitor looks like the proxy's IP and per-visitor rate limits become site-wide.
+    PROXY_COUNT = int(os.environ.get("PROXY_COUNT", "1"))
     SESSION_COOKIE_SECURE = True
     REMEMBER_COOKIE_SECURE = True
     PREFERRED_URL_SCHEME = "https"

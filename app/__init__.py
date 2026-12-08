@@ -20,6 +20,12 @@ def create_app(config_name: str | None = None) -> Flask:
     if config_name == "production" and app.config["SECRET_KEY"] in ("", "dev-only-change-me"):
         raise RuntimeError("SECRET_KEY environment variable must be set in production.")
 
+    if app.config.get("PROXY_COUNT"):
+        from werkzeug.middleware.proxy_fix import ProxyFix
+
+        n = app.config["PROXY_COUNT"]
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=n, x_proto=n, x_host=n)
+
     os.makedirs(app.instance_path, exist_ok=True)
     _configure_logging(app)
 

@@ -16,3 +16,12 @@ migrate = Migrate()
 csrf = CSRFProtect()
 login_manager = LoginManager()
 limiter = Limiter(key_func=get_remote_address, default_limits=["300 per hour"])
+
+
+def user_or_ip() -> str:
+    """Rate-limit key: the logged-in user, so one person cannot spam from many networks."""
+    from flask_login import current_user
+
+    if current_user.is_authenticated:
+        return f"user:{current_user.id}"
+    return get_remote_address()
