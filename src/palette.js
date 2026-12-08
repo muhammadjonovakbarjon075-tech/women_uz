@@ -9,19 +9,25 @@ export const rgb2hex = ([r, g, b]) =>
 
 // level = sanoatdagi xalqaro daraja/ton belgisi (taxminiy, usta uchun yo'naltiruvchi)
 // tone: 'warm' | 'cool' | 'neutral' — teri ohangi tavsiyasi uchun
+// Hex — rangning suratdagi o'rtacha ko'rinishi (namuna tutami emas): render shu yorug'likka moslanadi.
 export const HAIR = [
-  { name: 'Ko\'mir qora', hex: '#15110f', level: '1.0', tone: 'neutral' },
-  { name: 'Achchiq shokolad', hex: '#3b2219', level: '4.0', tone: 'neutral' },
-  { name: 'Kashtan', hex: '#5c2f1d', level: '5.4', tone: 'warm' },
-  { name: 'Mis', hex: '#a8481f', level: '7.44', tone: 'warm' },
-  { name: 'Asal blond', hex: '#c08a4e', level: '8.3', tone: 'warm' },
-  { name: 'Shampan', hex: '#dcc7a1', level: '9.31', tone: 'warm' },
-  { name: 'Platina', hex: '#e7e2d8', level: '10.1', tone: 'cool' },
-  { name: 'Kul blond', hex: '#9d978d', level: '8.1', tone: 'cool' },
-  { name: 'Anor', hex: '#6d1426', level: '5.62', tone: 'cool' },
-  { name: 'Atirgul oltin', hex: '#d79a8f', level: '9.26', tone: 'warm' },
-  { name: 'Lavanda', hex: '#9b84cc', level: 'Pastel', tone: 'cool' },
-  { name: 'Tungi moviy', hex: '#1f3f7a', level: 'Fashion', tone: 'cool' },
+  { name: 'Ko\'mir qora', hex: '#1b1714', level: '1.0', tone: 'neutral' },
+  { name: 'Achchiq shokolad', hex: '#3a241b', level: '4.0', tone: 'neutral' },
+  { name: 'Kashtan', hex: '#5a3322', level: '5.4', tone: 'warm' },
+  { name: 'Mis', hex: '#9a4a26', level: '7.44', tone: 'warm' },
+  { name: 'Asal blond', hex: '#a87a4c', level: '8.3', tone: 'warm' },
+  { name: 'Shampan', hex: '#cdb894', level: '9.31', tone: 'warm' },
+  { name: 'Platina', hex: '#ddd7cb', level: '10.1', tone: 'cool' },
+  { name: 'Kul blond', hex: '#a39a8c', level: '8.1', tone: 'cool' },
+  { name: 'Anor', hex: '#5e1a26', level: '5.62', tone: 'cool' },
+  { name: 'Atirgul oltin', hex: '#c4928a', level: '9.26', tone: 'warm' },
+  { name: 'Lavanda', hex: '#9a88c0', level: 'Pastel', tone: 'cool' },
+  { name: 'Tungi moviy', hex: '#253a66', level: 'Fashion', tone: 'cool' },
+  { name: 'Mokko', hex: '#5b4033', level: '5.75', tone: 'neutral' },
+  { name: 'Karamel', hex: '#94623a', level: '7.3', tone: 'warm' },
+  { name: 'Kul jigarrang', hex: '#6b5b50', level: '6.1', tone: 'cool' },
+  { name: 'Bej blond', hex: '#b9a07e', level: '9.13', tone: 'neutral' },
+  { name: 'Shokoladli gilos', hex: '#4a1f1e', level: '4.65', tone: 'cool' },
 ];
 
 export const LIPS = [
@@ -33,6 +39,10 @@ export const LIPS = [
   { name: 'O\'rik', hex: '#d9825b', tone: 'warm' },
   { name: 'Olxo\'ri', hex: '#5b1d3a', tone: 'cool' },
   { name: 'Terrakota', hex: '#9a4130', tone: 'warm' },
+  { name: 'Changli atirgul', hex: '#b06a72', tone: 'cool' },
+  { name: 'Mokko nude', hex: '#8e5a4c', tone: 'warm' },
+  { name: 'Pion', hex: '#c8457a', tone: 'cool' },
+  { name: 'Vino', hex: '#5e1424', tone: 'cool' },
 ];
 
 export const BROWS = [
@@ -41,6 +51,8 @@ export const BROWS = [
   { name: 'Taupe', hex: '#6b5a4e' },
   { name: 'Kul jigarrang', hex: '#5a4a40' },
   { name: 'Asal', hex: '#8a6646' },
+  { name: 'Sovuq jigarrang', hex: '#4a3a33' },
+  { name: 'Sutli shokolad', hex: '#6e4b36' },
 ];
 
 /** RGB massividan k ta asosiy rang (k-means++). pixels: [[r,g,b],...] 0..1 */

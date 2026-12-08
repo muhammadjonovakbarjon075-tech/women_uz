@@ -1,4 +1,4 @@
-// WebGL render: kadr + niqoblar -> real vaqtda soch rangi, lab bo'yog'i, qosh.
+// WebGL render: kadr + niqoblar -> real vaqtda soch rangi, lab bo'yog'i, lab hajmi, qosh, xina.
 // Asosiy tamoyil: rangni "ustiga surtmaymiz" — piksel yorug'ligi (tola, soya, porlash)
 // saqlanib, faqat ton va to'yinganlik almashadi. Shuning uchun natija "parik" bo'lib ko'rinmaydi.
 
@@ -21,138 +21,202 @@ uniform vec2  uRes;
 uniform float uMirror;
 uniform float uSplit;       // <0 o'chiq, 0..1 — oldin/keyin chegarasi
 
-uniform int   uHairMode;    // 0 yo'q, 1 to'liq, 2 ombre, 3 balayage
+uniform int   uHairMode;    // 0 yo'q, 1 to'liq, 2 ombre, 3 balayage, 4 babylights, 5 kontur (money piece)
 uniform vec3  uHairA;
 uniform vec3  uHairB;
 uniform float uHairAmt;
 uniform float uHairMeanL;
+uniform vec3  uHairMeanC;   // sochning o'rtacha rangi (sRGB) — qirradagi fonni ajratish uchun
 uniform vec2  uHairBox;     // sochning yuqori/pastki chegarasi (0..1)
+uniform vec2  uHairTexel;   // soch niqobining bitta piksel o'lchami (uv)
+uniform vec4  uFace;        // yuz: markaz x, markaz y, yarim kenglik, peshona y (uv)
 
 uniform vec3  uLip;
 uniform float uLipAmt;
 uniform int   uLipFinish;   // 0 mat, 1 satin, 2 glyanets
 uniform float uLipMeanL;
+uniform float uPlump;       // lab hajmi (filler/"botoks" simulyatsiyasi): 0..0.2
+uniform vec2  uLipC;        // lab markazi (uv)
+uniform vec2  uLipR;        // lab yarim o'lchami (uv)
 
+uniform vec3  uSkin;        // teri o'rtacha rangi (sRGB)
 uniform vec3  uBrow;
 uniform float uBrowAmt;
-uniform float uBrowStrokes; // 1 = mikroblading chiziqlari
 
 uniform vec3  uHenna;
 uniform float uHennaAmt;
 uniform float uHennaWhite;  // 1 = oq xina (bo'yoq ustidan), 0 = an'anaviy (teriga singadi)
 uniform float uNailsOn;
 
-vec3 rgb2hsl(vec3 c) {
-  float mx = max(max(c.r, c.g), c.b), mn = min(min(c.r, c.g), c.b);
-  float l = (mx + mn) * 0.5, h = 0.0, s = 0.0;
-  if (mx != mn) {
-    float d = mx - mn;
-    s = l > 0.5 ? d / (2.0 - mx - mn) : d / (mx + mn);
-    if (mx == c.r) h = (c.g - c.b) / d + (c.g < c.b ? 6.0 : 0.0);
-    else if (mx == c.g) h = (c.b - c.r) / d + 2.0;
-    else h = (c.r - c.g) / d + 4.0;
-    h /= 6.0;
-  }
-  return vec3(h, s, l);
-}
-float hue2rgb(float p, float q, float t) {
-  if (t < 0.0) t += 1.0;
-  if (t > 1.0) t -= 1.0;
-  if (t < 1.0/6.0) return p + (q - p) * 6.0 * t;
-  if (t < 0.5) return q;
-  if (t < 2.0/3.0) return p + (q - p) * (2.0/3.0 - t) * 6.0;
-  return p;
-}
-vec3 hsl2rgb(vec3 c) {
-  if (c.y == 0.0) return vec3(c.z);
-  float q = c.z < 0.5 ? c.z * (1.0 + c.y) : c.z + c.y - c.z * c.y;
-  float p = 2.0 * c.z - q;
-  return vec3(hue2rgb(p, q, c.x + 1.0/3.0), hue2rgb(p, q, c.x), hue2rgb(p, q, c.x - 1.0/3.0));
-}
+// ---- rang fazosi: hisob-kitob chiziqli (linear) fazoda — yorug'lik fizikasiga yaqin
+vec3 toLin(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }
+vec3 toSrgb(vec3 c) { return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.0; a *= 0.5; }
+  return v;
+}
 
-// Yorug'likni saqlagan holda rang almashtirish
-vec3 recolor(vec3 src, vec3 target, float meanL, float satBoost) {
-  vec3 s = rgb2hsl(src);
-  vec3 t = rgb2hsl(target);
-  float dl = t.z - meanL;
-  // Ochartirishda — qo'shib siljitamiz, to'qlashtirishda — nisbat bilan (soyalar yo'qolmasin)
-  float l = dl > 0.0 ? s.z + dl * 0.92 : s.z * (t.z / max(meanL, 0.02));
-  l = clamp(l, 0.0, 1.0);
-  float sat = clamp(t.y * satBoost * mix(0.75, 1.0, smoothstep(0.05, 0.35, l)), 0.0, 1.0);
-  return hsl2rgb(vec3(t.x, sat, l));
+// Yumshoq kesish: 1 dan oshgan kanallar "kuyib" ketmasin, oqqa silliq o'tsin
+vec3 softClip(vec3 c) {
+  float m = max(max(c.r, c.g), c.b);
+  if (m <= 0.8) return c;
+  float k = 0.8 + 0.2 * (1.0 - exp(-(m - 0.8) / 0.2));
+  vec3 o = c * (k / m);
+  return mix(o, vec3(k), clamp((m - 1.0) * 0.5, 0.0, 0.6));
+}
+
+// Bo'yoq: har bir tolaning nisbiy yorug'ligi (r) saqlanadi, ton va o'rtacha yorug'lik — maqsad rangdan.
+// Ochartirishda kontrast biroz pasayadi (haqiqiy blondda ham shunday), qoraytirishda soyalar chuqurlashadi.
+vec3 dye(vec3 srcLin, vec3 target, float meanY, float lightK, float darkK) {
+  vec3 t = toLin(target);
+  float yt = max(luma(t), 1e-4);
+  float r = luma(srcLin) / max(meanY, 1e-3);
+  // kuchli ochartirishda (qoradan platinaga) tolalar kontrasti ko'proq tekislanadi — haqiqiy blondga o'xshab
+  float k = yt > meanY ? mix(lightK, 0.34, smoothstep(2.0, 20.0, yt / max(meanY, 1e-3))) : darkK;
+  float y = yt * pow(max(r, 0.0), k);
+  vec3 c = (t / yt) * y;
+  // chuqur soyada to'yinganlik biroz kamayadi, yorqin blikda esa oqaradi
+  float sat = mix(0.55, 1.0, smoothstep(0.0, 0.3 * yt + 0.004, y)) * (1.0 - 0.5 * smoothstep(yt * 1.8, yt * 4.0 + 0.2, y));
+  c = mix(vec3(y), c, sat);
+  return softClip(c);
+}
+
+// Lab hajmi: lab atrofidagi tasvirni silliq kattalashtiramiz (asosan vertikal — filler shunday ishlaydi)
+vec2 plumpWarp(vec2 uv) {
+  if (uPlump <= 0.0) return uv;
+  vec2 d = (uv - uLipC) / max(uLipR, vec2(1e-4));
+  float w = exp(-dot(d, d) * 0.55);
+  vec2 k = vec2(0.5, 1.0) * uPlump * w;
+  return uLipC + (uv - uLipC) * (1.0 - k);
 }
 
 void main() {
-  vec2 uv = vec2(uMirror > 0.5 ? 1.0 - vUv.x : vUv.x, vUv.y);
-  vec3 src = texture2D(uFrame, uv).rgb;
-  vec3 col = src;
+  vec2 uv0 = vec2(uMirror > 0.5 ? 1.0 - vUv.x : vUv.x, vUv.y);
+  vec2 uv = plumpWarp(uv0);
+  vec3 src = texture2D(uFrame, uv0).rgb;   // "oldin" ko'rinishi — o'zgartirilmagan
+  vec3 col = texture2D(uFrame, uv).rgb;
+  vec2 px = uv * uRes;
 
   // ---------- SOCH ----------
   if (uHairMode > 0) {
-    float m = texture2D(uHair, uv).r;
-    m = smoothstep(0.30, 0.85, m);
+    // 5 nuqtali silliqlash: past o'lchamli niqob zinapoyasiz, yumshoq qirrali bo'ladi
+    vec2 o = uHairTexel * 0.9;
+    float m = texture2D(uHair, uv).r * 0.4
+      + (texture2D(uHair, uv + vec2(o.x, 0.0)).r + texture2D(uHair, uv - vec2(o.x, 0.0)).r
+      +  texture2D(uHair, uv + vec2(0.0, o.y)).r + texture2D(uHair, uv - vec2(0.0, o.y)).r) * 0.15;
+    float core = smoothstep(0.55, 0.92, m);
+    m = smoothstep(0.14, 0.66, m);
     if (m > 0.001) {
-      vec3 target = uHairA;
+      // Qirrada sochga o'xshamagan (fon) piksellarni bo'yamaymiz — "parik" haloni yo'qotadi
+      float dist = length(col - uHairMeanC);
+      m *= mix(1.0 - smoothstep(0.16, 0.42, dist), 1.0, core);
+
+      vec3 s = toLin(col);
+      float meanY = pow(max(uHairMeanL, 0.02), 2.2);
       float t = clamp((uv.y - uHairBox.x) / max(uHairBox.y - uHairBox.x, 0.05), 0.0, 1.0);
-      if (uHairMode == 2) {
-        target = mix(uHairA, uHairB, smoothstep(0.35, 0.95, t));
-      } else if (uHairMode == 3) {
-        float n = noise(vec2(uv.x * 22.0 + noise(uv * 6.0) * 2.0, uv.y * 1.6));
-        float streak = smoothstep(0.52, 0.72, n) * smoothstep(0.08, 0.55, t);
-        target = mix(uHairA, uHairB, streak);
+      float rel = luma(s) / max(meanY, 1e-3);
+      vec3 dyedA = dye(s, uHairA, meanY, 0.62, 0.92);
+      vec3 dyed = dyedA;
+      if (uHairMode >= 2) {
+        float w = 0.0;
+        if (uHairMode == 2) {          // ombre: ildiz to'q, uchlar och, chegara to'lqinsimon
+          float edge = t + (fbm(vec2(uv.x * 5.0, t * 2.5)) - 0.5) * 0.28;
+          w = smoothstep(0.32, 0.88, edge);
+        } else if (uHairMode == 3) {   // balayage: qo'lda surtilgan keng, yumshoq tolalar
+          float warp = fbm(vec2(uv.x * 3.0, t * 1.5)) * 1.6;
+          float n = fbm(vec2(uv.x * 11.0 + warp, t * 0.9));
+          float ramp = smoothstep(0.08, 0.7, t);
+          w = ramp * (smoothstep(0.40, 0.66, n) * 0.85 + 0.2);
+          w *= mix(0.75, 1.0, smoothstep(0.6, 1.6, rel));      // quyosh tushgan joylar ko'proq ochadi
+        } else if (uHairMode == 4) {   // babylights: ildizdan boshlanadigan juda ingichka tolalar
+          float n = fbm(vec2(uv.x * 46.0 + fbm(vec2(uv.x * 4.0, t * 2.0)) * 3.0, t * 1.2));
+          w = smoothstep(0.52, 0.72, n) * smoothstep(0.0, 0.22, t) * 0.75 + smoothstep(0.4, 1.0, t) * 0.2;
+        } else {                       // kontur (money piece): yuzni o'rab turgan oldingi tolalar
+          float side = abs(uv.x - uFace.x) - uFace.z * 0.95;
+          float band = exp(-pow(side / max(uFace.z * 0.32, 1e-3), 2.0)) * smoothstep(uFace.w - uFace.z * 0.9, uFace.w + uFace.z * 0.2, uv.y);
+          float n = fbm(vec2(uv.x * 18.0, t * 1.0));
+          w = clamp(band * (0.75 + 0.35 * n), 0.0, 1.0) + smoothstep(0.55, 1.0, t) * 0.35 * smoothstep(0.45, 0.7, n);
+        }
+        vec3 dyedB = dye(s, uHairB, meanY, 0.62, 0.92);
+        dyed = mix(dyedA, dyedB, clamp(w, 0.0, 1.0));
       }
-      vec3 dyed = recolor(src, target, uHairMeanL, 1.0);
-      // tabiiy porlash (specular) ni qaytaramiz
-      float spec = max(0.0, dot(src, vec3(0.333)) - uHairMeanL - 0.12);
-      dyed += spec * 0.35;
-      col = mix(col, dyed, m * uHairAmt);
+      // tabiiy porlash: asl blik maqsad rang bilan to'liq bo'yalmaydi
+      float hl = smoothstep(1.6, 3.5, rel);
+      dyed = mix(dyed, vec3(luma(dyed)) * 1.05, hl * 0.35);
+      col = mix(col, toSrgb(dyed), m * uHairAmt);
     }
   }
 
   vec4 feat = texture2D(uFeat, uv);
+  vec3 skin = toLin(max(uSkin, vec3(0.05)));
 
   // ---------- QOSH ----------
+  // Pigment terining ustiga emas, ichiga tushadi: "multiply" — teri teksturasi, g'ovaklar va tuklar ko'rinib turadi.
   if (uBrowAmt > 0.0 && feat.g > 0.002) {
-    vec3 s = rgb2hsl(col);
-    vec3 b = rgb2hsl(uBrow);
-    float l = min(s.z, b.z + s.z * 0.22);
-    vec3 tinted = hsl2rgb(vec3(b.x, b.y * 0.85, l));
-    float a = feat.g * uBrowAmt;
-    if (uBrowStrokes > 0.5) {
-      // Mikroblading: qiya tukchalar
-      vec2 p = uv * uRes;
-      float stroke = 0.5 + 0.5 * sin((p.x * 0.6 + p.y * 1.0) * 0.9 + noise(p * 0.05) * 6.0);
-      a *= mix(0.45, 1.0, smoothstep(0.35, 0.8, stroke));
-    }
-    col = mix(col, tinted, a);
+    vec3 s = toLin(col);
+    vec3 b = toLin(uBrow);
+    vec3 ratio = clamp(b / skin, 0.03, 1.0);
+    float a = feat.g * uBrowAmt * mix(0.8, 1.0, noise(px * 0.7));   // pudrali "nuqta" donadorligi
+    vec3 o = max(s * ratio, min(s, b * 0.75));                      // tabiiy tuklar ko'mirdek qorayib ketmaydi
+    col = toSrgb(mix(s, o, clamp(a, 0.0, 1.0)));
   }
 
   // ---------- LAB ----------
   if (uLipAmt > 0.0 && feat.r > 0.002) {
-    vec3 lip = recolor(col, uLip, uLipMeanL, 1.05);
-    float lsrc = rgb2hsl(col).z;
-    if (uLipFinish == 0) {           // mat: blikni yumshatamiz
-      lip = mix(lip, hsl2rgb(vec3(rgb2hsl(uLip).xy, rgb2hsl(lip).z * 0.9 + rgb2hsl(uLip).z * 0.1)), 0.5);
-    } else if (uLipFinish == 2) {    // glyanets: nam porlash
-      lip += smoothstep(0.50, 0.85, lsrc) * 0.38;
-    } else {                         // satin
-      lip += smoothstep(0.60, 0.92, lsrc) * 0.14;
+    vec3 s = toLin(col);
+    float ys = luma(s);
+    // tishlarni himoya qilish: och va rangsiz piksellar bo'yalmaydi
+    float chroma = max(max(col.r, col.g), col.b) - min(min(col.r, col.g), col.b);
+    float teeth = smoothstep(0.5, 0.72, max(max(col.r, col.g), col.b)) * (1.0 - smoothstep(0.1, 0.22, chroma));
+    // mahalliy o'rtacha — mayda burmalar va blikni ajratish uchun
+    vec2 d = 3.0 / uRes;
+    float yl = (luma(toLin(texture2D(uFrame, uv + vec2(d.x, 0.0)).rgb)) + luma(toLin(texture2D(uFrame, uv - vec2(d.x, 0.0)).rgb))
+      + luma(toLin(texture2D(uFrame, uv + vec2(0.0, d.y)).rgb)) + luma(toLin(texture2D(uFrame, uv - vec2(0.0, d.y)).rgb))) * 0.25;
+    float meanY = pow(max(uLipMeanL, 0.05), 2.2);
+    vec3 lip = dye(s, uLip, meanY, 0.75, 0.85);
+    float hp = (ys - yl) / max(meanY, 1e-3);   // nisbiy mikro-relyef
+    float rel = ys / max(meanY, 1e-3);
+    if (uLipFinish == 0) {           // mat: blik va relyef so'nadi, kukunli tekis yuza
+      vec3 flat_ = toLin(uLip) * mix(0.82, 1.0, clamp(rel, 0.0, 1.2));
+      lip = mix(lip, flat_, 0.55);
+    } else if (uLipFinish == 2) {    // glyanets: nam, keskin bliklar
+      float spec = smoothstep(0.04, 0.22, hp) + smoothstep(1.25, 2.0, rel) * 0.7;
+      lip += vec3(spec) * 0.16 * (0.6 + 0.4 * luma(toLin(uLip)) / 0.1);
+      lip = mix(lip, lip * 1.08, 0.5);
+    } else {                         // satin: yumshoq atlas yaltirashi
+      lip += vec3(smoothstep(0.06, 0.3, hp) + smoothstep(1.4, 2.4, rel) * 0.5) * 0.06;
     }
-    col = mix(col, lip, feat.r * uLipAmt);
+    if (uPlump > 0.0) {              // hajm: pastki lab o'rtasida tabiiy hajm bligi
+      vec2 q = (uv - uLipC - vec2(0.0, uLipR.y * 0.42)) / max(uLipR * vec2(0.42, 0.28), vec2(1e-4));
+      lip += vec3(exp(-dot(q, q)) * uPlump * 0.9) * toLin(uLip + 0.25);
+    }
+    float a = feat.r * uLipAmt * (1.0 - teeth);
+    col = toSrgb(mix(s, softClip(lip), clamp(a, 0.0, 1.0)));
   }
 
   // ---------- XINA ----------
   if (uHennaAmt > 0.0 && feat.b > 0.002) {
-    float a = feat.b * uHennaAmt;
-    vec3 stained = col * clamp(uHenna * 1.9, 0.0, 1.0);   // multiply — teri teksturasi saqlanadi
-    vec3 painted = mix(col, vec3(0.97, 0.95, 0.93), 0.9);
-    col = mix(col, uHennaWhite > 0.5 ? painted : stained, a);
+    vec3 s = toLin(col);
+    // pigment notekis singadi: bir xil chiziqda ham to'qroq/ochroq joylar bor
+    float dens = mix(0.55, 1.0, fbm(px * 0.03)) * mix(0.85, 1.0, noise(px * 0.5)) * 0.85;
+    float a = clamp(feat.b * uHennaAmt * dens, 0.0, 1.0);
+    if (uHennaWhite > 0.5) {
+      // oq xina — terining ustidagi bo'rtib turgan bo'yoq: biroz soya bilan
+      vec3 paint = vec3(0.93, 0.91, 0.88) * mix(0.82, 1.0, luma(s) / max(luma(skin), 1e-3));
+      col = toSrgb(mix(s, paint, a * 0.95));
+    } else {
+      vec3 ratio = clamp(toLin(uHenna) / skin, 0.02, 1.0);
+      col = toSrgb(s * pow(ratio, vec3(a)));   // eksponensial "multiply" — pigment qatlami kabi
+    }
   }
 
   // ---------- TIRNOQLAR (shellac) ----------
@@ -170,6 +234,9 @@ void main() {
 
   gl_FragColor = vec4(col, 1.0);
 }`;
+
+// Lab hajmi darajalari (0 — o'zgarishsiz). Kattalashtirish koeffitsienti; katta qiymat yuzni buzadi.
+export const PLUMP = [0, 0.07, 0.12, 0.17];
 
 export class Renderer {
   constructor(canvas) {
@@ -251,6 +318,7 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.tex.hair);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, w, h, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, u8);
+    this.hairTexel = [1 / w, 1 / h];
   }
 
   uploadFeatures(canvas) {
@@ -275,21 +343,28 @@ export class Renderer {
     gl.uniform1f(u('uMirror'), s.mirror ? 1 : 0);
     gl.uniform1f(u('uSplit'), s.split);
 
+    const st = s.stats;
     gl.uniform1i(u('uHairMode'), s.hair.mode);
     gl.uniform3fv(u('uHairA'), s.hair.a);
     gl.uniform3fv(u('uHairB'), s.hair.b);
     gl.uniform1f(u('uHairAmt'), s.hair.amount);
-    gl.uniform1f(u('uHairMeanL'), s.stats.hairMeanL);
-    gl.uniform2f(u('uHairBox'), s.stats.hairTop, s.stats.hairBottom);
+    gl.uniform1f(u('uHairMeanL'), st.hairMeanL);
+    gl.uniform3fv(u('uHairMeanC'), st.hairMeanC);
+    gl.uniform2f(u('uHairBox'), st.hairTop, st.hairBottom);
+    gl.uniform2fv(u('uHairTexel'), this.hairTexel);
+    gl.uniform4fv(u('uFace'), st.face);
 
     gl.uniform3fv(u('uLip'), s.lip.color);
     gl.uniform1f(u('uLipAmt'), s.lip.on ? s.lip.amount : 0);
     gl.uniform1i(u('uLipFinish'), s.lip.finish);
-    gl.uniform1f(u('uLipMeanL'), s.stats.lipMeanL);
+    gl.uniform1f(u('uLipMeanL'), st.lipMeanL);
+    gl.uniform1f(u('uPlump'), PLUMP[s.lip.plump] ?? 0);
+    gl.uniform2fv(u('uLipC'), st.lipC);
+    gl.uniform2fv(u('uLipR'), st.lipR);
 
+    gl.uniform3fv(u('uSkin'), st.skin);
     gl.uniform3fv(u('uBrow'), s.brow.color);
     gl.uniform1f(u('uBrowAmt'), s.brow.on ? s.brow.amount : 0);
-    gl.uniform1f(u('uBrowStrokes'), s.brow.strokes ? 1 : 0);
 
     gl.uniform3fv(u('uHenna'), s.henna.color);
     gl.uniform1f(u('uHennaAmt'), s.henna.on ? s.henna.amount : 0);

@@ -48,7 +48,16 @@ export const SHELLAC = [
   { name: 'Tilla', hex: '#c9a14e' },
 ];
 
-export const HENNA_STYLES = { classic: 'Klassik', minimal: 'Minimal', vine: 'Gulpech' };
+export const HENNA_STYLES = {
+  classic: 'Klassik',
+  arabic: 'Arabcha',
+  bridal: 'Kelin',
+  fingers: 'Barmoqlar',
+  cuff: 'Bilaguzuk',
+  geo: 'Geometrik',
+  minimal: 'Minimal',
+  vine: 'Gulpech',
+};
 export const HENNA_COLORS = [
   { name: 'Yangi xina', hex: '#b5541f', mode: 0 },
   { name: 'Yetilgan xina', hex: '#6b2412', mode: 0 },
@@ -333,38 +342,289 @@ export class HandArt {
     ctx.fillStyle = '#00f';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.filter = 'blur(0.5px)';
+    ctx.filter = 'blur(0.55px)';
     for (const h of hands) {
       const P = (i) => ({ x: h.landmarks[i].x * W, y: h.landmarks[i].y * H });
       const w0 = P(0), m9 = P(9);
       const handLen = Math.hypot(m9.x - w0.x, m9.y - w0.y);
       if (handLen < 20) continue;
-      const lw = Math.max(0.8, handLen * 0.012);
+      // haqiqiy xina konusi chizig'i ~1–1.5 mm: qo'l uzunligiga nisbatan juda ingichka
+      const lw = Math.max(1.1, handLen * 0.012);
       ctx.lineWidth = lw;
-      // Kaft markazi: bilak va barmoq asoslari orasida
       const base = [0, 5, 9, 13, 17].map(P);
       const c = { x: base.reduce((a, p) => a + p.x, 0) / 5, y: base.reduce((a, p) => a + p.y, 0) / 5 };
       const ang = Math.atan2(m9.y - w0.y, m9.x - w0.x);
-      const R = handLen * 0.32;
+      const R = handLen * 0.3;
+      const ax = { x: (m9.x - w0.x) / handLen, y: (m9.y - w0.y) / handLen };          // qo'l o'qi
+      const handW = Math.hypot(P(5).x - P(17).x, P(5).y - P(17).y);
+      const wrist = { x: w0.x - ax.x * handLen * 0.06, y: w0.y - ax.y * handLen * 0.06 };
+      const ctx2 = { P, c, ang, R, lw, handLen, handW, ax, wrist };
 
-      if (o.style === 'classic') {
-        this.#mandala(ctx, c.x, c.y, R, ang, lw);
-        FINGERS.forEach(([tip, dip, pip, mcp]) => {
-          this.#fingerBands(ctx, P(mcp), P(pip), P(dip), lw);
-          this.#tipCap(ctx, P(tip), P(dip));
-        });
-      } else if (o.style === 'minimal') {
-        this.#sun(ctx, c.x, c.y, R * 0.45, lw);
-        [[8, 5], [12, 9]].forEach(([tip, mcp]) => this.#dotLine(ctx, P(mcp), P(tip), lw));
-        this.#dotLine(ctx, P(0), c, lw);
-      } else {
-        // Gulpech: bilakdan ko'rsatkich barmoqqacha diagonal gulli novda
-        const pts = [P(0), c, P(5), P(6), P(7)];
-        this.#vine(ctx, pts, lw, handLen);
-        this.#tipCap(ctx, P(8), P(7));
+      switch (o.style) {
+        case 'classic':
+          this.#mandala(ctx, c.x, c.y, R, ang, lw);
+          FINGERS.forEach(([tip, dip, pip, mcp]) => {
+            this.#fingerBands(ctx, P(mcp), P(pip), P(dip), lw);
+            this.#tipCap(ctx, P(tip), P(dip));
+          });
+          break;
+        case 'arabic': this.#arabic(ctx, ctx2); break;
+        case 'bridal': this.#bridal(ctx, ctx2); break;
+        case 'fingers': this.#fingersOnly(ctx, ctx2); break;
+        case 'cuff': this.#cuffChain(ctx, ctx2); break;
+        case 'geo': this.#geo(ctx, ctx2); break;
+        case 'minimal':
+          this.#sun(ctx, c.x, c.y, R * 0.45, lw);
+          [[8, 5], [12, 9]].forEach(([tip, mcp]) => this.#dotLine(ctx, P(mcp), P(tip), lw));
+          this.#dotLine(ctx, P(0), c, lw);
+          break;
+        default: {
+          const pts = [P(0), c, P(5), P(6), P(7)];
+          this.#vine(ctx, pts, lw, handLen);
+          this.#tipCap(ctx, P(8), P(7));
+        }
       }
     }
     ctx.restore();
+  }
+
+  // ---- yordamchi elementlar
+  #lerp(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
+
+  #leaf(ctx, x, y, len, ang, filled = true) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(len * 0.3, -len * 0.32, len * 0.75, -len * 0.22, len, 0);
+    ctx.bezierCurveTo(len * 0.75, len * 0.22, len * 0.3, len * 0.32, 0, 0);
+    if (filled) ctx.fill();
+    else {
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(len * 0.1, 0); ctx.lineTo(len * 0.8, 0); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // qatlamli gul (arab uslubi): tashqi barglar konturi + ichki to'ldirilgan barglar
+  #flower(ctx, x, y, r, ang, lw, petals = 6) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    for (let i = 0; i < petals; i++) {
+      ctx.save();
+      ctx.rotate((i / petals) * Math.PI * 2);
+      ctx.beginPath();
+      ctx.moveTo(r * 0.22, 0);
+      ctx.bezierCurveTo(r * 0.45, -r * 0.5, r * 1.0, -r * 0.42, r, 0);
+      ctx.bezierCurveTo(r * 1.0, r * 0.42, r * 0.45, r * 0.5, r * 0.22, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(r * 0.3, 0);
+      ctx.bezierCurveTo(r * 0.42, -r * 0.18, r * 0.62, -r * 0.16, r * 0.7, 0);
+      ctx.bezierCurveTo(r * 0.62, r * 0.16, r * 0.42, r * 0.18, r * 0.3, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.09, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // paisley ("bodom") — ichida jingalak va nuqtalar
+  #paisley(ctx, x, y, s, ang, lw) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.5);
+    ctx.bezierCurveTo(-s * 0.6, s * 0.45, -s * 0.55, -s * 0.35, 0, -s * 0.38);
+    ctx.bezierCurveTo(s * 0.45, -s * 0.4, s * 0.6, -s * 0.05, s * 0.2, s * 0.05);
+    ctx.bezierCurveTo(s * 0.55, s * 0.3, s * 0.55, s * 0.62, s * 0.9, s * 0.9);
+    ctx.bezierCurveTo(s * 0.4, s * 0.85, s * 0.25, s * 0.55, 0, s * 0.5);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(-s * 0.08, 0, s * 0.16, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-s * 0.08, 0, lw * 0.9, 0, Math.PI * 2); ctx.fill();
+    for (let k = 0; k < 5; k++) {
+      const a = Math.PI * 0.6 + k * 0.45;
+      ctx.beginPath(); ctx.arc(Math.cos(a) * s * 0.62, Math.sin(a) * s * 0.55 - s * 0.05, lw * 0.75, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // bilakdagi bilaguzuk: ikki chiziq, orasida nuqtalar, pastida to'lqin
+  #cuff(ctx, g, scale = 1) {
+    const { wrist, ax, handW, lw } = g;
+    const px = { x: -ax.y, y: ax.x };
+    const half = handW * 0.62 * scale;
+    const line = (off) => {
+      ctx.beginPath();
+      ctx.moveTo(wrist.x - px.x * half + ax.x * off, wrist.y - px.y * half + ax.y * off);
+      ctx.quadraticCurveTo(wrist.x + ax.x * (off + handW * 0.06), wrist.y + ax.y * (off + handW * 0.06),
+        wrist.x + px.x * half + ax.x * off, wrist.y + px.y * half + ax.y * off);
+      ctx.stroke();
+    };
+    const gap = handW * 0.09;
+    line(0); line(-gap);
+    for (let i = 1; i < 12; i++) {
+      const t = i / 12 * 2 - 1;
+      const bow = (1 - t * t) * handW * 0.06;
+      const x = wrist.x + px.x * half * t + ax.x * (-gap / 2 + bow), y = wrist.y + px.y * half * t + ax.y * (-gap / 2 + bow);
+      ctx.beginPath(); ctx.arc(x, y, lw * 0.95, 0, Math.PI * 2); ctx.fill();
+    }
+    for (let i = 0; i < 10; i++) {
+      const t = (i + 0.5) / 10 * 2 - 1;
+      const bow = (1 - t * t) * handW * 0.06;
+      const x = wrist.x + px.x * half * t + ax.x * bow, y = wrist.y + px.y * half * t + ax.y * bow;
+      const a = Math.atan2(ax.y, ax.x);
+      ctx.beginPath();
+      ctx.arc(x + ax.x * gap * 0.35, y + ax.y * gap * 0.35, half / 10 * 0.95, a - Math.PI / 2, a + Math.PI / 2);
+      ctx.stroke();
+    }
+  }
+
+  #arabic(ctx, g) {
+    const { P, lw, handLen } = g;
+    // bilakning jimjiloq tomonidan ko'rsatkich barmoq uchiga diagonal gul yo'lagi
+    const start = this.#lerp(P(0), P(17), 0.25);
+    const mid = this.#lerp(P(0), P(5), 0.55);
+    const pts = [start, this.#lerp(start, mid, 0.5), mid, P(5), P(6), P(7)];
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const m = this.#lerp(pts[i], pts[i + 1], 0.5);
+      ctx.quadraticCurveTo(pts[i].x, pts[i].y, m.x, m.y);
+    }
+    ctx.stroke();
+    this.#flower(ctx, mid.x, mid.y, handLen * 0.15, g.ang, lw, 7);
+    const fl2 = this.#lerp(start, mid, 0.35);
+    this.#flower(ctx, fl2.x, fl2.y, handLen * 0.085, g.ang + 0.5, lw, 6);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const an = Math.atan2(b.y - a.y, b.x - a.x);
+      for (const t of [0.35, 0.75]) {
+        const q = this.#lerp(a, b, t);
+        const l = handLen * (i < 3 ? 0.1 : 0.065);
+        this.#leaf(ctx, q.x, q.y, l, an - 0.85, i % 2 === 0);
+        this.#leaf(ctx, q.x, q.y, l * 0.85, an + 0.85, i % 2 === 1);
+      }
+    }
+    this.#paisley(ctx, P(2).x, P(2).y, handLen * 0.12, g.ang - 0.6, lw);
+    this.#tipCap(ctx, P(8), P(7));
+    this.#tipCap(ctx, P(4), P(3));
+    // o'rta va nomsiz barmoqda yengil novda
+    [[12, 11, 10], [16, 15, 14]].forEach(([tip, dip, pip]) => {
+      const a = P(pip), b = P(dip);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      const an = Math.atan2(b.y - a.y, b.x - a.x);
+      this.#leaf(ctx, (a.x + b.x) / 2, (a.y + b.y) / 2, handLen * 0.05, an - 0.8);
+      this.#leaf(ctx, (a.x + b.x) / 2, (a.y + b.y) / 2, handLen * 0.05, an + 0.8);
+      this.#tipCap(ctx, P(tip), P(dip));
+    });
+  }
+
+  #bridal(ctx, g) {
+    const { P, c, R, ang, lw } = g;
+    this.#mandala(ctx, c.x, c.y, R * 1.12, ang, lw);
+    // mandala atrofida nuqtali halqa
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      ctx.beginPath(); ctx.arc(c.x + Math.cos(a) * R * 1.42, c.y + Math.sin(a) * R * 1.42, lw * 0.9, 0, Math.PI * 2); ctx.fill();
+    }
+    FINGERS.forEach(([tip, dip, pip, mcp]) => {
+      this.#fingerBands(ctx, P(mcp), P(pip), P(dip), lw);
+      const a = P(pip), b = P(dip);
+      const an = Math.atan2(b.y - a.y, b.x - a.x);
+      this.#leaf(ctx, (a.x + b.x) / 2, (a.y + b.y) / 2, g.handLen * 0.045, an - 0.7, false);
+      this.#leaf(ctx, (a.x + b.x) / 2, (a.y + b.y) / 2, g.handLen * 0.045, an + 0.7, false);
+      this.#tipCap(ctx, P(tip), P(dip));
+    });
+    this.#cuff(ctx, g, 1);
+    this.#paisley(ctx, (P(0).x + c.x) / 2, (P(0).y + c.y) / 2, g.handLen * 0.11, ang + Math.PI / 2, lw);
+  }
+
+  #fingersOnly(ctx, g) {
+    const { P, lw, handLen } = g;
+    FINGERS.forEach(([tip, dip, pip, mcp], i) => {
+      const t = P(tip), d = P(dip), p = P(pip), m = P(mcp);
+      // barmoq uchi — yarim qalpoq (zamonaviy "finger tip")
+      const x = t.x + (d.x - t.x) * 0.1, y = t.y + (d.y - t.y) * 0.1;
+      const r = Math.hypot(t.x - d.x, t.y - d.y) * 0.4;
+      const an = Math.atan2(t.y - d.y, t.x - d.x);
+      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.85, an, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill();
+      // o'rta falangada halqa va nuqta
+      const q = this.#lerp(p, d, 0.5);
+      const nx = -(d.y - p.y), ny = d.x - p.x, nl = Math.hypot(nx, ny) || 1, w = nl * 0.22;
+      ctx.beginPath(); ctx.moveTo(q.x - nx / nl * w, q.y - ny / nl * w); ctx.lineTo(q.x + nx / nl * w, q.y + ny / nl * w); ctx.stroke();
+      ctx.beginPath(); ctx.arc(q.x + (d.x - p.x) * 0.22, q.y + (d.y - p.y) * 0.22, lw * 1.2, 0, Math.PI * 2); ctx.fill();
+      // proksimal falangada kichik barg juftligi
+      if (i > 0) {
+        const r2 = this.#lerp(m, p, 0.55), a2 = Math.atan2(p.y - m.y, p.x - m.x);
+        this.#leaf(ctx, r2.x, r2.y, handLen * 0.05, a2 - 0.6);
+        this.#leaf(ctx, r2.x, r2.y, handLen * 0.05, a2 + 0.6);
+      }
+    });
+  }
+
+  #cuffChain(ctx, g) {
+    const { P, lw, handLen } = g;
+    this.#cuff(ctx, g, 0.9);
+    const ring = this.#lerp(P(9), P(10), 0.45);
+    // bilaguzukdan o'rta barmoq uzugigacha nuqtali "zanjir"
+    const a = g.wrist, b = ring;
+    for (let t = 0.06; t < 0.97; t += 0.045) {
+      const q = this.#lerp(a, b, t);
+      ctx.beginPath(); ctx.arc(q.x, q.y, lw * (Math.abs(t - 0.5) < 0.08 ? 0.5 : 0.9), 0, Math.PI * 2); ctx.fill();
+    }
+    const centre = this.#lerp(a, b, 0.5);
+    this.#flower(ctx, centre.x, centre.y, handLen * 0.08, g.ang, lw, 8);
+    // uzuk
+    const nx = -(P(10).y - P(9).y), ny = P(10).x - P(9).x, nl = Math.hypot(nx, ny) || 1, w = nl * 0.26;
+    for (const off of [-0.06, 0.06]) {
+      const q = this.#lerp(P(9), P(10), 0.45 + off);
+      ctx.beginPath(); ctx.moveTo(q.x - nx / nl * w, q.y - ny / nl * w); ctx.lineTo(q.x + nx / nl * w, q.y + ny / nl * w); ctx.stroke();
+    }
+    this.#tipCap(ctx, P(12), P(11));
+  }
+
+  #geo(ctx, g) {
+    const { P, c, ang, lw, handLen } = g;
+    // kaft markazida romb ichida romb, burchaklarida nuqtalar
+    const rh = (s) => {
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(ang);
+      ctx.beginPath(); ctx.moveTo(s, 0); ctx.lineTo(0, s * 0.62); ctx.lineTo(-s, 0); ctx.lineTo(0, -s * 0.62); ctx.closePath(); ctx.stroke();
+      ctx.restore();
+    };
+    const S = handLen * 0.2;
+    rh(S); rh(S * 0.7); rh(S * 0.4);
+    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(ang);
+    for (const [x, y] of [[S * 1.18, 0], [-S * 1.18, 0], [0, S * 0.76], [0, -S * 0.76]]) {
+      ctx.beginPath(); ctx.arc(x, y, lw * 1.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(0, 0, lw * 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // barmoqlarda uchburchaklar qatori va chiziqlar
+    FINGERS.slice(1).forEach(([tip, dip, pip, mcp]) => {
+      const m = P(mcp), p = P(pip), d = P(dip);
+      const an = Math.atan2(p.y - m.y, p.x - m.x);
+      const len = Math.hypot(p.x - m.x, p.y - m.y);
+      for (let k = 0; k < 3; k++) {
+        const q = this.#lerp(m, p, 0.25 + k * 0.22);
+        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(an);
+        const s = len * 0.11;
+        ctx.beginPath(); ctx.moveTo(-s, -s); ctx.lineTo(s, 0); ctx.lineTo(-s, s); ctx.closePath();
+        k === 1 ? ctx.fill() : ctx.stroke();
+        ctx.restore();
+      }
+      const nx = -(d.y - p.y), ny = d.x - p.x, nl = Math.hypot(nx, ny) || 1, w = nl * 0.22;
+      for (const tt of [0.3, 0.42]) {
+        const q = this.#lerp(p, d, tt);
+        ctx.beginPath(); ctx.moveTo(q.x - nx / nl * w, q.y - ny / nl * w); ctx.lineTo(q.x + nx / nl * w, q.y + ny / nl * w); ctx.stroke();
+      }
+      this.#tipCap(ctx, P(tip), P(dip));
+    });
+    this.#dotLine(ctx, P(0), this.#lerp(P(0), c, 0.6), lw);
   }
 
   #mandala(ctx, x, y, R, ang, lw) {
@@ -417,14 +677,20 @@ export class HandArt {
   }
 
   #tipCap(ctx, tip, dip) {
-    // Barmoq uchini to'liq bo'yash — an'anaviy mehendi
-    const x = tip.x + (dip.x - tip.x) * 0.15, y = tip.y + (dip.y - tip.y) * 0.15;
-    const r = Math.hypot(tip.x - dip.x, tip.y - dip.y) * 0.42;
+    // Barmoq uchi — an'anaviy mehendi: uchidan birinchi bo'g'imgacha emas, faqat yostiqchasi
+    const seg = Math.hypot(tip.x - dip.x, tip.y - dip.y);
+    const x = tip.x + (dip.x - tip.x) * 0.24, y = tip.y + (dip.y - tip.y) * 0.24;
+    const an = Math.atan2(tip.y - dip.y, tip.x - dip.x);
     ctx.beginPath();
-    ctx.ellipse(x, y, r, r * 0.85, Math.atan2(tip.y - dip.y, tip.x - dip.x), 0, Math.PI * 2);
-    ctx.globalAlpha = 0.85;
+    ctx.ellipse(x, y, seg * 0.22, seg * 0.2, an, 0, Math.PI * 2);
+    ctx.globalAlpha = 0.7;
     ctx.fill();
     ctx.globalAlpha = 1;
+    // ostida ingichka yoy
+    const bx = tip.x + (dip.x - tip.x) * 0.62, by = tip.y + (dip.y - tip.y) * 0.62;
+    ctx.beginPath();
+    ctx.ellipse(bx, by, seg * 0.12, seg * 0.26, an, Math.PI * 0.6, Math.PI * 1.4);
+    ctx.stroke();
   }
 
   #sun(ctx, x, y, R, lw) {
