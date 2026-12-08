@@ -57,7 +57,8 @@ def detail(order_id):
                 Application.order_id == order.id, Application.user_id == current_user.id
             )
         )
-        if order.author_id == current_user.id or current_user.has_role("admin"):
+        # Applications (with phone numbers) are private to the order's author - not even admins see them.
+        if order.author_id == current_user.id:
             applications = order.applications
     return render_template(
         "orders/detail.html", order=order, my_application=my_application,

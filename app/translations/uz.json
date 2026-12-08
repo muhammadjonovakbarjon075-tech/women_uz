@@ -90,6 +90,8 @@
   "orders.applications": "Kelgan arizalar",
   "orders.no_applications": "Hozircha ariza yo'q.",
   "orders.close": "Buyurtmani yopish",
+  "orders.admin_note": "Siz adminsiz. E'lon tekshiruvsiz to'g'ridan-to'g'ri doskaga chiqadi, arizalarni esa faqat e'lon egasi ko'radi. Firibgar yoki spam e'lonni yopishingiz mumkin.",
+  "orders.admin_close": "E'lonni yopish (spam yoki firibgarlik)",
   "orders.closed": "Yopilgan",
   "orders.login_to_apply": "Ariza berish uchun kiring",
   "orders.back": "Barcha buyurtmalar",

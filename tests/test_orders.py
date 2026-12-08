@@ -107,3 +107,22 @@ def test_filters(client, user):
     assert "Tort pishirish" in page and "maktab formasi" not in page
     page = client.get("/buyurtmalar/?hudud=Samarqand").data.decode()
     assert "maktab formasi" in page and "Tort pishirish" not in page
+
+
+def test_admin_cannot_see_applications_but_can_close_spam(client, user):
+    login(client)
+    client.post("/buyurtmalar/yangi", data=VALID)
+    order = db.session.scalars(db.select(Order)).one()
+    client.post("/kirish/chiqish")
+    worker = make_user(phone="+998933334455", name="Gulnora")
+    login(client, phone="933334455")
+    client.post(f"/buyurtmalar/{order.id}/ariza", data={"message": "5 yillik tajribam bor, 1 haftada tikaman."})
+    client.post("/kirish/chiqish")
+
+    make_user(phone="+998909998877", role="admin", name="Admin")
+    login(client, phone="909998877")
+    body = html.unescape(client.get(f"/buyurtmalar/{order.id}").data.decode())
+    assert worker.phone not in body and "Gulnora" not in body
+    assert "spam yoki firibgarlik" in body
+    assert client.post(f"/buyurtmalar/{order.id}/yopish").status_code == 302
+    assert db.session.get(Order, order.id).status == "closed"

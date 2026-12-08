@@ -21,7 +21,7 @@
 
 <hr class="stitch">
 
-{% if current_user.is_authenticated and (order.author_id == current_user.id or current_user.has_role('admin')) %}
+{% if current_user.is_authenticated and order.author_id == current_user.id %}
   <section>
     <h2>{{ t('orders.applications') }}</h2>
     {% if applications %}
@@ -40,6 +40,16 @@
       <form method="post" action="{{ url_for('orders.close', order_id=order.id) }}">
         {{ csrf() }}
         <button class="btn btn--ghost" type="submit">{{ t('orders.close') }}</button>
+      </form>
+    {% endif %}
+  </section>
+{% elif current_user.is_authenticated and current_user.has_role('admin') %}
+  <section>
+    <p class="hint">{{ t('orders.admin_note') }}</p>
+    {% if order.status == 'open' %}
+      <form method="post" action="{{ url_for('orders.close', order_id=order.id) }}">
+        {{ csrf() }}
+        <button class="btn btn--ghost" type="submit">{{ t('orders.admin_close') }}</button>
       </form>
     {% endif %}
   </section>
