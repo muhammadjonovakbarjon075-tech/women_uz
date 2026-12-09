@@ -39,6 +39,7 @@ GARMENTS = {
         "tools_fitted": ["Yashirin zamok (35–40 sm) va yashirin zamok panjasi"],
         "warnings": {
             "neck_small": "Bo'yin o'mizi boshdan o'tish uchun tor bo'lishi mumkin. Orqa o'rtada 10–12 sm kesik ochib, tugma va halqa (petlya) bilan yoping yoki bo'yin o'mizini kengaytiring.",
+            "fit_limited": "Ko'krak va bel farqi katta: bu oddiy andozada bel to'liq moslashmaydi. Primerkada yon choklardan qo'shimcha oling yoki relyefli (printsessa) choklari bor andozani usta bilan tayyorlang.",
             "side_zip": "Belga moslangan ko'ylak boshdan o'tishi uchun chap yon chokka 35–40 sm yashirin zamok qo'yiladi. Bel vitochkalari andozada rombsimon chiziq bilan ko'rsatilgan.",
         },
         "academy": "tikuvchilik",

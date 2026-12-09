@@ -54,9 +54,14 @@ MAX_WAIST_DART = 4.0
 
 def waist_shaping(m: Measurements) -> tuple[float, float]:
     """Belga moslangan variant: (yon chokdan olinadigan, vitochka kengligi) — bitta chorak uchun, sm."""
-    excess = max(0.0, (m.bust / 4 + BUST_EASE / 4) - (m.waist / 4 + WAIST_EASE / 4))
+    excess = waist_excess(m)
     side = min(excess, MAX_SIDE_SHAPING)
     return side, min(max(0.0, excess - side), MAX_WAIST_DART)
+
+
+def waist_excess(m: Measurements) -> float:
+    """Ko'krak va bel orasidagi farq (bitta chorak uchun), uni yon chok va vitochka olishi kerak."""
+    return max(0.0, (m.bust / 4 + BUST_EASE / 4) - (m.waist / 4 + WAIST_EASE / 4))
 
 
 def _body(m: Measurements, *, front: bool, flare: float, fitted: bool = False):
@@ -154,6 +159,9 @@ def build(m: Measurements, *, flare: float = 4.0, sleeveless: bool = False, fitt
     if fitted:
         # belga moslangan ko'ylak yon zamok orqali kiyiladi, shuning uchun bo'yin o'mizi haqida ogohlantirish kerak emas
         warnings = ["side_zip"]
+        side, dart = waist_shaping(m)
+        if waist_excess(m) - side - dart > 1.0:  # bel tanadan 4 sm dan ko'proq bo'sh qoladi
+            warnings.append("fit_limited")
     else:
         warnings = ["neck_small"] if neck_opening < 56 else []
     extra = {}

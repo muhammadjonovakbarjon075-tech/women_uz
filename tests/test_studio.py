@@ -327,3 +327,10 @@ def test_fitted_dress_steps_and_page(client):
     assert order == sorted(order)
     pdf = client.post("/studiya/kuylak/andoza.pdf", data=data)
     assert pdf.status_code == 200 and pdf.data[:4] == b"%PDF"
+
+
+def test_fitted_dress_warns_when_darts_cannot_reach_the_waist():
+    vals = {k: FORM[k] for k in M.GARMENT_FIELDS["dress"]}
+    big = M.parse("dress", dict(vals, bust="120", waist="70", hip="110"))
+    assert "fit_limited" in dress.build(big, fitted=True)["warnings"]
+    assert "fit_limited" not in dress.build(m("dress"), fitted=True)["warnings"]
