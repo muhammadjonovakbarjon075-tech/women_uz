@@ -121,6 +121,8 @@ export const DICT = {
   'pf.caption': ['Izoh', 'Подпись'],
   'pf.captionPh': ['Masalan: 3 soatlik airtouch', 'Например: эйртач за 3 часа'],
   'pf.photo': ['Rasm', 'Фото'],
+  'pf.choose': ['📷 Rasm tanlash', '📷 Выбрать фото'],
+  'pf.noFile': ['Tanlanmagan', 'Не выбрано'],
   'pf.add': ["Qo'shish", 'Добавить'],
   'pf.added': ["Ish qo'shildi ✓", 'Работа добавлена ✓'],
   'pf.empty': ["Hali ish qo'shmagansiz.", 'Вы пока не добавили работ.'],

@@ -305,6 +305,7 @@ export function initBooking({ toast, showView, styleLabel }) {
     }
   }
   $('#pfCategory').addEventListener('change', fillPfSelects);
+  $('#pfFile').addEventListener('change', () => { const f = $('#pfFile').files[0]; $('#pfFileName').textContent = f ? f.name : t('pf.noFile'); });
   $('#pfForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     $('#pfError').textContent = '';
@@ -315,7 +316,7 @@ export function initBooking({ toast, showView, styleLabel }) {
       const blob = await downscale(file, 1600).catch(() => { throw new Error(t('pf.badPhoto')); });
       const up = await api('/api/upload', { method: 'POST', body: blob, headers: { 'content-type': 'image/jpeg' } });
       await api('/api/portfolio', { method: 'POST', body: JSON.stringify({ category: $('#pfCategory').value, style: $('#pfStyle').value, image: up.url, caption: $('#pfCaption').value }) });
-      $('#pfFile').value = ''; $('#pfCaption').value = '';
+      $('#pfFile').value = ''; $('#pfCaption').value = ''; $('#pfFileName').textContent = t('pf.noFile');
       toast(t('pf.added'));
       loadMine();
     } catch (err) { $('#pfError').textContent = err.message; }

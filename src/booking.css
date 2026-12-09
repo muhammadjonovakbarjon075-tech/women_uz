@@ -90,3 +90,10 @@
   .bk-grid { grid-template-columns: 1fr; }
   .bk-hero { padding: 20px; }
 }
+
+/* Fayl tanlash — brauzerning inglizcha tugmasi o'rniga o'zimizniki */
+.pf-file { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 8px; border: 1px dashed var(--line, #e8c9d6); border-radius: 12px; background: #fff; cursor: pointer; overflow: hidden; }
+.pf-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pf-file b { flex: none; padding: 7px 12px; border-radius: 999px; background: var(--rose-50, #fdeef4); color: var(--berry, #b0124f); font-size: 13px; }
+.pf-file span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted, #7b5a6b); }
+.pf-file:focus-within { outline: 2px solid var(--berry, #b0124f); outline-offset: 2px; }
