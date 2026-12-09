@@ -49,13 +49,17 @@ export function initChat({ getLook, toast, showChat }) {
 
   // ---------------------------------------------------------------- API
   async function api(path, opts = {}) {
-    const res = await fetch(path, {
-      ...opts,
-      headers: { ...(opts.body && !(opts.body instanceof Blob) ? { 'content-type': 'application/json' } : {}), ...(S.token ? { authorization: `Bearer ${S.token}` } : {}), 'x-lang': getLang(), ...opts.headers },
-    });
+    let res;
+    try {
+      res = await fetch(path, {
+        ...opts,
+        headers: { ...(opts.body && !(opts.body instanceof Blob) ? { 'content-type': 'application/json' } : {}), ...(S.token ? { authorization: `Bearer ${S.token}` } : {}), 'x-lang': getLang(), ...opts.headers },
+      });
+    } catch { throw new Error(t('err.offline')); }
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) { logout(); throw new Error(t('err.session')); }
-    if (!res.ok) throw new Error(data.error || `Error (${res.status})`);
+    // Server matni (o'zbekcha/ruscha) ko'rsatiladi; texnik kodlar ("server_error") o'rniga — umumiy xabar
+    if (!res.ok) throw new Error(data.error && !/^[a-z_]+$/.test(data.error) ? data.error : t('pf.failed'));
     return data;
   }
 

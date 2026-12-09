@@ -27,16 +27,19 @@ function toast(m) {
 }
 
 async function api(path, opts = {}) {
-  const res = await fetch(path, {
-    ...opts,
-    headers: { 'content-type': 'application/json', 'x-lang': getLang(), ...(token ? { authorization: `Bearer ${token}` } : {}) },
-  });
+  let res;
+  try {
+    res = await fetch(path, {
+      ...opts,
+      headers: { 'content-type': 'application/json', 'x-lang': getLang(), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    });
+  } catch { throw new Error(t('err.offline')); }
   const data = await res.json().catch(() => ({}));
   if (res.status === 403 || res.status === 401) {
     if (path !== '/api/admin/login') logout();
-    throw new Error(data.error || t('adm.noAccess'));
+    throw new Error(data.error && !/^[a-z_]+$/.test(data.error) ? data.error : t('adm.noAccess'));
   }
-  if (!res.ok) throw new Error(data.error || `Error (${res.status})`);
+  if (!res.ok) throw new Error(data.error && !/^[a-z_]+$/.test(data.error) ? data.error : t('pf.failed'));
   return data;
 }
 

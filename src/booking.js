@@ -34,12 +34,15 @@ export function initBooking({ toast, showView, styleLabel }) {
 
   async function api(path, opts = {}) {
     const { token } = auth();
-    const res = await fetch(path, {
-      ...opts,
-      headers: { ...(opts.body && typeof opts.body === 'string' ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), 'x-lang': getLang(), ...opts.headers },
-    });
+    let res;
+    try {
+      res = await fetch(path, {
+        ...opts,
+        headers: { ...(opts.body && typeof opts.body === 'string' ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), 'x-lang': getLang(), ...opts.headers },
+      });
+    } catch { throw Object.assign(new Error(t('err.offline')), { status: 0 }); }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.error || `Error (${res.status})`), { status: res.status, data });
+    if (!res.ok) throw Object.assign(new Error(res.status === 401 ? t('err.session') : res.status >= 500 || !data.error ? t('pf.failed') : data.error), { status: res.status, data });
     return data;
   }
 
@@ -309,7 +312,7 @@ export function initBooking({ toast, showView, styleLabel }) {
     if (!file) { $('#pfError').textContent = t('pf.needPhoto'); return; }
     $('#pfAdd').disabled = true;
     try {
-      const blob = await downscale(file, 1600);
+      const blob = await downscale(file, 1600).catch(() => { throw new Error(t('pf.badPhoto')); });
       const up = await api('/api/upload', { method: 'POST', body: blob, headers: { 'content-type': 'image/jpeg' } });
       await api('/api/portfolio', { method: 'POST', body: JSON.stringify({ category: $('#pfCategory').value, style: $('#pfStyle').value, image: up.url, caption: $('#pfCaption').value }) });
       $('#pfFile').value = ''; $('#pfCaption').value = '';
@@ -403,6 +406,6 @@ async function downscale(file, max) {
   c.height = Math.round(img.naturalHeight * s);
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   URL.revokeObjectURL(img.src);
-  return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.88));
+  return new Promise((r, j) => c.toBlob((b) => (b ? r(b) : j(new Error('encode'))), 'image/jpeg', 0.88));
 }
 

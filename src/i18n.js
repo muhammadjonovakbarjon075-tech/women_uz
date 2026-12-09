@@ -379,6 +379,8 @@ export const DICT = {
   'err.consent': ['Davom etish uchun maxfiylik siyosatiga rozilik bering', 'Чтобы продолжить, дайте согласие с политикой конфиденциальности'],
   'err.login': ["Kirib bo'lmadi", 'Не удалось войти'],
   'err.session': ['Sessiya tugadi, qayta kiring', 'Сессия истекла, войдите снова'],
+  'pf.failed': ["Xatolik yuz berdi. Qayta urinib ko'ring.", 'Произошла ошибка. Попробуйте ещё раз.'],
+  'pf.badPhoto': ["Bu rasmni ochib bo'lmadi. JPG yoki PNG rasm tanlang.", 'Не удалось открыть фото. Выберите JPG или PNG.'],
   'err.offline': ["Aloqa yo'q. Internetni tekshiring.", 'Нет соединения. Проверьте интернет.'],
 
   // ---------------------------------------------------------------- chat: ilova
