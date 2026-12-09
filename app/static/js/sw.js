@@ -1,5 +1,5 @@
 // Women UZ service worker: core pages open offline, static files load fast on slow internet.
-const VERSION = "v5";
+const VERSION = "v6";
 const STATIC_CACHE = `static-${VERSION}`;
 const PAGE_CACHE = `pages-${VERSION}`;
 

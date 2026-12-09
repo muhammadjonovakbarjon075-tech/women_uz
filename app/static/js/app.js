@@ -112,6 +112,15 @@
     });
   });
 
+  // Slow forms (AI photo analysis): show that work is in progress and block a second click
+  document.querySelectorAll("form[data-busy-text]").forEach(function (f) {
+    f.addEventListener("submit", function () {
+      var btn = f.querySelector('button[type="submit"]');
+      if (!btn || btn.disabled) return;
+      setTimeout(function () { btn.disabled = true; btn.textContent = f.getAttribute("data-busy-text"); }, 0);
+    });
+  });
+
   // On logout, ask the service worker to forget cached pages
   document.querySelectorAll('form[action$="/kirish/chiqish"]').forEach(function (f) {
     f.addEventListener("submit", function () {

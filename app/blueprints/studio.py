@@ -1,13 +1,15 @@
 import inspect
 from pathlib import Path
 
-from flask import Blueprint, Response, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import select
 
-from ..extensions import db, limiter
+from ..extensions import db, limiter, user_or_ip
 from ..i18n import t
 from ..models import MeasurementProfile
+from ..services import ValidationError
+from ..services import style as style_svc
 from ..studio import garments as G
 from ..studio import guides, render
 from ..studio import simple as S
@@ -43,12 +45,13 @@ def _options(form, garment_key):
         "seam": num("seam", 1.0, 0.5, 2.0),
         "hem": num("hem", 3.0, 1.0, 6.0),
         "flare": num("flare", 4.0, 0.0, 15.0) if garment_key == "dress" else 0.0,
+        "sleeveless": garment_key == "dress" and form.get("sleeve_style") == "none",
     }
 
 
 def _build(g, m, opts):
     if g["key"] == "dress":
-        return g["module"].build(m, flare=opts["flare"])
+        return g["module"].build(m, flare=opts["flare"], sleeveless=opts["sleeveless"])
     return g["module"].build(m)
 
 
@@ -114,18 +117,61 @@ def formulas():
     return render_template("studio/formulas.html", docs=docs)
 
 
+STYLE_KEY = "studio_style"
+
+
+@bp.route("/fason", methods=["GET", "POST"])
+@limiter.limit("4 per minute;12 per day", methods=["POST"], key_func=user_or_ip)
+def style_photo():
+    """Kiyim rasmidan fasonni aniqlash -> eng yaqin andozani o'lcham bo'yicha ochish."""
+    errors, style = {}, None
+    if request.method == "POST":
+        upload = request.files.get("photo")
+        if request.form.get("consent") != "yes":
+            errors["consent"] = "err.photo_consent"
+        try:
+            jpeg = style_svc.prepare_image(upload.read() if upload else b"")
+        except ValidationError as exc:
+            errors.update(exc.errors)
+        if not errors:
+            try:
+                style = style_svc.analyze(jpeg)
+            except style_svc.StyleError as exc:
+                errors["photo"] = f"err.style_{exc.code}"
+            else:
+                session[STYLE_KEY] = style
+        del upload  # the photo is not stored anywhere
+    elif request.args.get("yangi") is None:
+        style = session.get(STYLE_KEY)
+    g = G.GARMENTS[style["garment"]] if style else None
+    return render_template("studio/style.html", errors=errors, style=style, g=g,
+                           preset=style_svc.form_values(style) if style else {}), (400 if errors else 200)
+
+
+def _active_style(slug):
+    style = session.get(STYLE_KEY)
+    wanted = request.args.get("fason") or request.form.get("fason")
+    if wanted and isinstance(style, dict) and style.get("garment") == slug:
+        return style
+    return None
+
+
 @bp.route("/<slug>", methods=["GET", "POST"])
 @limiter.limit("60 per hour", methods=["POST"])
 def garment(slug):
     g = _garment(slug)
     fields = M.GARMENT_FIELDS[g["key"]]
     form = dict(M.example(g["key"]))
-    form.update({"fabric_width": "150", "fold_mode": "auto", "seam": "1", "hem": "3", "flare": "4"})
+    form.update({"fabric_width": "150", "fold_mode": "auto", "seam": "1", "hem": "3", "flare": "4",
+                 "sleeve_style": "sleeve"})
     profile_id = request.args.get("profil", type=int)
     if profile_id and current_user.is_authenticated:
         prof = db.session.get(MeasurementProfile, profile_id)
         if prof and prof.user_id == current_user.id:
             form.update({k: v for k, v in prof.data.items() if k in M.FIELDS})
+    style = _active_style(slug)
+    if style and request.method == "GET":
+        form.update(style_svc.form_values(style))  # the style decides length, sleeves and width
     errors, result = {}, None
     if request.method == "POST":
         form = request.form.to_dict()
@@ -163,9 +209,13 @@ def garment(slug):
                 "layout": lay, "layout_svg": render.layout_svg(lay) if lay else None, "layout_error": layout_error,
                 "widths": L.best_for_widths(pieces, M.FABRIC_WIDTHS, seam=opts["seam"], hem=opts["hem"]),
             }
+    sleeveless = g["key"] == "dress" and form.get("sleeve_style") == "none"
+    steps = g.get("steps_sleeveless", g["steps"]) if sleeveless else g["steps"]
+    tools = g["tools"] + (g.get("tools_sleeveless", []) if sleeveless else [])
     return render_template(
         "studio/garment.html", g=g, slug=slug, fields=[(k, M.FIELDS[k]) for k in fields], form=form,
         errors=errors, result=result, widths=M.FABRIC_WIDTHS, labels=G.CHECK_LABELS, profiles=_profiles(),
+        steps=steps, tools=tools, style=style,
     ), (400 if errors else 200)
 
 

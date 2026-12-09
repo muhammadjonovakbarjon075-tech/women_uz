@@ -13,8 +13,9 @@ from app.studio.i18n import _ru
 def all_content_strings():
     out = []
     for g in G.GARMENTS.values():
-        out += [g["name"], g["desc"], g["avoid"], *g["fabrics"], *g["tools"], *g["warnings"].values()]
-        for a, b in g["steps"]:
+        out += [g["name"], g["desc"], g["avoid"], *g["fabrics"], *g["tools"], *g.get("tools_sleeveless", []),
+                *g["warnings"].values()]
+        for a, b in g["steps"] + g.get("steps_sleeveless", []):
             out += [a, b]
     out += list(G.CHECK_LABELS.values())
     for label, hint, *_ in M.FIELDS.values():

@@ -111,3 +111,14 @@ keyinroq Tailwind'ga o'tish mumkin — tokenlar shu yerda tayyor.
 - **Status nishonlari**: tekshirilmagan (indigo), tasdiqlangan (yashil), rad etilgan (qizil).
 - **Chat**: foydalanuvchi xabari o'ngda (zig'ir foni), maslahatchi xabari chapda (nuqtali chegara — "chok" motivi).
 - Desktop menyusi 1240px dan boshlanadi; undan torroq ekranlarda menyu tugmasi ko'rsatiladi.
+
+## Rasmdan fason (tikuv studiyasi)
+
+- **Kirish bloki** (`.style-feature`): studiya bosh sahifasida o'lcham olish blokidan keyin, xuddi shu to'q binafsha
+  `guide-feature` uslubida; rasmi — kiyim surati → oltin strelka → punktir andoza.
+- **Jarayon chizig'i** (`.style-flow`): 4 ta oltin raqamli qadam (rasm → AI → o'lcham → andoza).
+- **Natija kartochkasi** (`.style-result`, `.style-banner`): to'q binafsha fon, oltin chegara; fason belgilari
+  oltin hoshiyali «chip»lar (`.style-chips`). Har doim «AI tahlili · taxminiy» nishoni va ogohlantirish bor.
+- **Yuklash maydoni**: lilac punktir chegarali katta fayl tanlagich; rozilik belgisi majburiy.
+- Sekin AI so'rovida tugma `data-busy-text` bilan «Tahlil qilinmoqda…» holatiga o'tadi (JS bo'lmasa ham forma ishlaydi).
+- AI andoza chizmaydi: faqat fasonni tasvirlaydi va uzunlik/yeng/kenglikni tanlaydi; andoza tekshirilgan formulalardan.

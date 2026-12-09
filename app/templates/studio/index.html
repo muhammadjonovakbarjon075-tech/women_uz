@@ -30,6 +30,29 @@
   </a>
 </section>
 
+<section class="guide-feature style-feature" aria-labelledby="style-feature-title">
+  <div class="guide-feature-text">
+    <p class="guide-badge"><span aria-hidden="true">✦</span> {{ t('style.feature_badge') }}</p>
+    <h2 id="style-feature-title"><a href="{{ url_for('studio.style_photo') }}">{{ t('style.title') }}</a></h2>
+    <p class="guide-feature-lead">{{ t('style.feature_desc') }}</p>
+    <ul class="guide-facts">
+      <li>{{ t('style.fact1') }}</li>
+      <li>{{ t('style.fact2') }}</li>
+      <li>{{ t('style.fact3') }}</li>
+    </ul>
+    <a class="btn btn--gold btn--large" href="{{ url_for('studio.style_photo') }}">{{ t('style.cta') }}</a>
+  </div>
+  <a class="guide-feature-art style-feature-art" href="{{ url_for('studio.style_photo') }}" tabindex="-1" aria-hidden="true">
+    <svg viewBox="0 0 240 240" focusable="false">
+      <rect x="18" y="30" width="110" height="150" rx="14" class="sf-photo"/>
+      <path class="sf-dress" d="M60 52h26l6 16 14 6-10 22 8 64H42l8-64-10-22 14-6z"/>
+      <path class="sf-arrow" d="M138 105h34m-10-10 10 10-10 10"/>
+      <path class="sf-pattern" d="M186 50l26 8 6 30-8 92h-48l-8-92 6-30z"/>
+      <g class="sf-spark"><path d="M200 22l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M28 196l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g>
+    </svg>
+  </a>
+</section>
+
 <h2 class="section-title section-title--first">{{ t('studio.garments_title') }}</h2>
 <ul class="craft-list">
   {% for slug, g in garments.items() %}

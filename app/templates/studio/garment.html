@@ -11,13 +11,29 @@
   </div>
 </header>
 
+{% if style %}
+  <section class="style-banner" aria-labelledby="style-banner-h">
+    <p class="guide-badge"><span aria-hidden="true">✦</span> {{ t('style.ai_badge') }}</p>
+    <h2 id="style-banner-h">{{ t('style.banner_title') }}</h2>
+    {% if style.summary %}<p>{{ style.summary }}</p>{% endif %}
+    <ul class="style-chips">
+      <li><span>{{ t('style.length') }}</span> {{ t('style.length_' ~ style.length) }}</li>
+      {% if style.garment == 'kuylak' %}<li><span>{{ t('style.sleeve') }}</span> {{ t('style.sleeve_' ~ style.sleeve) }}</li>{% endif %}
+      <li><span>{{ t('style.fit') }}</span> {{ t('style.fit_' ~ style.fit) }}</li>
+    </ul>
+    <p class="hint">{{ t('style.banner_hint') }}</p>
+    <p><a href="{{ url_for('studio.style_photo') }}">← {{ t('style.back_to_photo') }}</a></p>
+  </section>
+{% endif %}
+
 <div class="studio-layout">
   <form class="form-card form-card--flat studio-form" method="post" novalidate id="studio-form">
     {{ csrf() }}
+    {% if style %}<input type="hidden" name="fason" value="1">{% endif %}
     <h2>{{ t('studio.measurements') }}</h2>
     {% if profiles %}
       <p class="hint">{{ t('studio.load_profile') }}:
-        {% for p in profiles %}<a href="{{ url_for('studio.garment', slug=slug, profil=p.id) }}">{{ p.label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+        {% for p in profiles %}<a href="{{ url_for('studio.garment', slug=slug, profil=p.id, fason=1 if style else None) }}">{{ p.label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
     {% endif %}
     {% if errors %}<div class="alert alert--error" role="alert">{{ t('err.form') }}</div>{% endif %}
     <div class="measure-grid">
@@ -65,6 +81,13 @@
     </div>
     <input type="hidden" name="hem" value="{{ form.get('hem', '3') }}">
     {% if g.key == 'dress' %}
+      <div class="field">
+        <label for="f-sleeve_style">{{ t('studio.sleeve_style') }}</label>
+        <select id="f-sleeve_style" name="sleeve_style">
+          <option value="sleeve" {% if form.get('sleeve_style') != 'none' %}selected{% endif %}>{{ t('studio.with_sleeves') }}</option>
+          <option value="none" {% if form.get('sleeve_style') == 'none' %}selected{% endif %}>{{ t('studio.sleeveless') }}</option>
+        </select>
+      </div>
       <div class="field">
         <label for="f-flare">{{ t('studio.flare') }}</label>
         <p class="hint">{{ t('studio.flare_hint') }}</p>
@@ -118,7 +141,7 @@
       <form method="post" action="{{ url_for('studio.pattern_pdf', slug=slug) }}">
         {{ csrf() }}
         {% for key, f in fields %}<input type="hidden" name="{{ key }}" value="{{ form.get(key) }}">{% endfor %}
-        {% for k in ['fabric_width', 'fabric_width_custom', 'fold_mode', 'seam', 'hem', 'flare'] %}<input type="hidden" name="{{ k }}" value="{{ form.get(k, '') }}">{% endfor %}
+        {% for k in ['fabric_width', 'fabric_width_custom', 'fold_mode', 'seam', 'hem', 'flare', 'sleeve_style'] %}<input type="hidden" name="{{ k }}" value="{{ form.get(k, '') }}">{% endfor %}
         <button class="btn" type="submit">{{ t('studio.download_pdf') }}</button>
       </form>
     </div>
@@ -151,10 +174,17 @@
   <section aria-labelledby="steps-h">
     <h2 id="steps-h">{{ t('studio.steps') }}</h2>
     <h3>{{ t('studio.tools') }}</h3>
-    <ul>{% for tool in g.tools %}<li>{{ tool|st }}</li>{% endfor %}</ul>
+    <ul>{% for tool in tools %}<li>{{ tool|st }}</li>{% endfor %}</ul>
     <ol class="steps-list">
-      {% for title, text in g.steps %}<li><strong>{{ title|st }}.</strong> {{ text|st }}</li>{% endfor %}
+      {% for title, text in steps %}<li><strong>{{ title|st }}.</strong> {{ text|st }}</li>{% endfor %}
     </ol>
+    {% if style and style.extra_steps %}
+      <h3>{{ t('style.extra_steps') }}</h3>
+      <p class="hint">{{ t('style.extra_steps_hint') }}</p>
+      <ol class="steps-list steps-list--extra">
+        {% for s in style.extra_steps %}<li>{{ s }}</li>{% endfor %}
+      </ol>
+    {% endif %}
     <p><a href="{{ url_for('academy.craft', slug=g.academy) }}">{{ t('studio.academy_link') }} →</a></p>
   </section>
 

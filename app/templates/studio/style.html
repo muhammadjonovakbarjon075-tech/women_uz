@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import csrf with context %}
+{% block title %}{{ t('style.title') }} — {{ t('module.studio') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('studio.index') }}">← {{ t('module.studio') }}</a></p>
+<header class="page-head">
+  <div>
+    <p class="eyebrow">{{ t('module.studio') }}</p>
+    <h1>{{ t('style.title') }}</h1>
+    <p class="lead">{{ t('style.lead') }}</p>
+  </div>
+</header>
+
+<ol class="style-flow" aria-label="{{ t('style.how') }}">
+  <li><span class="style-flow-n">1</span>{{ t('style.flow1') }}</li>
+  <li><span class="style-flow-n">2</span>{{ t('style.flow2') }}</li>
+  <li><span class="style-flow-n">3</span>{{ t('style.flow3') }}</li>
+  <li><span class="style-flow-n">4</span>{{ t('style.flow4') }}</li>
+</ol>
+
+{% if style %}
+  <section class="style-result" aria-labelledby="style-res-h">
+    <p class="guide-badge"><span aria-hidden="true">✦</span> {{ t('style.ai_badge') }}</p>
+    <h2 id="style-res-h">{{ t('style.result_title', name=g.name|st) }}</h2>
+    {% if style.summary %}<p class="style-summary">{{ style.summary }}</p>{% endif %}
+    <ul class="style-chips">
+      <li><span>{{ t('style.length') }}</span> {{ t('style.length_' ~ style.length) }}</li>
+      {% if style.garment == 'kuylak' %}<li><span>{{ t('style.sleeve') }}</span> {{ t('style.sleeve_' ~ style.sleeve) }}</li>{% endif %}
+      <li><span>{{ t('style.fit') }}</span> {{ t('style.fit_' ~ style.fit) }}</li>
+    </ul>
+    {% if style.fabrics %}<p><strong>{{ t('style.fabrics') }}:</strong> {{ style.fabrics|join(', ') }}</p>{% endif %}
+    {% if style.details %}
+      <h3>{{ t('style.details') }}</h3>
+      <p class="hint">{{ t('style.details_hint') }}</p>
+      <ul>{% for d in style.details %}<li>{{ d }}</li>{% endfor %}</ul>
+    {% endif %}
+    <div class="style-next">
+      <h3>{{ t('style.next_title') }}</h3>
+      <p>{{ t('style.next_text') }}</p>
+      <a class="btn btn--gold btn--large" href="{{ url_for('studio.garment', slug=style.garment, fason=1) }}">{{ t('style.open_pattern') }} →</a>
+    </div>
+    <p class="notice">{{ t('style.disclaimer') }}</p>
+    <p><a href="{{ url_for('studio.style_photo', yangi=1) }}">{{ t('style.another') }}</a></p>
+  </section>
+{% else %}
+  <form class="form-card form-card--flat style-form" method="post" enctype="multipart/form-data" novalidate data-busy-text="{{ t('style.busy') }}">
+    {{ csrf() }}
+    {% if errors %}<div class="alert alert--error" role="alert">{{ t(errors.get('photo') or errors.get('consent') or 'err.form') }}</div>{% endif %}
+    <div class="field{% if errors.get('photo') %} field--invalid{% endif %}">
+      <label for="f-photo">{{ t('style.photo') }}</label>
+      <p class="hint" id="h-photo">{{ t('style.photo_hint') }}</p>
+      <input id="f-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="h-photo" required>
+    </div>
+    <ul class="style-tips">
+      <li>{{ t('style.tip1') }}</li>
+      <li>{{ t('style.tip2') }}</li>
+      <li>{{ t('style.tip3') }}</li>
+    </ul>
+    <label class="check{% if errors.get('consent') %} field--invalid{% endif %}">
+      <input type="checkbox" name="consent" value="yes" required> {{ t('style.consent') }}
+    </label>
+    <button class="btn btn--large btn--block" type="submit">{{ t('style.submit') }}</button>
+    <p class="hint">{{ t('style.limits') }}</p>
+  </form>
+{% endif %}
+
+<section class="style-supported" aria-labelledby="style-sup-h">
+  <h2 id="style-sup-h">{{ t('style.supported_title') }}</h2>
+  <p>{{ t('style.supported_text') }}</p>
+</section>
+{% endblock %}

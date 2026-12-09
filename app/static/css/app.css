@@ -1069,3 +1069,40 @@ hr.stitch {
 .measure-feature-art .mf-line line { stroke: #E6C25C; stroke-width: 3; stroke-dasharray: 6 5; }
 .measure-feature-art .mf-num circle { fill: #E6C25C; }
 .measure-feature-art .mf-num text { fill: #1D1238; font: 700 13px var(--font-body); text-anchor: middle; }
+
+/* studio: photo of a style -> nearest pattern by your measurements */
+.style-feature { margin-top: 18px; }
+.style-feature-art { width: min(100%, 250px); border-radius: 28px; padding: 16px; }
+.style-feature-art svg { width: 100%; height: auto; display: block; }
+.style-feature-art .sf-photo { fill: rgb(255 255 255 / .1); stroke: rgb(255 255 255 / .4); stroke-width: 2; }
+.style-feature-art .sf-dress { fill: #B9A2F2; stroke: #F6F1FF; stroke-width: 1.5; }
+.style-feature-art .sf-arrow { fill: none; stroke: #E6C25C; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.style-feature-art .sf-pattern { fill: none; stroke: #E6C25C; stroke-width: 2.5; stroke-dasharray: 7 5; }
+.style-feature-art .sf-spark path { fill: #E6C25C; }
+
+.style-flow { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.style-flow li { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--line); font-weight: 600; }
+.style-flow-n { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--zafaron); color: var(--on-zafaron); font-weight: 700; }
+.style-form { max-width: 640px; }
+.style-form input[type=file] { width: 100%; min-height: var(--tap); padding: 10px; border: 2px dashed var(--lilac);
+  border-radius: var(--radius); background: var(--lilac-soft); font: inherit; }
+.style-tips { margin: 6px 0 14px; padding-left: 20px; color: var(--muted); }
+.style-result, .style-banner { padding: clamp(18px, 4vw, 28px); border-radius: var(--radius-lg); color: #F6F1FF;
+  background: radial-gradient(120% 140% at 100% 0%, #6A3DC2 0%, rgb(106 61 194 / 0) 55%),
+              linear-gradient(135deg, #1D1238 0%, #2E1A5C 55%, #3E2580 100%);
+  border: 1px solid rgb(230 194 92 / .55); margin-bottom: 18px; }
+.style-result h2, .style-result h3, .style-banner h2 { color: #FFFFFF; }
+.style-result a:not(.btn), .style-banner a:not(.btn) { color: #F3D98A; }
+.style-result .hint, .style-banner .hint { color: #D9CCF7; }
+.style-result .notice { color: var(--text); }
+.style-summary { font-size: 1.08rem; max-width: 62ch; }
+.style-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 10px 0 14px; }
+.style-chips li { padding: 6px 12px; border-radius: 999px; background: rgb(255 255 255 / .1);
+  border: 1px solid rgb(230 194 92 / .45); font-weight: 600; }
+.style-chips span { color: #F3D98A; font-weight: 500; margin-right: 4px; }
+.style-next { margin: 16px 0; padding: 14px 16px; border-radius: var(--radius); background: rgb(255 255 255 / .08); }
+.style-supported { margin-top: 22px; }
+.steps-list--extra li::marker { color: var(--gold-text); }

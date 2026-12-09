@@ -78,7 +78,7 @@ def _body(m: Measurements, *, front: bool, flare: float):
     return pts, kinds, armhole, neck
 
 
-def build(m: Measurements, *, flare: float = 4.0) -> dict:
+def build(m: Measurements, *, flare: float = 4.0, sleeveless: bool = False) -> dict:
     front_pts, front_kinds, front_arm, front_neck = _body(m, front=True, flare=flare)
     back_pts, back_kinds, back_arm, back_neck = _body(m, front=False, flare=flare)
     armhole_len = polyline_length(front_arm) + polyline_length(back_arm)
@@ -117,15 +117,19 @@ def build(m: Measurements, *, flare: float = 4.0) -> dict:
                    grain=((sleeve_w / 2, cap_h + 3), (sleeve_w / 2, m.sleeve_length - 5)),
                    notes=["2 dona (juft) kesiladi"])
 
+    # bo'yin o'mizining to'liq aylanasi: (old yarmi + orqa yarmi) × 2.
+    # Boshdan o'tishi uchun taxminan 56–60 sm kerak; aks holda kesik/zamok kerak.
+    neck_opening = round(2 * (polyline_length(front_neck) + polyline_length(back_neck)), 1)
+    warnings = ["neck_small"] if neck_opening < 56 else []
+    if sleeveless:
+        # Yengsiz: qo'ltiq o'mizlari qiyiq tasma (beyka) bilan ishlov beriladi, yeng bo'lagi kesilmaydi.
+        return {"pieces": [front, back], "warnings": warnings,
+                "checks": {"armhole_len": round(armhole_len, 1), "neck_opening": neck_opening}}
+
     checks = {
         "armhole_len": round(armhole_len, 1),
         "sleeve_cap_len": round(cap_len, 1),
         "sleeve_cap_height": round(cap_h, 1),
-        # bo'yin o'mizining to'liq aylanasi: (old yarmi + orqa yarmi) × 2
-        "neck_opening": round(2 * (polyline_length(front_neck) + polyline_length(back_neck)), 1),
+        "neck_opening": neck_opening,
     }
-    warnings = []
-    # Boshdan o'tishi uchun bo'yin o'mizi taxminan 56–60 sm bo'lishi kerak; aks holda kesik/zamok kerak
-    if checks["neck_opening"] < 56:
-        warnings.append("neck_small")
     return {"pieces": [front, back, sleeve], "checks": checks, "warnings": warnings}
