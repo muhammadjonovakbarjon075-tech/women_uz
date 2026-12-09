@@ -1,3 +1,4 @@
+import html
 import math
 
 import pytest
@@ -137,22 +138,80 @@ def test_piece_wider_than_fabric_raises():
         L.layout([wide], fabric_width=150, folded=False)
 
 
+def _inside(pt, poly):
+    """Nuqta ko'pburchak ichidami (ray casting)."""
+    x, y = pt
+    inside = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
+def _assert_no_overlap(res, label):
+    """Bo'laklarning haqiqiy konturlari ustma-ust tushmaydi va mato ichida qoladi (0.5 sm to'r bilan tekshiriladi)."""
+    placed = res["placed"]
+    for p in placed:
+        for x, y in p.outline:
+            assert -1e-6 <= x <= res["usable_width"] + 1e-6 and y >= -1e-6, label
+    for i, a in enumerate(placed):
+        for b in placed[i + 1:]:
+            x0, y0 = max(a.x, b.x), max(a.y, b.y)
+            x1, y1 = min(a.x + a.w, b.x + b.w), min(a.y + a.h, b.y + b.h)
+            if x1 <= x0 or y1 <= y0:
+                continue
+            yy = y0 + 0.25
+            while yy < y1:
+                xx = x0 + 0.25
+                while xx < x1:
+                    assert not (_inside((xx, yy), a.outline) and _inside((xx, yy), b.outline)), (label, a.piece.key, b.piece.key)
+                    xx += 0.5
+                yy += 0.5
+
+
 def test_pieces_never_overlap_and_stay_inside():
     for garment, mod in (("dress", dress), ("skirt", skirt), ("pants", pants)):
         pieces = mod.build(m(garment))["pieces"]
-        for width in (110, 150):
+        for width in (90, 110, 140, 150, 160):
+            for folded in (True, False):
+                for directional in (False, True):
+                    try:
+                        res = L.layout(pieces, fabric_width=width, folded=folded, directional=directional)
+                    except L.LayoutError:
+                        continue
+                    _assert_no_overlap(res, (garment, width, folded, directional))
+
+
+def test_fold_pieces_stay_on_the_fold():
+    for garment, mod in (("dress", dress), ("skirt", skirt)):
+        res = L.layout(mod.build(m(garment))["pieces"], fabric_width=150, folded=True)
+        for p in res["placed"]:
+            if p.piece.on_fold:
+                assert abs(p.x) < 1e-6 and min(x for x, _ in p.outline) < 1e-6
+
+
+def test_shape_nesting_never_uses_more_fabric_and_often_less():
+    saved = 0
+    for garment, mod in (("dress", dress), ("pants", pants)):
+        pieces = mod.build(m(garment))["pieces"]
+        for width in (110, 140, 150, 160):
             for folded in (True, False):
                 try:
-                    res = L.layout(pieces, fabric_width=width, folded=folded)
+                    box = L.layout(pieces, fabric_width=width, folded=folded, shapes=False)
                 except L.LayoutError:
                     continue
-                boxes = [(p.x, p.y, p.x + p.w, p.y + p.h) for p in res["placed"]]
-                for x0, y0, x1, y1 in boxes:
-                    assert x0 >= -1e-6 and x1 <= res["usable_width"] + 1e-6
-                for i, a in enumerate(boxes):
-                    for b in boxes[i + 1:]:
-                        overlap = min(a[2], b[2]) - max(a[0], b[0]) > 1e-6 and min(a[3], b[3]) - max(a[1], b[1]) > 1e-6
-                        assert not overlap, (garment, width, folded)
+                shape = L.layout(pieces, fabric_width=width, folded=folded)
+                assert shape["length_cm"] <= box["length_cm"]
+                saved += box["length_cm"] - shape["length_cm"]
+    assert saved >= 50  # e.g. trousers on 140 cm single layer: 220 -> 130 cm
+
+
+def test_directional_fabric_is_never_flipped():
+    pieces = pants.build(m("pants"))["pieces"]
+    res = L.layout(pieces, fabric_width=140, folded=False, directional=True)
+    assert not any(p.flipped for p in res["placed"])
+    free = L.layout(pieces, fabric_width=140, folded=False)
+    assert free["length_cm"] <= res["length_cm"]
 
 
 def test_wider_fabric_never_needs_more():
@@ -242,3 +301,29 @@ def test_old_upcoming_links_redirect(client):
 
 def test_polyline_length():
     assert polyline_length([(0, 0), (3, 4), (3, 10)]) == 11
+
+
+def test_fitted_dress_waist_follows_measurements():
+    mm = m("dress")
+    side, dart = dress.waist_shaping(mm)
+    built = dress.build(mm, fitted=True)
+    # four quarters: bust + ease minus all shaping = waist + 4 cm ease
+    q = mm.bust / 4 + dress.BUST_EASE / 4
+    assert abs(4 * (q - side - dart) - (mm.waist + dress.WAIST_EASE)) < 0.05 or dart == dress.MAX_WAIST_DART
+    front, back = built["pieces"][:2]
+    assert len(front.marks) == 4 and len(back.marks) == 4  # diamond darts
+    assert built["warnings"] == ["side_zip"] and built["checks"]["waist_dart"] == round(dart, 1)
+    loose = dress.build(mm)
+    assert loose["pieces"][0].marks == [] and "waist_dart" not in loose["checks"]
+
+
+def test_fitted_dress_steps_and_page(client):
+    data = dict(FORM, silhouette="fitted")
+    page = html.unescape(client.post("/studiya/kuylak", data=data).data.decode())
+    assert "Bel vitochkalari" in page and "Kiyib ko'rish (primerka)" in page and "Yashirin zamok (35–40 sm)" in page
+    assert "Yon choklar va zamok" in page
+    titles = ("Belgilar", "Bel vitochkalari", "Kiyib ko'rish (primerka)", "Yon choklar va zamok", "Etak va yeng uchi")
+    order = [page.index(f"<strong>{s}.</strong>") for s in titles]
+    assert order == sorted(order)
+    pdf = client.post("/studiya/kuylak/andoza.pdf", data=data)
+    assert pdf.status_code == 200 and pdf.data[:4] == b"%PDF"

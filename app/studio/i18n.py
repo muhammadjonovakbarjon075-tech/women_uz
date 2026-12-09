@@ -25,7 +25,7 @@ def st(text):
     return _ru().get(text, text)
 
 
-_SVG_WORDS = [("BUKLAMA", "СГИБ"), (" · buklamaga", " · на сгиб"), ("(buklangan: ", "(в сгибе: "),
+_SVG_WORDS = [("BUKLAMA", "СГИБ"), ("(teskari)", "(перевёрнуто)"), (" · buklamaga", " · на сгиб"), ("(buklangan: ", "(в сгибе: "),
               (" sm mato)", " см ткань)"), (" sm<", " см<"), (" sm (", " см (")]
 
 

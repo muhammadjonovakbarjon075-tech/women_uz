@@ -25,7 +25,8 @@
     {% if style.summary %}<p class="style-summary">{{ style.summary }}</p>{% endif %}
     <ul class="style-chips">
       <li><span>{{ t('style.length') }}</span> {{ t('style.length_' ~ style.length) }}</li>
-      {% if style.garment == 'kuylak' %}<li><span>{{ t('style.sleeve') }}</span> {{ t('style.sleeve_' ~ style.sleeve) }}</li>{% endif %}
+      {% if style.garment == 'kuylak' %}<li><span>{{ t('style.sleeve') }}</span> {{ t('style.sleeve_' ~ style.sleeve) }}</li>
+      <li><span>{{ t('style.waist') }}</span> {{ t('style.waist_' ~ (style.waist or 'erkin')) }}</li>{% endif %}
       <li><span>{{ t('style.fit') }}</span> {{ t('style.fit_' ~ style.fit) }}</li>
     </ul>
     {% if style.fabrics %}<p><strong>{{ t('style.fabrics') }}:</strong> {{ style.fabrics|join(', ') }}</p>{% endif %}

@@ -799,5 +799,14 @@
   "err.style_not_configured": "Fason tahlili hali sozlanmagan. Admin AI kalitini qo'shishi kerak.",
   "err.style_unavailable": "AI hozir band. Bir ozdan keyin qayta urinib ko'ring.",
   "err.style_not_garment": "Rasmda ko'ylak, yubka yoki shim topilmadi. Kiyim aniq ko'ringan boshqa rasm yuklang.",
-  "style.busy": "Tahlil qilinmoqda… 10–30 soniya kuting"
+  "style.busy": "Tahlil qilinmoqda… 10–30 soniya kuting",
+  "studio.directional": "Matoda yo'nalish bor (gul, tuk yoki bir tomonga qaragan naqsh)",
+  "studio.directional_hint": "Belgilansa, hamma bo'lak bir tomonga qaraydi. Belgilanmasa, mato tejash uchun ba'zi bo'laklar teskari qo'yilishi mumkin.",
+  "studio.silhouette": "Siluet",
+  "studio.silhouette_free": "Erkin (keng, vitochkasiz)",
+  "studio.silhouette_fitted": "Belga moslangan (vitochkali, yon zamokli)",
+  "studio.layout_flip_hint": "«Teskari» — bo'lak boshi pastga qaratib qo'yilgan: ip yo'nalishi o'zgarmaydi, mato tejaladi. Yo'nalishli matoda bunday qo'ymang — yuqoridagi belgini qo'ying.",
+  "style.waist": "Bel:",
+  "style.waist_belli": "belga moslangan",
+  "style.waist_erkin": "erkin"
 }

@@ -36,8 +36,10 @@ GARMENTS = {
             ("Etak", "Etakni 1 sm + 2 sm bukib tiking."),
             ("Yakuniy dazmol", "Barcha choklarni dazmollang. Tayyor!"),
         ],
+        "tools_fitted": ["Yashirin zamok (35–40 sm) va yashirin zamok panjasi"],
         "warnings": {
             "neck_small": "Bo'yin o'mizi boshdan o'tish uchun tor bo'lishi mumkin. Orqa o'rtada 10–12 sm kesik ochib, tugma va halqa (petlya) bilan yoping yoki bo'yin o'mizini kengaytiring.",
+            "side_zip": "Belga moslangan ko'ylak boshdan o'tishi uchun chap yon chokka 35–40 sm yashirin zamok qo'yiladi. Bel vitochkalari andozada rombsimon chiziq bilan ko'rsatilgan.",
         },
         "academy": "tikuvchilik",
     },
@@ -85,7 +87,34 @@ GARMENTS = {
     },
 }
 
+FITTED_STEPS = {
+    "dart": ("Bel vitochkalari", "Andozadagi rombsimon vitochkalarni bo'r bilan matoga o'tkazing. Vitochkani o'rtasidan buklab, uchidan belgacha va beldan pastki uchigacha tiking; uchlarida ipni tugun qiling. O'rtaga qaratib dazmollang."),
+    "fitting": ("Kiyib ko'rish (primerka)", "Yon choklarni yirik chok bilan smetka qiling va kiyib ko'ring. Bel va ko'krak tanaga yopishib qolmasin, lekin bo'sh ham turmasin; kerak bo'lsa yon chokdan 0,5–1 sm toraytiring yoki bo'shating. Belgilarni bo'r bilan tuzating."),
+    "side": ("Yon choklar va zamok", "O'ng yon chokni to'liq tiking. Chap yon chokda qo'ltiqdan 4 sm pastdan boshlab 35–40 sm joy qoldiring va unga yashirin zamok o'rnating, qolganini tiking. Choklarni yo'rmang va dazmollang."),
+    "side_sleeve": ("Yon choklar va zamok", "O'ng tomonda yeng chokini va yon chokni bir yo'la tiking. Chap tomonda yeng choki va yon chokni qo'ltiqdan 4 sm pastgacha tiking, so'ng 35–40 sm zamok joyini qoldirib etakkacha davom eting. Yashirin zamokni o'rnating, choklarni yo'rmang va dazmollang."),
+}
+
+
+def dress_steps(g: dict, *, sleeveless: bool, fitted: bool) -> list[tuple[str, str]]:
+    """Ko'ylakning tikish tartibi: yengli/yengsiz va erkin/belga moslangan variantlar uchun."""
+    steps = list(g["steps_sleeveless"] if sleeveless else g["steps"])
+    if not fitted:
+        return steps
+    out = []
+    for title, text in steps:
+        if title == "Yon choklar":
+            out.append(FITTED_STEPS["fitting"])
+            out.append(FITTED_STEPS["side" if sleeveless else "side_sleeve"])
+            continue
+        out.append((title, text))
+        if title == "Belgilar":
+            out.append(FITTED_STEPS["dart"])
+    return out
+
+
 CHECK_LABELS = {
+    "waist_side": "Beldan yon chokda olinadi (har chorakda)",
+    "waist_dart": "Bel vitochkasi kengligi (old va orqa)",
     "armhole_len": "Yeng o'mizi uzunligi (old + orqa)",
     "sleeve_cap_len": "Yeng boshi uzunligi",
     "sleeve_cap_height": "Yeng boshi balandligi",

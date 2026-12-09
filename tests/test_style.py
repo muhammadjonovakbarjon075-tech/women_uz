@@ -78,9 +78,11 @@ def test_sanitize_rejects_non_garments(raw):
 
 
 def test_form_values_follow_style():
-    assert S.form_values(S.sanitize(GOOD)) == {"dress_length": "100", "flare": "9", "sleeve_style": "none"}
-    short = S.form_values(S.sanitize(dict(GOOD, sleeve="kalta", length="maxi", fit="tor")))
-    assert short == {"dress_length": "135", "flare": "1", "sleeve_style": "sleeve", "sleeve_length": "22"}
+    assert S.form_values(S.sanitize(GOOD)) == {"dress_length": "100", "flare": "9", "sleeve_style": "none",
+                                                "silhouette": "free"}
+    short = S.form_values(S.sanitize(dict(GOOD, sleeve="kalta", length="maxi", fit="tor", waist="belli")))
+    assert short == {"dress_length": "135", "flare": "1", "sleeve_style": "sleeve", "sleeve_length": "22",
+                     "silhouette": "fitted"}
     assert S.form_values(S.sanitize(dict(GOOD, garment="yubka", length="midi"))) == {"skirt_length": "75"}
     pants = S.form_values(S.sanitize(dict(GOOD, garment="shim", length="midi", fit="keng")))
     assert pants == {"pants_length": "88", "bottom": "54"}
@@ -178,6 +180,7 @@ def test_full_flow_photo_to_sleeveless_pattern(client, monkeypatch):
     assert "Andoza siz yuklagan fasonga moslandi" in page
     assert 'name="dress_length" inputmode="decimal" value="100"' in page
     assert '<option value="none" selected>' in page
+    assert '<option value="free" selected>' in page  # GOOD has no "waist" -> free silhouette
 
     # calculate with the user's own measurements: no sleeve piece, sleeveless steps and AI extra steps
     data = dict(FORM, sleeve_style="none", flare="9", fason="1")
@@ -206,3 +209,11 @@ def test_russian_style_page(client):
     client.post("/til/ru")
     page = html.unescape(client.get("/studiya/fason").data.decode())
     assert "Фасон по фото" in page and "Rasmdan fason" not in page
+
+
+def test_fitted_style_preselects_fitted_silhouette(client, monkeypatch):
+    monkeypatch.setattr(S, "analyze", lambda jpeg: S.sanitize(dict(GOOD, waist="belli", sleeve="kalta")))
+    page = html.unescape(upload(client).data.decode())
+    assert "belga moslangan" in page
+    page = html.unescape(client.get("/studiya/kuylak?fason=1").data.decode())
+    assert '<option value="fitted" selected>' in page and 'name="sleeve_length" inputmode="decimal" value="22"' in page

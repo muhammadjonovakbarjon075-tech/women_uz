@@ -122,3 +122,10 @@ keyinroq Tailwind'ga o'tish mumkin — tokenlar shu yerda tayyor.
 - **Yuklash maydoni**: lilac punktir chegarali katta fayl tanlagich; rozilik belgisi majburiy.
 - Sekin AI so'rovida tugma `data-busy-text` bilan «Tahlil qilinmoqda…» holatiga o'tadi (JS bo'lmasa ham forma ishlaydi).
 - AI andoza chizmaydi: faqat fasonni tasvirlaydi va uzunlik/yeng/kenglikni tanlaydi; andoza tekshirilgan formulalardan.
+
+## Mato tejash va qolip
+
+- **Shakl bo'yicha joylashtirish**: bo'laklar haqiqiy konturi bo'yicha bir-biriga «kiydiriladi»; 180° teskari qo'yilgan
+  bo'lak chizmada ikkinchi qatorda «(teskari)» deb yoziladi. Yo'nalishli mato belgilansa, hamma bo'lak bir tomonga qaraydi.
+- **Belga moslangan ko'ylak**: rombsimon bel vitochkalari andozada (ekranda va PDF'da) ingichka chiziq bilan;
+  tikish tartibiga «Bel vitochkalari» va «Kiyib ko'rish (primerka)» qadamlari qo'shiladi.

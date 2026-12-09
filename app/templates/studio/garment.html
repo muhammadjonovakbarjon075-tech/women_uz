@@ -18,7 +18,8 @@
     {% if style.summary %}<p>{{ style.summary }}</p>{% endif %}
     <ul class="style-chips">
       <li><span>{{ t('style.length') }}</span> {{ t('style.length_' ~ style.length) }}</li>
-      {% if style.garment == 'kuylak' %}<li><span>{{ t('style.sleeve') }}</span> {{ t('style.sleeve_' ~ style.sleeve) }}</li>{% endif %}
+      {% if style.garment == 'kuylak' %}<li><span>{{ t('style.sleeve') }}</span> {{ t('style.sleeve_' ~ style.sleeve) }}</li>
+      <li><span>{{ t('style.waist') }}</span> {{ t('style.waist_' ~ (style.waist or 'erkin')) }}</li>{% endif %}
       <li><span>{{ t('style.fit') }}</span> {{ t('style.fit_' ~ style.fit) }}</li>
     </ul>
     <p class="hint">{{ t('style.banner_hint') }}</p>
@@ -79,8 +80,20 @@
         </select>
       </div>
     </div>
+    <label class="check">
+      <input type="checkbox" name="directional" value="1" {% if form.get('directional') == '1' %}checked{% endif %}>
+      {{ t('studio.directional') }}
+    </label>
+    <p class="hint">{{ t('studio.directional_hint') }}</p>
     <input type="hidden" name="hem" value="{{ form.get('hem', '3') }}">
     {% if g.key == 'dress' %}
+      <div class="field">
+        <label for="f-silhouette">{{ t('studio.silhouette') }}</label>
+        <select id="f-silhouette" name="silhouette">
+          <option value="free" {% if form.get('silhouette') != 'fitted' %}selected{% endif %}>{{ t('studio.silhouette_free') }}</option>
+          <option value="fitted" {% if form.get('silhouette') == 'fitted' %}selected{% endif %}>{{ t('studio.silhouette_fitted') }}</option>
+        </select>
+      </div>
       <div class="field">
         <label for="f-sleeve_style">{{ t('studio.sleeve_style') }}</label>
         <select id="f-sleeve_style" name="sleeve_style">
@@ -141,7 +154,7 @@
       <form method="post" action="{{ url_for('studio.pattern_pdf', slug=slug) }}">
         {{ csrf() }}
         {% for key, f in fields %}<input type="hidden" name="{{ key }}" value="{{ form.get(key) }}">{% endfor %}
-        {% for k in ['fabric_width', 'fabric_width_custom', 'fold_mode', 'seam', 'hem', 'flare', 'sleeve_style'] %}<input type="hidden" name="{{ k }}" value="{{ form.get(k, '') }}">{% endfor %}
+        {% for k in ['fabric_width', 'fabric_width_custom', 'fold_mode', 'seam', 'hem', 'flare', 'sleeve_style', 'silhouette'] %}<input type="hidden" name="{{ k }}" value="{{ form.get(k, '') }}">{% endfor %}
         <button class="btn" type="submit">{{ t('studio.download_pdf') }}</button>
       </form>
     </div>
@@ -166,6 +179,7 @@
     <section aria-labelledby="lay-h">
       <h2 id="lay-h">{{ t('studio.layout') }}</h2>
       <p class="hint">{{ t('studio.layout_hint') }}</p>
+      {% if result.layout.placed|selectattr('flipped')|list %}<p class="hint">{{ t('studio.layout_flip_hint') }}</p>{% endif %}
       <div class="layout-wrap">{{ result.layout_svg|st_svg|safe }}</div>
     </section>
   {% endif %}

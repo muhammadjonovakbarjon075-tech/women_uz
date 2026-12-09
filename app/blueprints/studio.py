@@ -46,12 +46,14 @@ def _options(form, garment_key):
         "hem": num("hem", 3.0, 1.0, 6.0),
         "flare": num("flare", 4.0, 0.0, 15.0) if garment_key == "dress" else 0.0,
         "sleeveless": garment_key == "dress" and form.get("sleeve_style") == "none",
+        "fitted": garment_key == "dress" and form.get("silhouette") == "fitted",
+        "directional": form.get("directional") == "1",
     }
 
 
 def _build(g, m, opts):
     if g["key"] == "dress":
-        return g["module"].build(m, flare=opts["flare"], sleeveless=opts["sleeveless"])
+        return g["module"].build(m, flare=opts["flare"], sleeveless=opts["sleeveless"], fitted=opts["fitted"])
     return g["module"].build(m)
 
 
@@ -163,7 +165,7 @@ def garment(slug):
     fields = M.GARMENT_FIELDS[g["key"]]
     form = dict(M.example(g["key"]))
     form.update({"fabric_width": "150", "fold_mode": "auto", "seam": "1", "hem": "3", "flare": "4",
-                 "sleeve_style": "sleeve"})
+                 "sleeve_style": "sleeve", "silhouette": "free"})
     profile_id = request.args.get("profil", type=int)
     if profile_id and current_user.is_authenticated:
         prof = db.session.get(MeasurementProfile, profile_id)
@@ -189,7 +191,8 @@ def garment(slug):
                     for folded in (True, False):
                         try:
                             candidates.append(L.layout(pieces, fabric_width=opts["fabric_width"], folded=folded,
-                                                       seam=opts["seam"], hem=opts["hem"]))
+                                                       seam=opts["seam"], hem=opts["hem"],
+                                                       directional=opts["directional"]))
                         except L.LayoutError:
                             pass
                     if not candidates:
@@ -197,7 +200,7 @@ def garment(slug):
                     lay = min(candidates, key=lambda r: (r["length_cm"], not r["folded"]))
                 else:
                     lay = L.layout(pieces, fabric_width=opts["fabric_width"], folded=opts["fold_mode"] == "folded",
-                                   seam=opts["seam"], hem=opts["hem"])
+                                   seam=opts["seam"], hem=opts["hem"], directional=opts["directional"])
                 layout_error = None
             except L.LayoutError as exc:
                 lay, layout_error = None, str(exc)
@@ -207,11 +210,14 @@ def garment(slug):
                 "pieces": [(p, render.piece_svg(p, seam=opts["seam"], hem=opts["hem"], color=render.PIECE_COLORS[i % 5]))
                            for i, p in enumerate(pieces)],
                 "layout": lay, "layout_svg": render.layout_svg(lay) if lay else None, "layout_error": layout_error,
-                "widths": L.best_for_widths(pieces, M.FABRIC_WIDTHS, seam=opts["seam"], hem=opts["hem"]),
+                "widths": L.best_for_widths(pieces, M.FABRIC_WIDTHS, seam=opts["seam"], hem=opts["hem"],
+                                            directional=opts["directional"]),
             }
     sleeveless = g["key"] == "dress" and form.get("sleeve_style") == "none"
-    steps = g.get("steps_sleeveless", g["steps"]) if sleeveless else g["steps"]
-    tools = g["tools"] + (g.get("tools_sleeveless", []) if sleeveless else [])
+    fitted = g["key"] == "dress" and form.get("silhouette") == "fitted"
+    steps = G.dress_steps(g, sleeveless=sleeveless, fitted=fitted) if g["key"] == "dress" else g["steps"]
+    tools = (g["tools"] + (g.get("tools_sleeveless", []) if sleeveless else [])
+             + (g.get("tools_fitted", []) if fitted else []))
     return render_template(
         "studio/garment.html", g=g, slug=slug, fields=[(k, M.FIELDS[k]) for k in fields], form=form,
         errors=errors, result=result, widths=M.FABRIC_WIDTHS, labels=G.CHECK_LABELS, profiles=_profiles(),

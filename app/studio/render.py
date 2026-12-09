@@ -66,10 +66,14 @@ def layout_svg(result: dict) -> str:
     for pl in result["placed"]:
         color = PIECE_COLORS[names.setdefault(pl.piece.key, len(names)) % len(PIECE_COLORS)]
         parts.append(f'<path d="{_path(pl.outline)}" fill="{color}" fill-opacity="0.15" stroke="{color}" stroke-width="0.4"/>')
-        fs = max(2.5, min(5, pl.w / 7))
-        label = pl.piece.name + (" (90°)" if pl.rotated else "")
-        parts.append(f'<text x="{pl.x + pl.w / 2:.1f}" y="{pl.y + pl.h / 2:.1f}" font-size="{fs:.1f}" text-anchor="middle" '
-                     f'fill="{color}" font-weight="700">{label}</text>')
+        fs = max(2.0, min(4.5, pl.w / (len(pl.piece.name) * 0.62 + 1)))
+        cx, cy = pl.x + pl.w / 2, pl.y + pl.h / 2
+        parts.append(f'<text x="{cx:.1f}" y="{cy:.1f}" font-size="{fs:.1f}" text-anchor="middle" '
+                     f'fill="{color}" font-weight="700">{pl.piece.name}</text>')
+        note = " · ".join(n for n, on in (("(90°)", pl.rotated), ("(teskari)", pl.flipped)) if on)
+        if note:
+            parts.append(f'<text x="{cx:.1f}" y="{cy + fs * 1.2:.1f}" font-size="{fs * 0.8:.1f}" text-anchor="middle" '
+                         f'fill="{color}">{note}</text>')
     parts.append(f'<text x="{W / 2:.1f}" y="-2.5" class="dim" text-anchor="middle">{result["usable_width"]:.0f} sm'
                  f'{" (buklangan: " + str(result["fabric_width"]) + " sm mato)" if result["folded"] else ""}</text>')
     parts.append(f'<text x="{W + 2:.1f}" y="{L / 2:.1f}" class="dim" transform="rotate(90 {W + 2:.1f} {L / 2:.1f})" text-anchor="middle">{L} sm</text>')
@@ -161,6 +165,11 @@ def pattern_pdf(pieces: list[Piece], *, seam: float, hem: float, title: str, fon
                 stitch = [to_page(q) for q in p.points]
                 pdf.polyline(stitch + [stitch[0]])
                 pdf.set_dash_pattern()
+                pdf.set_line_width(0.3)
+                for a, b in p.marks:  # vitochkalar
+                    a, b = to_page(a), to_page(b)
+                    pdf.line(a[0], a[1], b[0], b[1])
+                pdf.set_line_width(0.2)
                 if p.grain:
                     a, b = to_page(p.grain[0]), to_page(p.grain[1])
                     pdf.line(a[0], a[1], b[0], b[1])

@@ -20,6 +20,14 @@ OLD VA ORQA BO'LAK (har biri yarmi chiziladi, o'rtasi buklamaga qo'yiladi):
   yelka: yelka uchi x = Ye/2, yelka qiyaligi 3.5 sm pastga
   yeng o'mizi — yelka uchidan ko'krak chizig'idagi yon nuqtagacha egri chiziq (oldda chuqurroq)
 
+BELGA MOSLANGAN (vitochkali) VARIANT:
+  bel chorak kengligi maqsadi = Be/4 + 1 (belga jami 4 sm erkinlik)
+  ortiqcha = chorak kenglik − maqsad; yon chokdan ko'pi bilan 2.5 sm olinadi,
+  qolgani (ko'pi bilan 4 sm) old va orqadagi rombsimon bel vitochkasiga beriladi.
+  old vitochka: o'rtadan Ko/10 + 0.5 sm, ko'krak chizig'idan 2 sm pastdan belgacha va beldan 14 sm pastgacha;
+  orqa vitochka: chorak kenglikning o'rtasida, beldan 16 sm yuqoridan 16 sm pastgacha.
+  Ko'ylak boshdan o'tishi uchun chap yon chokka 35–40 sm yashirin zamok qo'yiladi.
+
 YENG (2 dona, juft):
   yeng kengligi = Bi + 6
   yeng uchi kengligi = yeng kengligi × 0.75
@@ -39,14 +47,37 @@ HIP_BELOW_WAIST = 20.0
 SLEEVE_CAP_EASE = 2.0
 
 
-def _body(m: Measurements, *, front: bool, flare: float):
-    """Old yoki orqa bo'lak konturi. Qaytaradi: (nuqtalar, qirra turlari, o'miz nuqtalari)."""
+WAIST_EASE = 4.0
+MAX_SIDE_SHAPING = 2.5
+MAX_WAIST_DART = 4.0
+
+
+def waist_shaping(m: Measurements) -> tuple[float, float]:
+    """Belga moslangan variant: (yon chokdan olinadigan, vitochka kengligi) — bitta chorak uchun, sm."""
+    excess = max(0.0, (m.bust / 4 + BUST_EASE / 4) - (m.waist / 4 + WAIST_EASE / 4))
+    side = min(excess, MAX_SIDE_SHAPING)
+    return side, min(max(0.0, excess - side), MAX_WAIST_DART)
+
+
+def _body(m: Measurements, *, front: bool, flare: float, fitted: bool = False):
+    """Old yoki orqa bo'lak konturi. Qaytaradi: (nuqtalar, qirra turlari, o'miz nuqtalari, bo'yin, vitochka chiziqlari)."""
     q = m.bust / 4 + BUST_EASE / 4
     chest_y = m.bust / 8 + 10.5
     waist_y = m.back_length
     hip_y = m.back_length + HIP_BELOW_WAIST
     hem_y = m.dress_length
-    waist_w = q - min(1.5, max(0.0, q - (m.waist / 4 + 1.5)))
+    marks = []
+    if fitted:
+        side, dart = waist_shaping(m)
+        waist_w = q - side
+        if dart >= 0.3:
+            cx = min(m.bust / 10 + 0.5, q * 0.55) if front else q * 0.5
+            top = (cx, chest_y + 2 if front else waist_y - 16)
+            bot = (cx, waist_y + (14 if front else 16))
+            left, right = (cx - dart / 2, waist_y), (cx + dart / 2, waist_y)
+            marks = [(top, left), (left, bot), (top, right), (right, bot)]
+    else:
+        waist_w = q - min(1.5, max(0.0, q - (m.waist / 4 + 1.5)))
     hip_w = max(m.hip / 4 + HIP_EASE / 4, waist_w)
     hem_w = hip_w + flare
     neck_w = m.neck / 6 + 0.5
@@ -75,12 +106,12 @@ def _body(m: Measurements, *, front: bool, flare: float):
     for p in neck:
         add(p, "seam")
     kinds[-1] = "fold"                             # oxirgi nuqtadan boshlanishga: o'rta chiziq — buklama
-    return pts, kinds, armhole, neck
+    return pts, kinds, armhole, neck, marks
 
 
-def build(m: Measurements, *, flare: float = 4.0, sleeveless: bool = False) -> dict:
-    front_pts, front_kinds, front_arm, front_neck = _body(m, front=True, flare=flare)
-    back_pts, back_kinds, back_arm, back_neck = _body(m, front=False, flare=flare)
+def build(m: Measurements, *, flare: float = 4.0, sleeveless: bool = False, fitted: bool = False) -> dict:
+    front_pts, front_kinds, front_arm, front_neck, front_marks = _body(m, front=True, flare=flare, fitted=fitted)
+    back_pts, back_kinds, back_arm, back_neck, back_marks = _body(m, front=False, flare=flare, fitted=fitted)
     armhole_len = polyline_length(front_arm) + polyline_length(back_arm)
 
     sleeve_w = m.bicep + BICEP_EASE
@@ -109,10 +140,10 @@ def build(m: Measurements, *, flare: float = 4.0, sleeveless: bool = False) -> d
 
     front = Piece("front", "OLD BO'LAK", front_pts, front_kinds, qty=1, on_fold=True,
                   grain=((m.bust / 8, m.bust / 8 + 12), (m.bust / 8, m.dress_length - 15)),
-                  notes=["O'rtasi buklamaga qo'yiladi"])
+                  notes=["O'rtasi buklamaga qo'yiladi"], marks=front_marks)
     back = Piece("back", "ORQA BO'LAK", back_pts, back_kinds, qty=1, on_fold=True,
                  grain=((m.bust / 8, m.bust / 8 + 12), (m.bust / 8, m.dress_length - 15)),
-                 notes=["O'rtasi buklamaga qo'yiladi"])
+                 notes=["O'rtasi buklamaga qo'yiladi"], marks=back_marks)
     sleeve = Piece("sleeve", "YENG", sleeve_pts, sleeve_kinds, qty=2,
                    grain=((sleeve_w / 2, cap_h + 3), (sleeve_w / 2, m.sleeve_length - 5)),
                    notes=["2 dona (juft) kesiladi"])
@@ -120,16 +151,25 @@ def build(m: Measurements, *, flare: float = 4.0, sleeveless: bool = False) -> d
     # bo'yin o'mizining to'liq aylanasi: (old yarmi + orqa yarmi) × 2.
     # Boshdan o'tishi uchun taxminan 56–60 sm kerak; aks holda kesik/zamok kerak.
     neck_opening = round(2 * (polyline_length(front_neck) + polyline_length(back_neck)), 1)
-    warnings = ["neck_small"] if neck_opening < 56 else []
+    if fitted:
+        # belga moslangan ko'ylak yon zamok orqali kiyiladi, shuning uchun bo'yin o'mizi haqida ogohlantirish kerak emas
+        warnings = ["side_zip"]
+    else:
+        warnings = ["neck_small"] if neck_opening < 56 else []
+    extra = {}
+    if fitted:
+        side, dart = waist_shaping(m)
+        extra = {"waist_side": round(side, 1), "waist_dart": round(dart, 1) if dart >= 0.3 else 0.0}
     if sleeveless:
         # Yengsiz: qo'ltiq o'mizlari qiyiq tasma (beyka) bilan ishlov beriladi, yeng bo'lagi kesilmaydi.
         return {"pieces": [front, back], "warnings": warnings,
-                "checks": {"armhole_len": round(armhole_len, 1), "neck_opening": neck_opening}}
+                "checks": {"armhole_len": round(armhole_len, 1), "neck_opening": neck_opening, **extra}}
 
     checks = {
         "armhole_len": round(armhole_len, 1),
         "sleeve_cap_len": round(cap_len, 1),
         "sleeve_cap_height": round(cap_h, 1),
         "neck_opening": neck_opening,
+        **extra,
     }
     return {"pieces": [front, back, sleeve], "checks": checks, "warnings": warnings}

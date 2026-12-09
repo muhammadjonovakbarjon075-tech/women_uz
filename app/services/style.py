@@ -30,6 +30,7 @@ GARMENTS = ("kuylak", "yubka", "shim")
 LENGTHS = ("mini", "tizza", "midi", "maxi")
 SLEEVES = ("uzun", "uch_chorak", "kalta", "yengsiz")
 FITS = ("tor", "oddiy", "keng")
+WAISTS = ("belli", "erkin")
 
 # Fason belgisi -> studiya formasi qiymati (sm). Odatdagi bo'y (taxminan 160–168 sm) uchun boshlang'ich qiymatlar;
 # ayol uzunlikni o'ziga moslab o'zgartiradi.
@@ -47,6 +48,7 @@ Faqat JSON qaytar. Maydonlar:
 - length: "mini" (tizzadan yuqori), "tizza", "midi" (boldirgacha), "maxi" (to'piqgacha). Shim uchun: maxi = to'liq, midi = 7/8, tizza = tizzagacha.
 - sleeve: "uzun", "uch_chorak", "kalta" yoki "yengsiz". Yubka va shim uchun "yengsiz".
 - fit: "tor", "oddiy" yoki "keng" — etak yoki pochaning kengligi.
+- waist: ko'ylak belga moslangan (beli qisilgan, vitochkali yoki kesik belli) bo'lsa "belli", tekis yoki keng tushadigan bo'lsa "erkin". Yubka va shim uchun "erkin".
 - fabrics: mos matolar, 2–3 ta qisqa nom.
 - details: oddiy andozada yo'q, lekin rasmdagi fasonda bor elementlar (masalan: "burma yoqa", "volan", "bel bog'ich", "cho'ntak"). Bo'lmasa bo'sh ro'yxat. Ko'pi bilan 4 ta.
 - extra_steps: details'dagi har bir elementni oddiy andozaga qanday qo'shish va tikish bo'yicha qisqa, aniq qadamlar. Ko'pi bilan 6 ta, har biri 1–2 jumla.
@@ -60,6 +62,7 @@ SCHEMA = {
         "length": {"type": "STRING", "enum": list(LENGTHS)},
         "sleeve": {"type": "STRING", "enum": list(SLEEVES)},
         "fit": {"type": "STRING", "enum": list(FITS)},
+        "waist": {"type": "STRING", "enum": list(WAISTS)},
         "fabrics": {"type": "ARRAY", "items": {"type": "STRING"}},
         "details": {"type": "ARRAY", "items": {"type": "STRING"}},
         "extra_steps": {"type": "ARRAY", "items": {"type": "STRING"}},
@@ -129,6 +132,7 @@ def sanitize(raw) -> dict:
         "length": pick("length", LENGTHS, "tizza"),
         "sleeve": sleeve,
         "fit": pick("fit", FITS, "oddiy"),
+        "waist": pick("waist", WAISTS, "erkin") if garment == "kuylak" else "erkin",
         "fabrics": _clean_list(raw.get("fabrics"), items=3, max_len=40),
         "details": _clean_list(raw.get("details"), items=4, max_len=80),
         "extra_steps": _clean_list(raw.get("extra_steps"), items=6, max_len=220),
@@ -139,7 +143,8 @@ def form_values(style: dict) -> dict[str, str]:
     """Fason belgilarini studiya formasiga aylantiradi (faqat uzunlik, yeng va kenglik)."""
     g, length, fit = style["garment"], style["length"], style["fit"]
     if g == "kuylak":
-        values = {"dress_length": DRESS_LENGTH[length], "flare": DRESS_FLARE[fit]}
+        values = {"dress_length": DRESS_LENGTH[length], "flare": DRESS_FLARE[fit],
+                  "silhouette": "fitted" if style.get("waist") == "belli" else "free"}
         if style["sleeve"] == "yengsiz":
             values["sleeve_style"] = "none"
         else:
