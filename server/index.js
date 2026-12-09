@@ -6,7 +6,7 @@
 
 import http from 'node:http';
 import { randomBytes, randomUUID, randomInt, timingSafeEqual, createHash } from 'node:crypto';
-import { readFile, writeFile, mkdir, unlink } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, unlink, copyFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -83,6 +83,18 @@ const safeEqual = (a, b) => {
   const h = (x) => createHash('sha256').update(String(x)).digest();
   return timingSafeEqual(h(a), h(b));
 };
+// Haqiqiy mijoz IP: Render/Caddy proksi ortida hamma so'rov bitta proksi IP'dan keladi —
+// aks holda rate-limit hammaga birdan ishlaydi. TRUST_PROXY=1 (Render'da avtomatik) bo'lsa, proksi qo'shgan oxirgi manzilni olamiz.
+const TRUST_PROXY = process.env.TRUST_PROXY === '1' || (process.env.TRUST_PROXY !== '0' && Boolean(process.env.RENDER));
+const clientIp = (req) => {
+  if (TRUST_PROXY) {
+    const tc = String(req.headers['true-client-ip'] ?? '').trim();
+    if (tc) return tc.slice(0, 64);
+    const xff = String(req.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (xff.length) return xff[xff.length - 1].slice(0, 64);
+  }
+  return req.socket.remoteAddress ?? '?';
+};
 const authUser = (token) => (token ? db.userByToken(token) : null);
 const bearer = (req) => (req.headers.authorization ?? '').replace(/^Bearer\s+/i, '') || null;
 // Telefonni bir xil ko'rinishga keltirish: "90 123 45 67", "998901234567" -> "+998901234567"
@@ -100,6 +112,7 @@ const BOOKING_BUSY_CLIENT = "Afsuski, bu vaqt band bo'lib qoldi. Ustadan boshqa 
 const tashkentToday = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10); // UTC+5
 // clientId — mijoz "yuborilmoqda…" holatidagi xabarni olib tashlashi uchun
 const wsError = (ws, me, msg, clientId) => ws.send(JSON.stringify({ type: 'error', error: tr(msg, db.langOf(me.id)), clientId: clientId || undefined }));
+const PAID_CANCEL = "Oldindan to'langan yozilishni salon administratori orqali bekor qiling.";
 const CONSENT_REQUIRED = 'Davom etish uchun maxfiylik siyosatiga rozilik bering.';
 const MASTER_NOT_FOUND = 'Bu raqam ustalar ro\'yxatida yo\'q. Salon administratoriga murojaat qiling.';
 // Oddiy xotiradagi rate-limit (bitta server nusxasi uchun yetarli)
@@ -181,7 +194,7 @@ const server = http.createServer(async (req, res) => {
       if (!/^\+998\d{9}$/.test(phone)) return json(res, 400, { error: 'Telefon raqamini +998 XX XXX XX XX ko\'rinishida kiriting' });
       if (!smsConfigured() && !DEV_OTP) return json(res, 503, { error: 'SMS xizmati sozlanmagan. Telegram orqali kiring.' });
       if (role === 'master' && !db.masterExists(phone)) return json(res, 403, { error: MASTER_NOT_FOUND });
-      const ip = req.socket.remoteAddress ?? '?';
+      const ip = clientIp(req);
       if (!rateOk(`otp-ip:${ip}`, 10, 3600_000)) return json(res, 429, { error: 'Juda ko\'p so\'rov. Birozdan keyin urinib ko\'ring.' });
       const prev = db.otpGet(phone, role);
       if (prev && Date.now() - prev.created_at < 60_000) return json(res, 429, { error: 'Kodni qayta so\'rash uchun 1 daqiqa kuting', retryIn: Math.ceil((60_000 - (Date.now() - prev.created_at)) / 1000) });
@@ -217,7 +230,7 @@ const server = http.createServer(async (req, res) => {
       if (!telegramConfigured()) return json(res, 503, { error: 'Telegram bot sozlanmagan' });
       const b = await readJson(req);
       if (b.consent !== true) return json(res, 400, { error: CONSENT_REQUIRED });
-      const ip = req.socket.remoteAddress ?? '?';
+      const ip = clientIp(req);
       if (!rateOk(`tg-ip:${ip}`, 20, 3600_000)) return json(res, 429, { error: 'Juda ko\'p so\'rov' });
       const nonce = randomBytes(12).toString('hex');
       db.nonceCreate(nonce, { role: b.role === 'master' ? 'master' : 'client', name: clean(b.name, 60), specialty: clean(b.specialty, 80) }, 10 * 60_000);
@@ -305,7 +318,7 @@ const server = http.createServer(async (req, res) => {
 
     // --- Admin kirish (maxfiy kod bilan)
     if (req.method === 'POST' && p === '/api/admin/login') {
-      const ip = req.socket.remoteAddress ?? '?';
+      const ip = clientIp(req);
       const att = adminAttempts.get(ip) ?? { n: 0, until: 0 };
       if (att.until > Date.now()) return json(res, 429, { error: 'Juda ko\'p urinish. 15 daqiqadan keyin qayta urinib ko\'ring.' });
       const b = JSON.parse((await readBody(req, 2_000)).toString() || '{}');
@@ -417,6 +430,7 @@ const server = http.createServer(async (req, res) => {
         if (!c || msg.kind !== 'booking' || (c.client_id !== me.id && c.master_id !== me.id)) return json(res, 404, { error: 'Band qilish topilmadi' });
         if (!['accepted', 'pending'].includes(msg.meta.status)) return json(res, 400, { error: 'Band qilish topilmadi' });
         if (msg.meta.date < tashkentNow().date) return json(res, 400, { error: "Bu vaqt allaqachon o'tib ketgan" });
+        if (msg.meta.payment?.status === 'paid') return json(res, 400, { error: PAID_CANCEL });
         const updated = db.updateMeta(msg.id, { ...msg.meta, status: 'cancelled', cancelledBy: me.role });
         const other = c.client_id === me.id ? c.master_id : c.client_id;
         sendTo(me.id, { type: 'message_update', message: updated });
@@ -437,7 +451,13 @@ const server = http.createServer(async (req, res) => {
         const image = String(b.image ?? '');
         if (!/^\/uploads\/[\w-]+\.(png|jpg|webp)$/.test(image) || !existsSync(path.join(UPLOADS, path.basename(image)))) return json(res, 400, { error: 'Rasm topilmadi' });
         if (db.portfolioCount(me.id) >= 60) return json(res, 400, { error: "Portfolio to'ldi (60 ta ishgacha)" });
-        return json(res, 200, { item: db.portfolioAdd({ masterId: me.id, category, style, image, caption: clean(b.caption, 140) }) });
+        // O'z nusxamiz: portfoliodan o'chirilganda suhbatdagi asl rasm saqlanib qoladi
+        let own = image;
+        if (db.uploadInUse(image)) {
+          own = `/uploads/${randomUUID()}${path.extname(image)}`;
+          await copyFile(path.join(UPLOADS, path.basename(image)), path.join(UPLOADS, path.basename(own)));
+        }
+        return json(res, 200, { item: db.portfolioAdd({ masterId: me.id, category, style, image: own, caption: clean(b.caption, 140) }) });
       }
       const pd = p.match(/^\/api\/portfolio\/([\w-]+)$/);
       if (req.method === 'DELETE' && pd) {

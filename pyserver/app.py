@@ -10,6 +10,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import threading
 import time
 import uuid
@@ -292,7 +293,17 @@ def create_app():
     def otp_hash(phone, code):
         return hashlib.sha256(f"{otp_secret}:{phone}:{code}".encode()).hexdigest()
 
+    trust_proxy = os.environ.get("TRUST_PROXY") == "1" or (os.environ.get("TRUST_PROXY") != "0" and bool(os.environ.get("RENDER")))
+
     def ip():
+        """Haqiqiy mijoz IP (proksi ortida — proksi qo'shgan oxirgi manzil)."""
+        if trust_proxy:
+            tc = (request.headers.get("true-client-ip") or "").strip()
+            if tc:
+                return tc[:64]
+            xff = [x.strip() for x in (request.headers.get("x-forwarded-for") or "").split(",") if x.strip()]
+            if xff:
+                return xff[-1][:64]
         return request.remote_addr or "?"
 
     def remove_uploads(urls):
@@ -704,6 +715,8 @@ def create_app():
                 return jres(400, {"error": "Band qilish topilmadi"})
             if str(meta.get("date")) < salon.tashkent_now()["date"]:
                 return jres(400, {"error": "Bu vaqt allaqachon o'tib ketgan"})
+            if (meta.get("payment") or {}).get("status") == "paid":
+                return jres(400, {"error": "Oldindan to'langan yozilishni salon administratori orqali bekor qiling."})
             updated = db.update_meta(msg["id"], {**meta, "status": "cancelled", "cancelledBy": me["role"]})
             other = c["master_id"] if c["client_id"] == me["id"] else c["client_id"]
             send_to(me["id"], {"type": "message_update", "message": updated})
@@ -726,7 +739,12 @@ def create_app():
                 return jres(400, {"error": "Rasm topilmadi"})
             if db.portfolio_count(me["id"]) >= 60:
                 return jres(400, {"error": "Portfolio to'ldi (60 ta ishgacha)"})
-            return jres(200, {"item": db.portfolio_add(me["id"], category, style, image, clean(b.get("caption"), 140))})
+            # O'z nusxamiz: portfoliodan o'chirilganda suhbatdagi asl rasm saqlanib qoladi
+            own = image
+            if db.upload_in_use(image):
+                own = f"/uploads/{uuid.uuid4()}{os.path.splitext(image)[1]}"
+                shutil.copyfile(os.path.join(uploads, os.path.basename(image)), os.path.join(uploads, os.path.basename(own)))
+            return jres(200, {"item": db.portfolio_add(me["id"], category, style, own, clean(b.get("caption"), 140))})
         pm = re.fullmatch(r"/api/portfolio/([\w-]+)", p)
         if m == "DELETE" and pm:
             item = db.portfolio_get(pm.group(1))

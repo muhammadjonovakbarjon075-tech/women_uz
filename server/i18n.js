@@ -23,6 +23,7 @@ const RU = {
   "Allaqachon to'langan": 'Уже оплачено',
   'Faqat mijoz yangi suhbat ochadi': 'Новый чат может начать только клиент',
   'Usta topilmadi': 'Мастер не найден',
+  "Oldindan to'langan yozilishni salon administratori orqali bekor qiling.": 'Оплаченную запись отменяйте через администратора салона.',
   "Juda ko'p rasm yuklandi. Birozdan keyin urinib ko'ring.": 'Загружено слишком много фото. Попробуйте чуть позже.',
   'Faqat PNG, JPEG yoki WEBP rasm': 'Только изображения PNG, JPEG или WEBP',
   'Fayl juda katta (6 MB gacha)': 'Файл слишком большой (до 6 МБ)',

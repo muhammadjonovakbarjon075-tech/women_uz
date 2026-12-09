@@ -398,4 +398,15 @@ test('portfolio: usta ishini fasonga qo\'shadi, hamma ko\'radi, faqat egasi o\'c
   assert.equal((await api(`/api/portfolio/${add.data.item.id}`, { method: 'DELETE', token: master.token })).status, 200);
   assert.equal((await api('/api/portfolio?category=brow&style=fox')).data.items.length, 0);
   assert.equal((await fetch(BASE + up.data.url)).status, 404, 'rasm diskdan ham o\'chadi');
+  // Suhbatdagi rasm portfolioga qo'shilsa — nusxa olinadi, portfoliodan o'chirilganda asl rasm qoladi
+  const up2 = await api('/api/upload', { method: 'POST', token: master.token, body: png, headers: { 'content-type': 'image/png' } });
+  const { DatabaseSync } = await import('node:sqlite');
+  const sq = new DatabaseSync(ENV.DB_PATH);
+  sq.prepare('UPDATE messages SET meta = ? WHERE id = (SELECT id FROM messages LIMIT 1)').run(JSON.stringify({ url: up2.data.url }));
+  sq.close();
+  const add2 = await api('/api/portfolio', { method: 'POST', token: master.token, body: { category: 'hair', style: 'ombre', image: up2.data.url } });
+  assert.equal(add2.status, 200);
+  assert.notEqual(add2.data.item.image, up2.data.url);
+  assert.equal((await api(`/api/portfolio/${add2.data.item.id}`, { method: 'DELETE', token: master.token })).status, 200);
+  assert.equal((await fetch(BASE + up2.data.url)).status, 200, 'suhbatdagi asl rasm saqlanadi');
 });

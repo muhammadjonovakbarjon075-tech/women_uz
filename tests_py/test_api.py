@@ -394,3 +394,12 @@ def test_portfolio():
     assert api(f"/api/portfolio/{add['item']['id']}", "DELETE", token=mt)[0] == 200
     assert api("/api/portfolio?category=brow&style=fox")[1]["items"] == []
     assert S["api"].raw(up["url"]).status_code == 404
+    # Suhbatdagi rasm portfolioga qo'shilsa — nusxa olinadi, o'chirilganda asl rasm qoladi
+    st, up2 = api("/api/upload", "POST", PNG, token=mt, headers={"content-type": "image/png"})
+    con = sqlite3.connect(S["db"])
+    con.execute("UPDATE messages SET meta = ? WHERE id = (SELECT id FROM messages LIMIT 1)", (f'{{"url":"{up2["url"]}"}}',))
+    con.commit(); con.close()
+    st, add2 = api("/api/portfolio", "POST", {"category": "hair", "style": "ombre", "image": up2["url"]}, token=mt)
+    assert st == 200 and add2["item"]["image"] != up2["url"]
+    assert api(f"/api/portfolio/{add2['item']['id']}", "DELETE", token=mt)[0] == 200
+    assert S["api"].raw(up2["url"]).status_code == 200

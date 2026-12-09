@@ -253,6 +253,8 @@ export function openDb(file) {
         ORDER BY p.created_at DESC LIMIT ?`).all(category, category, style, style, masterId, masterId, limit);
     },
     portfolioCount: (masterId) => db.prepare('SELECT COUNT(*) n FROM portfolio WHERE master_id = ?').get(masterId).n,
+    // Rasm boshqa joyda (suhbat yoki portfolio) ishlatilganmi
+    uploadInUse: (url) => Boolean(db.prepare("SELECT 1 FROM messages WHERE meta LIKE ? LIMIT 1").get(`%${url}%`) || db.prepare('SELECT 1 FROM portfolio WHERE image = ? LIMIT 1').get(url)),
     portfolioDelete: (id) => db.prepare('DELETE FROM portfolio WHERE id = ?').run(id),
     conversation: (id) => s.conv.get(id) ?? null,
     openConversation(clientId, masterId) {

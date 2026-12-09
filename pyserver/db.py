@@ -332,6 +332,11 @@ class Database:
     def portfolio_count(self, master_id):
         return self.one("SELECT COUNT(*) AS n FROM portfolio WHERE master_id = ?", master_id)["n"]
 
+    def upload_in_use(self, url):
+        """Rasm boshqa joyda (suhbat yoki portfolio) ishlatilganmi."""
+        return bool(self.one("SELECT 1 AS x FROM messages WHERE meta LIKE ? LIMIT 1", f"%{url}%")
+                    or self.one("SELECT 1 AS x FROM portfolio WHERE image = ? LIMIT 1", url))
+
     def portfolio_delete(self, id_):
         self.run("DELETE FROM portfolio WHERE id = ?", id_)
 
