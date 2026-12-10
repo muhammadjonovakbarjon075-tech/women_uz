@@ -129,3 +129,12 @@ keyinroq Tailwind'ga o'tish mumkin — tokenlar shu yerda tayyor.
   bo'lak chizmada ikkinchi qatorda «(teskari)» deb yoziladi. Yo'nalishli mato belgilansa, hamma bo'lak bir tomonga qaraydi.
 - **Belga moslangan ko'ylak**: rombsimon bel vitochkalari andozada (ekranda va PDF'da) ingichka chiziq bilan;
   tikish tartibiga «Bel vitochkalari» va «Kiyib ko'rish (primerka)» qadamlari qo'shiladi.
+
+## Kurs sertifikati (PDF)
+- Fayl: `app/services/certificate_pdf.py` (fpdf2, Noto shriftlari), A4 albom.
+- Ranglar: oq varaq; och binafsha ramka `#F1EAFF`; atlas uslubidagi romb zanjiri (pushti `#FF70AF`, tilla `#E5AC2E`, lilak `#C4ACFC`);
+  tilla chiziq va pushti "tikuv" punktiri; sarlavha binafsha `#7C4DDB`, ism to'q binafsha `#3D2A72`, ism ostida pushti chiziq.
+- Tepada har kasbning o'z medalyoni: `app/static/cert_icons/<kasb slug>.png` (pushti-binafsha doira, tilla halqa, oq belgi).
+  Yangi kasb uchun rasm bo'lmasa `default.png` (mukofot belgisi) ishlatiladi. Belgilar: Tabler (MIT) va Lucide (ISC), `LICENSES.txt`.
+- Pastda: sana, tilla muhr (girih yulduzi), raqam va haqiqiylikni tekshirish havolasi.
+- Halollik: "davlat namunasidagi diplom yoki malaka hujjati emas" degan yozuv doim turadi.

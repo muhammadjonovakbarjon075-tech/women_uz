@@ -173,6 +173,29 @@ def test_certificate_pdf_handles_cyrillic_and_okina(app, seeded):
     assert render_certificate(cert, "https://example.org/x").startswith(b"%PDF")
 
 
+def test_every_craft_has_its_own_certificate_medallion():
+    from app.content import ALL_COURSES
+    from app.services.certificate_pdf import ICONS, craft_icon
+
+    slugs = [course.CRAFT["slug"] for course in ALL_COURSES]
+    assert slugs
+    for slug in slugs:
+        assert craft_icon(slug) == ICONS / f"{slug}.png", slug
+    assert craft_icon("yangi-kasb") == ICONS / "default.png"
+    assert craft_icon(None) == ICONS / "default.png"
+
+
+def test_certificate_pdf_long_names_render(app, seeded):
+    from app.services.certificate_pdf import render_certificate
+
+    u = make_user(phone="+998935550001", name="Ozodaxon Gʻaniyeva Abdurahmonova Qodirovna Toshkentlik")
+    cert = Certificate(code="LONG01", user_id=u.id, craft_id=seeded.id, lessons_count=10)
+    db.session.add(cert)
+    db.session.commit()
+    seeded.name = "Go'zallik saloni: manikyur, makiyaj, soch turmagi va boshqa ko'plab yo'nalishlar"
+    assert render_certificate(cert, "https://example.org/akademiya/sertifikat/LONG01").startswith(b"%PDF")
+
+
 def test_unknown_certificate_404(client):
     assert client.get("/akademiya/sertifikat/NOPE").status_code == 404
 

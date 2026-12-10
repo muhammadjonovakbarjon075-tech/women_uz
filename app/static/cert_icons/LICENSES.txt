@@ -1,0 +1,10 @@
+Certificate craft medallions (app/static/cert_icons/*.png)
+
+The pictograms inside the medallions come from two open icon sets:
+- Tabler Icons (https://tabler.io/icons), MIT License, Copyright (c) 2020-2024 Pawel Kuna
+  used for: tikuvchilik, chocoberry, toquvchilik, stilist, default
+- Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Contributors 2022
+  (portions Copyright (c) Cole Bemis 2013-2022, Feather, MIT)
+  used for: ayol-mentorlar, handmade, pazandalik, smm, epoksid-smola, gips, xattotlik, gozallik-saloni
+
+The round medallion frame and colours are original to Women UZ.
