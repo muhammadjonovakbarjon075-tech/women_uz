@@ -267,3 +267,22 @@ def test_office_number_in_faol_field_explains_where_it_belongs(client, admin):
     page = html.unescape(resp.get_data(as_text=True))
     assert "«Aloqa» ustuniga yozing" in page
     assert db.session.get(Mahalla, m.id).phone is None
+
+
+def test_free_learning_platforms_article(client, app):
+    from datetime import date
+    from app.models import GuideArticle
+    from app.services import guide as guide_svc
+    guide_svc.seed_guide()
+    a = db.session.scalar(select(GuideArticle).where(GuideArticle.slug == "uydan-bepul-oqish-platformalari"))
+    assert a.category == "talim" and a.checked_on == date(2026, 12, 20)
+    assert all(url.startswith("https://") for _, url in a.extra_sources)
+    listing = html.unescape(client.get("/mahalla/huquq?bolim=talim").get_data(as_text=True))
+    assert "Uydan turib bepul o'qish" in listing
+    page = html.unescape(client.get("/mahalla/huquq/uydan-bepul-oqish-platformalari").get_data(as_text=True))
+    for name in ("aileaders.uz", "Qizlar akademiyasi", "Ustoz AI", "Ibrat Farzandlari", "uz.khanacademy.org"):
+        assert name in page, name
+    assert "20.12.2026" in page
+    client.post("/til/ru")
+    page = html.unescape(client.get("/mahalla/huquq/uydan-bepul-oqish-platformalari").get_data(as_text=True))
+    assert "Учиться бесплатно из дома" in page

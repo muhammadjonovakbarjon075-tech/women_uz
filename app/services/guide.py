@@ -138,7 +138,9 @@ def seed_guide() -> dict[str, int]:
     for pos, a in enumerate(g.ARTICLES):
         if db.session.scalar(select(GuideArticle.id).where(GuideArticle.slug == a["slug"])):
             continue
-        db.session.add(GuideArticle(position=pos, checked_on=g.CHECKED, published=True, **a))
+        data = dict(a)
+        checked = data.pop("checked_on", g.CHECKED)
+        db.session.add(GuideArticle(position=pos, checked_on=checked, published=True, **data))
         created["articles"] += 1
     if not db.session.scalar(select(Hotline.id)):
         for pos, (number, label, desc) in enumerate(g.HOTLINES):

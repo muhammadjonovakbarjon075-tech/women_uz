@@ -177,4 +177,30 @@ ARTICLES = [
             ["Jarayon.uz: tavsiyanoma olish", "https://jarayon.uz/6333/"],
         ],
     },
+    {
+        "slug": "uydan-bepul-oqish-platformalari",
+        "category": "talim",
+        "checked_on": date(2026, 12, 20),
+        "title": "Uydan turib bepul o'qish: 5 ta ishonchli platforma",
+        "summary": "Telefon orqali bepul o'qish mumkin bo'lgan davlat loyihalari va taniqli ta'lim saytlari: sun'iy intellekt, IT, kasblar, chet tillari va maktab fanlari.",
+        "body": (
+            "Uydan chiqmasdan, telefon yoki kompyuter orqali bepul o'qish mumkin bo'lgan platformalar. Ularning ko'pchiligi davlat loyihalari.\n\n"
+            "• aileaders.uz — «5 million AI yetakchilari» loyihasining platformasi. Sun'iy intellekt va IT bo'yicha 100 ga yaqin bepul kurs: Coursera, Oracle, Huawei, AWS va boshqa xalqaro hamkorlardan. Saytda ro'yxatdan o'tib o'qiladi.\n"
+            "• Qizlar akademiyasi (qizlarakademiyasi.uz) — Yoshlar ishlari agentligi loyihasi. 14–30 yoshdagi qizlar, uy bekalari va farzand tarbiyasi bilan band ayollar uchun bepul kurslar: IT, ingliz tili, dizayn, biznes, SMM. Asosan mobil ilova orqali; kurslarda surdo tarjima bor.\n"
+            "• Ustoz AI — Yoshlar ishlari agentligi loyihasi. 40 ga yaqin zamonaviy kasb bo'yicha bepul video darslar: grafik dizayn, videomontaj, marketing, HR, animatsiya va boshqalar. Mobil ilova (Play Market, App Store), YouTube va Telegram orqali.\n"
+            "• Ibrat Farzandlari — Ibrat Academy (ibratfarzandlari.uz) — Yoshlar ishlari agentligi loyihasi. Ingliz, rus, fransuz va boshqa tillarni bepul o'rgatadi; avval daraja testi topshiriladi, keyin darajangizga mos darslar beriladi. Yosh chegarasi yo'q.\n"
+            "• Xan akademiyasi o'zbek tilida (uz.khanacademy.org) — dunyoga mashhur bepul ta'lim platformasining o'zbekcha talqini: matematika va tabiiy fanlar. Farzandingiz bilan birga o'qish uchun ham qulay.\n\n"
+            "Ehtiyot bo'ling: faqat rasmiy sayt va ilovalardan foydalaning, SMS kodni hech kimga bermang. Ba'zi ilovalarda alohida pullik kurslar ham bo'lishi mumkin — to'lashdan oldin tekshiring.\n\n"
+            "Kurslar ro'yxati tez-tez yangilanadi, eng so'nggi ma'lumotni platformaning o'zidan ko'ring."
+        ),
+        "source_name": "Yoshlar ishlari agentligi loyihalari — gov.uz",
+        "source_url": "https://gov.uz/oz/yoshlar/sections/bizning-loyihalar",
+        "extra_sources": [
+            ["aileaders.uz — bepul AI va IT kurslari", "https://aileaders.uz"],
+            ["«Qizlar akademiyasi» loyihasi — gov.uz", "https://gov.uz/oz/yoshlar/sections/view/28285"],
+            ["«Ustoz AI» loyihasi — gov.uz", "https://gov.uz/oz/yoshlar/sections/view/28204"],
+            ["«Ibrat Farzandlari» loyihasi — ibratfarzandlari.uz", "https://ibratfarzandlari.uz/"],
+            ["Xan akademiyasi o'zbek tilida", "https://uz.khanacademy.org"],
+        ],
+    },
 ]
