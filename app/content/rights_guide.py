@@ -203,4 +203,32 @@ ARTICLES = [
             ["Xan akademiyasi o'zbek tilida", "https://uz.khanacademy.org"],
         ],
     },
+    {
+        "slug": "biznes-boshlash-kerakli-raqamlar",
+        "category": "tadbirkorlik",
+        "checked_on": date(2026, 12, 20),
+        "title": "O'z ishini boshlayotgan ayollar uchun kerakli raqamlar",
+        "summary": "Biznes ochish, soliq, bank va tadbirkor huquqlari bo'yicha savol tug'ilsa, qayerga qo'ng'iroq qilish kerak — rasmiy raqamlar.",
+        "body": (
+            "O'z ishingizni boshlamoqchi yoki rivojlantirmoqchi bo'lsangiz, savollaringizga shu rasmiy raqamlar orqali javob olasiz. Qo'ng'iroqdan oldin savolingizni qisqa yozib oling.\n\n"
+            "• 1242 — Davlat xizmatlari portali (my.gov.uz) aloqa markazi, kecha-kunduz. Davlat xizmatlari, jumladan biznesni ro'yxatdan o'tkazish bo'yicha umumiy savollar. Taklif va shikoyatlar uchun — 1148.\n"
+            "• 1198 — Soliq qo'mitasi ishonch telefoni. Soliq turlari, soliqni hisoblash va hisobot topshirish bo'yicha savollar. Shahar raqami: (71) 244-98-98.\n"
+            "• 1100 — Biznes-ombudsman (tadbirkorlar huquqlarini himoya qilish vakili), kecha-kunduz. Biznesingizga noqonuniy to'sqinlik qilinsa yoki tekshiruv, jarima bo'yicha shikoyatingiz bo'lsa. Shahar raqami: (71) 202-08-98.\n"
+            "• (71) 200-00-44 — Markaziy bankning ishonch telefoni. Bank xizmati bo'yicha muammo bo'lsa, avval bankning o'ziga murojaat qiling; hal bo'lmasa — Markaziy bankka.\n"
+            "• 1106 — Xalq banki aloqa markazi: kredit, hisob raqam va boshqa bank xizmatlari. Boshqa banklarning rasmiy raqamlari Markaziy bank saytidagi (cbu.uz) «Kredit tashkilotlari» bo'limida.\n"
+            "• (71) 200-06-00 — Kambag'allikni qisqartirish va bandlik vazirligining ishonch telefoni: ish topish, kasbga o'qish va bandlik masalalari.\n\n"
+            "Ayollarga beriladigan subsidiya va imtiyozli kreditlar ko'pincha mahalla orqali boshlanadi. «Mahallam» bo'limida o'z mahallangiz telefonini toping va xotin-qizlar faoliga murojaat qiling.\n\n"
+            "Ehtiyot bo'ling: bank yoki soliq xodimi hech qachon SMS kod, karta PIN-kodi yoki parolni so'ramaydi. Bunday so'rov bo'lsa — bu firibgarlik.\n\n"
+            "Raqamlar o'zgarishi mumkin — eng so'nggi ma'lumotni quyidagi rasmiy saytlardan tekshiring."
+        ),
+        "source_name": "Soliq qo'mitasining yagona telefon raqami — gov.uz",
+        "source_url": "https://gov.uz/oz/soliq/sections/soliq-organlarining-yagona-telefon-raqami",
+        "extra_sources": [
+            ["Davlat xizmatlari portali — my.gov.uz", "https://my.gov.uz/en"],
+            ["Biznes-ombudsman — biznesombudsman.uz", "https://biznesombudsman.uz/"],
+            ["Markaziy bank: murojaat tartibi — cbu.uz", "https://cbu.uz/uz/services/citizens/procedure/"],
+            ["Xalq banki — Markaziy bank ro'yxatida", "https://cbu.uz/uz/credit-organizations/banks/head-offices/goss/xb/"],
+            ["Bandlik vazirligi — gov.uz", "https://gov.uz/oz/bv"],
+        ],
+    },
 ]

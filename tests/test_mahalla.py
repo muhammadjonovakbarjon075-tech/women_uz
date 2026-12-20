@@ -286,3 +286,17 @@ def test_free_learning_platforms_article(client, app):
     client.post("/til/ru")
     page = html.unescape(client.get("/mahalla/huquq/uydan-bepul-oqish-platformalari").get_data(as_text=True))
     assert "Учиться бесплатно из дома" in page
+
+
+def test_business_numbers_article(client, app):
+    from app.models import GuideArticle
+    from app.services import guide as guide_svc
+    guide_svc.seed_guide()
+    a = db.session.scalar(select(GuideArticle).where(GuideArticle.slug == "biznes-boshlash-kerakli-raqamlar"))
+    assert a.category == "tadbirkorlik"
+    page = html.unescape(client.get("/mahalla/huquq/biznes-boshlash-kerakli-raqamlar").get_data(as_text=True))
+    for number in ("1242", "1198", "1100", "(71) 200-00-44", "1106", "(71) 200-06-00"):
+        assert number in page, number
+    # the emergency hotlines stay on the guide page
+    listing = html.unescape(client.get("/mahalla/huquq").get_data(as_text=True))
+    assert "1146" in listing and "102" in listing
