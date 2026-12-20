@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ t('market.mine') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('market.index') }}">← {{ t('market.back') }}</a></p>
+<header class="page-head">
+  <div><h1>{{ t('market.mine') }}</h1><p class="lead">{{ t('market.mine_lead') }}</p></div>
+  <a class="btn" href="{{ url_for('market.new') }}">{{ t('market.new') }}</a>
+</header>
+{% if items %}
+  <ul class="order-list">
+    {% for p in items %}
+      <li><a class="order-card product-row" href="{{ url_for('market.detail', product_id=p.id) }}">
+        {% if p.photos %}<img src="{{ url_for('market.photo', photo_id=p.photos[0].id) }}" alt="" width="64" height="64">{% endif %}
+        <span><strong>{{ p.title }}</strong><span class="product-meta">{{ som(p.price) }} · {{ t('market.status.' ~ p.status) }}</span></span>
+      </a></li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state empty-state--inline"><p class="lead">{{ t('market.mine_empty') }}</p></div>
+{% endif %}
+{% endblock %}

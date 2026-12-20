@@ -429,3 +429,68 @@ class SupplyLink(db.Model):
     note: Mapped[str | None] = mapped_column(String(200))
     position: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+# ---------------------------------------------------------------- Hunarmand bozori (handmade marketplace)
+
+PRODUCT_CATEGORIES = ("kiyim", "taqinchoq", "shirinlik", "sovun_gul", "toquv", "uy_bezak", "boshqa")
+DELIVERY_OPTIONS = ("olib_ketish", "pochta", "kelishiladi")
+PRODUCT_STATUSES = ("active", "sold", "hidden")
+REPORT_REASONS = ("firibgarlik", "taqiqlangan", "notogri", "boshqa")
+
+
+class Product(db.Model):
+    """A handmade item a woman offers for sale. The platform only connects seller and buyer:
+    no online payment, contact goes straight to the seller (Telegram, or phone if she agrees)."""
+
+    __tablename__ = "products"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    seller_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    title: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(20), index=True)
+    price: Mapped[int]  # so'm
+    region: Mapped[str] = mapped_column(String(40), index=True)
+    district: Mapped[str | None] = mapped_column(String(80))
+    delivery: Mapped[str] = mapped_column(String(20), default="kelishiladi")
+    telegram: Mapped[str | None] = mapped_column(String(40))  # username without @
+    show_phone: Mapped[bool] = mapped_column(default=False, server_default=sa_false())
+    status: Mapped[str] = mapped_column(String(10), default="active", index=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+    seller: Mapped[User] = relationship()
+    photos: Mapped[list[ProductPhoto]] = relationship(
+        back_populates="product", cascade="all, delete-orphan", order_by="ProductPhoto.position")
+    reports: Mapped[list[ProductReport]] = relationship(back_populates="product", cascade="all, delete-orphan")
+
+
+class ProductPhoto(db.Model):
+    """Re-encoded WebP (longest side 1000 px, EXIF/GPS dropped). Kept in the database because the
+    free web service has no persistent disk."""
+
+    __tablename__ = "product_photos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
+    position: Mapped[int] = mapped_column(default=0)
+    webp: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    product: Mapped[Product] = relationship(back_populates="photos")
+
+
+class ProductReport(db.Model):
+    __tablename__ = "product_reports"
+    __table_args__ = (UniqueConstraint("product_id", "user_id", name="uq_product_report_once"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    reason: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    product: Mapped[Product] = relationship(back_populates="reports")
+    user: Mapped[User] = relationship()

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, textarea, select, error_summary, csrf with context %}
+{% block title %}{{ t('market.edit') if product else t('market.new') }}{% endblock %}
+{% block content %}
+<section class="form-card form-card--wide">
+  <h1>{{ t('market.edit') if product else t('market.new') }}</h1>
+  <p class="lead">{{ t('market.form_lead') }}</p>
+  {{ error_summary(errors) }}
+  <script type="application/json" id="districts-data">{{ all_districts|tojson }}</script>
+  <form method="post" enctype="multipart/form-data" novalidate data-place-picker="f-region f-district"
+        data-busy-text="{{ t('market.saving') }}">
+    {{ csrf() }}
+    <div class="field{% if errors.get('photos') %} field--invalid{% endif %}">
+      <label for="f-photos">{{ t('market.photos') }}</label>
+      <p class="hint" id="h-photos">{{ t('market.photos_hint_edit') if product else t('market.photos_hint', n=max_photos) }}</p>
+      {% if product and product.photos %}
+        <ul class="product-thumbs">{% for ph in product.photos %}<li><img src="{{ url_for('market.photo', photo_id=ph.id) }}" alt="" width="72" height="72"></li>{% endfor %}</ul>
+      {% endif %}
+      <input id="f-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="h-photos{% if errors.get('photos') %} e-photos{% endif %}" {% if errors.get('photos') %}aria-invalid="true"{% endif %}>
+      {% if errors.get('photos') %}<p class="error" id="e-photos">{{ t(errors['photos'], n=max_photos) }}</p>{% endif %}
+    </div>
+    {{ field('title', t('market.field_title'), errors, form.get('title'), hint=t('market.field_title_hint'), required=True, attrs={'maxlength': '100'}) }}
+    {{ textarea('description', t('market.field_description'), errors, form.get('description'), hint=t('market.field_description_hint'), required=True, maxlength=2000) }}
+    {% set cat_opts = [] %}
+    {% for c in categories %}{% set _ = cat_opts.append((c, t('market.cat.' ~ c))) %}{% endfor %}
+    <div class="field-row">
+      {{ select('category', t('market.category'), errors, cat_opts, form.get('category'), empty_label='—') }}
+      {{ field('price', t('market.field_price'), errors, form.get('price'), hint=t('market.field_price_hint'), attrs={'inputmode': 'numeric'}) }}
+    </div>
+    <p class="calc-tip"><a href="{{ url_for('calculator.index') }}" target="_blank" rel="noopener">{{ t('market.calc_link') }}</a></p>
+    <div class="field-row">
+      {{ select('region', t('orders.region'), errors, pairs(regions), form.get('region') or (product.region if product else (current_user.region if current_user.is_authenticated else None)), empty_label='—') }}
+      {{ select('district', t('mfy.district'), errors, pairs(districts), form.get('district'), empty_label='—') }}
+    </div>
+    {% set del_opts = [] %}
+    {% for d in deliveries %}{% set _ = del_opts.append((d, t('market.delivery.' ~ d))) %}{% endfor %}
+    {{ select('delivery', t('market.delivery'), errors, del_opts, form.get('delivery') or 'kelishiladi') }}
+    <fieldset class="contact-box">
+      <legend>{{ t('market.contact') }}</legend>
+      <p class="hint">{{ t('market.contact_hint') }}</p>
+      {{ field('telegram', t('market.field_telegram'), errors, form.get('telegram'), hint=t('market.field_telegram_hint'), attrs={'maxlength': '60', 'autocapitalize': 'off', 'spellcheck': 'false'}) }}
+      <label class="check"><input type="checkbox" name="show_phone" value="1" {% if form.get('show_phone') == '1' %}checked{% endif %}> {{ t('market.show_phone') }}</label>
+    </fieldset>
+    <p class="notice notice--small">{{ t('market.rules') }}</p>
+    <button class="btn btn--large btn--block" type="submit">{{ t('market.save') if product else t('market.publish') }}</button>
+  </form>
+</section>
+{% endblock %}

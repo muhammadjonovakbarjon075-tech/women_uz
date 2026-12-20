@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import select, csrf with context %}
+{% block title %}{{ product.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('market.index') }}">← {{ t('market.back') }}</a></p>
+{% if errors %}<div class="alert alert--error" role="alert">{{ t(errors.values()|first) }}</div>{% endif %}
+
+<article class="product-detail">
+  <div class="product-gallery">
+    {% for ph in product.photos %}
+      <img src="{{ url_for('market.photo', photo_id=ph.id) }}" alt="{{ product.title }} — {{ loop.index }}" {% if not loop.first %}loading="lazy"{% endif %}>
+    {% endfor %}
+  </div>
+  <div class="product-body">
+    <span class="badge">{{ t('market.cat.' ~ product.category) }}</span>
+    {% if product.status == 'sold' %}<span class="badge badge--muted">{{ t('market.status.sold') }}</span>{% endif %}
+    {% if product.status == 'hidden' %}<span class="badge badge--muted">{{ t('market.status.hidden') }}</span>{% endif %}
+    <h1>{{ product.title }}</h1>
+    <p class="product-price product-price--big">{{ som(product.price) }}</p>
+    <dl class="order-meta">
+      <div><dt>{{ t('orders.region') }}</dt><dd>{{ product.region }}{% if product.district %}, {{ product.district }}{% endif %}</dd></div>
+      <div><dt>{{ t('market.delivery') }}</dt><dd>{{ t('market.delivery.' ~ product.delivery) }}</dd></div>
+      <div><dt>{{ t('market.seller') }}</dt><dd>{{ product.seller.name }}</dd></div>
+    </dl>
+    <div class="prose">{{ product.description }}</div>
+
+    {% if product.status == 'active' and not own %}
+      <div class="contact-actions">
+        {% if product.telegram %}<a class="btn btn--large" href="https://t.me/{{ product.telegram }}" target="_blank" rel="noopener nofollow">{{ t('market.write_telegram') }}</a>{% endif %}
+        {% if product.show_phone %}<a class="btn btn--large btn--ghost" href="tel:{{ product.seller.phone }}">{{ t('market.call') }} {{ product.seller.phone }}</a>{% endif %}
+      </div>
+    {% endif %}
+    <p class="notice">{{ t('market.safety') }}</p>
+  </div>
+</article>
+
+{% if own %}
+  <section class="form-card form-card--flat">
+    <h2>{{ t('market.manage') }}</h2>
+    <div class="page-actions">
+      <a class="btn" href="{{ url_for('market.edit', product_id=product.id) }}">{{ t('market.edit') }}</a>
+      {% if product.status != 'hidden' %}
+      <form method="post" action="{{ url_for('market.sold', product_id=product.id) }}">{{ csrf() }}
+        <input type="hidden" name="sold" value="{{ '0' if product.status == 'sold' else '1' }}">
+        <button class="btn btn--ghost" type="submit">{{ t('market.mark_active') if product.status == 'sold' else t('market.mark_sold') }}</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('market.delete', product_id=product.id) }}">{{ csrf() }}
+        <button class="btn btn--ghost btn--danger" type="submit">{{ t('market.delete') }}</button>
+      </form>
+    </div>
+    {% if product.status == 'hidden' %}<p class="hint">{{ t('market.hidden_note') }}</p>{% endif %}
+  </section>
+{% endif %}
+
+{% if current_user.is_authenticated and current_user.has_role('admin') %}
+  <section class="form-card form-card--flat">
+    <p class="hint">{{ t('market.admin_note', n=product.reports|length) }}</p>
+    <form method="post" action="{{ url_for('market.hide', product_id=product.id) }}">{{ csrf() }}
+      <input type="hidden" name="hidden" value="{{ '0' if product.status == 'hidden' else '1' }}">
+      <button class="btn btn--ghost" type="submit">{{ t('market.admin_unhide') if product.status == 'hidden' else t('market.admin_hide') }}</button>
+    </form>
+  </section>
+{% elif not own and product.status != 'hidden' %}
+  <details class="report-box" {% if errors %}open{% endif %}>
+    <summary>{{ t('market.report') }}</summary>
+    {% if not current_user.is_authenticated %}
+      <p><a href="{{ url_for('auth.login', next=request.path) }}">{{ t('market.login_to_report') }}</a></p>
+    {% elif reported %}
+      <p class="alert alert--success">{{ t('market.reported') }}</p>
+    {% else %}
+      <form method="post" action="{{ url_for('market.report', product_id=product.id) }}">{{ csrf() }}
+        {% set r_opts = [] %}
+        {% for r in reasons %}{% set _ = r_opts.append((r, t('market.reason.' ~ r))) %}{% endfor %}
+        {{ select('reason', t('market.reason'), errors, r_opts, None, empty_label='—') }}
+        <div class="field"><label for="f-note">{{ t('market.note') }}</label><input id="f-note" name="note" maxlength="300"></div>
+        <button class="btn btn--ghost" type="submit">{{ t('market.report_send') }}</button>
+      </form>
+    {% endif %}
+  </details>
+{% endif %}
+{% endblock %}

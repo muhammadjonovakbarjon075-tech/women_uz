@@ -1,0 +1,5 @@
+{# "Mahalla va yordam" is one section with two parts. #}
+<nav class="chip-row section-tabs" aria-label="{{ t('mfy.tabs') }}">
+  <a class="chip-link" href="{{ url_for('mahalla.index') }}" {% if active == 'mahalla' %}aria-current="page"{% endif %}>{{ t('mfy.tab_mahalla') }}</a>
+  <a class="chip-link" href="{{ url_for('mahalla.guide') }}" {% if active == 'guide' %}aria-current="page"{% endif %}>{{ t('mfy.tab_guide') }}</a>
+</nav>

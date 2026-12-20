@@ -2,9 +2,9 @@
 {% from "partials/hotlines.html" import hotline_strip with context %}
 {% block title %}{{ t('guide.title') }}{% endblock %}
 {% block content %}
-<p><a href="{{ url_for('mahalla.index') }}">← {{ t('module.mahalla') }}</a></p>
 <header class="page-head">
   <div>
+    <p class="kicker-line">{{ t('module.mahalla') }}</p>
     <h1>{{ t('guide.title') }}</h1>
     <p class="lead">{{ t('guide.lead') }}</p>
   </div>
@@ -12,6 +12,7 @@
     <a class="btn btn--ghost" href="{{ url_for('mahalla.guide_admin') }}">{{ t('guide.manage') }}</a>
   {% endif %}
 </header>
+{% with active='guide' %}{% include 'mahalla/_tabs.html' %}{% endwith %}
 
 {{ hotline_strip(hotlines) }}
 

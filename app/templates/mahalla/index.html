@@ -4,10 +4,12 @@
 {% block content %}
 <header class="page-head">
   <div>
+    <p class="kicker-line">{{ t('module.mahalla') }}</p>
     <h1>{{ t('mfy.title') }}</h1>
     <p class="lead">{{ t('mfy.lead') }}</p>
   </div>
 </header>
+{% with active='mahalla' %}{% include 'mahalla/_tabs.html' %}{% endwith %}
 
 <a class="guide-banner" href="{{ url_for('mahalla.guide') }}">
   <span class="guide-banner-text"><strong>{{ t('guide.title') }}</strong><span>{{ t('guide.banner') }}</span></span>

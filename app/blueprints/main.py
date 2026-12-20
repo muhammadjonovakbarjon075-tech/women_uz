@@ -21,7 +21,7 @@ def index():
     from sqlalchemy import func, select
 
     from ..models import Lesson, Order
-    from ..services import academy, guide, opportunities
+    from ..services import academy, guide, market, opportunities
 
     crafts = [c for c in academy.list_crafts() if academy.guide_info(c) is None]  # mentor guides are not crafts
     lesson_counts = dict(db.session.execute(
@@ -32,6 +32,7 @@ def index():
         "orders": db.session.scalar(select(func.count(Order.id)).where(Order.status == "open")) or 0,
         "opportunities": opportunities.counts_by_scope()["all"],
         "guide": len(guide.public_articles()),
+        "products": market.active_count(),
     }
     return render_template(
         "main/index.html", crafts=crafts, lesson_counts=lesson_counts, stats=stats,

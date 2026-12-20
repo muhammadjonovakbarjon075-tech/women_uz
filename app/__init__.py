@@ -60,10 +60,12 @@ def create_app(config_name: str | None = None) -> Flask:
     from .blueprints.telegram import bp as telegram_bp
     from .blueprints.main import bp as main_bp
     from .blueprints.orders import bp as orders_bp
+    from .blueprints.market import bp as market_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp, url_prefix="/kirish")
     app.register_blueprint(orders_bp, url_prefix="/buyurtmalar")
+    app.register_blueprint(market_bp, url_prefix="/bozor")
     app.register_blueprint(calc_bp, url_prefix="/kalkulyator")
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(academy_bp, url_prefix="/akademiya")

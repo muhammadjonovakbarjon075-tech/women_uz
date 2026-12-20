@@ -138,3 +138,19 @@ keyinroq Tailwind'ga o'tish mumkin — tokenlar shu yerda tayyor.
   Yangi kasb uchun rasm bo'lmasa `default.png` (mukofot belgisi) ishlatiladi. Belgilar: Tabler (MIT) va Lucide (ISC), `LICENSES.txt`.
 - Pastda: sana, tilla muhr (girih yulduzi), raqam va haqiqiylikni tekshirish havolasi.
 - Halollik: "davlat namunasidagi diplom yoki malaka hujjati emas" degan yozuv doim turadi.
+
+## Hunarmand bozori (/bozor)
+- Ayollar o'zi tayyorlagan buyumlarni e'lon qiladi; xaridor sotuvchiga to'g'ridan-to'g'ri yozadi (Telegram yoki, rozilik bilan, telefon).
+  Onlayn to'lov YO'Q — to'lov provayderi va yuridik shaxs talab qiladi; har sahifada ochiq ogohlantirish bor.
+- Kartochka: kvadrat rasm, pastida tilla chiziq (`--zafaron`), narx binafsha (`--anor`) va qalin; 2 / 3 / 4 ustun (telefon / planshet / kompyuter).
+- Rasmlar: 1–3 ta, WebP, uzun tomoni 1000 px, EXIF/GPS o'chiriladi, bazada saqlanadi (bepul serverda doimiy disk yo'q).
+- Kategoriyalar: kiyim, taqinchoq, shirinlik, sovun va gullar, to'qilgan buyumlar, uy bezaklari, boshqa.
+- Narx maydoni yonida aqlli kalkulyatorga havola — mehnat tekinga ketmasin.
+- Nazorat: 3 ta turli foydalanuvchidan shikoyat kelsa e'lon avtomatik yashiriladi; admin `/bozor/shikoyatlar`da ko'rib qayta ochadi
+  yoki yashirin qoldiradi. Admin boshqa e'lonlarga aralashmaydi. Cheklov: kuniga 10 ta e'lon (foydalanuvchi bo'yicha).
+
+## Bo'limlar tartibi (2026-12-20)
+- Menyu va bosh sahifa: Akademiya → Tikuv studiyasi → Kalkulyator → Hunarmand bozori → Buyurtmalar, keyin AI maslahatchi,
+  Imkoniyatlar, «Mahalla va yordam».
+- «Mahalla va yordam» — bitta bo'lim, ikki yorliq: «Mahallam» (`/mahalla/`) va «Huquq va yordam» (`/mahalla/huquq`).
+  Faol yorliq `aria-current="page"` bilan binafsha fonda.

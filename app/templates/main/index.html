@@ -59,16 +59,18 @@
       <span class="tape-fact">{{ t('home.fact_lessons', n=stats.lessons, k=stats.crafts) }}</span></a></li>
     <li class="tape-stop"><a href="{{ url_for('studio.index') }}"><span class="tape-mark">20</span><strong>{{ t('module.studio') }}</strong>
       <span class="tape-fact">{{ t('home.fact_studio') }}</span></a></li>
-    <li class="tape-stop"><a href="{{ url_for('orders.index') }}"><span class="tape-mark">30</span><strong>{{ t('module.orders') }}</strong>
+    <li class="tape-stop"><a href="{{ url_for('calculator.index') }}"><span class="tape-mark">30</span><strong>{{ t('module.calculator') }}</strong>
+      <span class="tape-fact">{{ t('home.fact_calc') }}</span></a></li>
+    <li class="tape-stop"><a href="{{ url_for('market.index') }}"><span class="tape-mark">40</span><strong>{{ t('module.market') }}</strong>
+      <span class="tape-fact">{{ t('home.fact_market', n=stats.products) }}</span></a></li>
+    <li class="tape-stop"><a href="{{ url_for('orders.index') }}"><span class="tape-mark">50</span><strong>{{ t('module.orders') }}</strong>
       <span class="tape-fact">{{ t('home.fact_orders', n=stats.orders) }}</span></a></li>
-    <li class="tape-stop"><a href="{{ url_for('opportunities.index') }}"><span class="tape-mark">40</span><strong>{{ t('module.opportunities') }}</strong>
-      <span class="tape-fact">{{ t('home.fact_opps', n=stats.opportunities) }}</span></a></li>
-    <li class="tape-stop"><a href="{{ url_for('mahalla.index') }}"><span class="tape-mark">50</span><strong>{{ t('module.mahalla') }}</strong>
-      <span class="tape-fact">{{ t('home.fact_guide', n=stats.guide) }}</span></a></li>
     <li class="tape-stop"><a href="{{ url_for('ai.index') }}"><span class="tape-mark">60</span><strong>{{ t('module.ai') }}</strong>
       <span class="tape-fact">{{ t('home.fact_ai') }}</span></a></li>
-    <li class="tape-stop"><a href="{{ url_for('calculator.index') }}"><span class="tape-mark">70</span><strong>{{ t('module.calculator') }}</strong>
-      <span class="tape-fact">{{ t('home.fact_calc') }}</span></a></li>
+    <li class="tape-stop"><a href="{{ url_for('opportunities.index') }}"><span class="tape-mark">70</span><strong>{{ t('module.opportunities') }}</strong>
+      <span class="tape-fact">{{ t('home.fact_opps', n=stats.opportunities) }}</span></a></li>
+    <li class="tape-stop"><a href="{{ url_for('mahalla.index') }}"><span class="tape-mark">80</span><strong>{{ t('module.mahalla') }}</strong>
+      <span class="tape-fact">{{ t('home.fact_guide', n=stats.guide) }}</span></a></li>
   </ol>
 </nav>
 
@@ -119,7 +121,7 @@
 
   <section class="home-panel home-panel--help" aria-labelledby="help-title">
     <div class="section-head">
-      <h2 id="help-title">{{ t('guide.title') }}</h2>
+      <h2 id="help-title">{{ t('module.mahalla') }}</h2>
       <a href="{{ url_for('mahalla.guide') }}">{{ t('home.see_all') }}</a>
     </div>
     {% for h in hotlines %}

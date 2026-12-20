@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import select with context %}
+{% block title %}{{ t('market.title') }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ t('market.title') }}</h1>
+    <p class="lead">{{ t('market.lead') }}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{{ url_for('market.new') }}">{{ t('market.new') }}</a>
+    {% if current_user.is_authenticated %}<a class="btn btn--ghost" href="{{ url_for('market.mine') }}">{{ t('market.mine') }}</a>{% endif %}
+  </div>
+</header>
+
+<p class="notice">{{ t('market.safety') }}</p>
+
+<nav class="chip-row market-cats" aria-label="{{ t('market.category') }}">
+  <a class="chip-link" href="{{ url_for('market.index', hudud=args.get('hudud') or None, q=args.get('q') or None) }}" {% if not args.get('turi') %}aria-current="true"{% endif %}>{{ t('market.all') }}</a>
+  {% for c in categories %}
+    <a class="chip-link" href="{{ url_for('market.index', turi=c, hudud=args.get('hudud') or None, q=args.get('q') or None) }}" {% if args.get('turi') == c %}aria-current="true"{% endif %}>{{ t('market.cat.' ~ c) }}</a>
+  {% endfor %}
+</nav>
+
+<form class="filters market-filters" method="get" role="search">
+  {% if args.get('turi') %}<input type="hidden" name="turi" value="{{ args.get('turi') }}">{% endif %}
+  <div class="field">
+    <label for="f-q">{{ t('market.search') }}</label>
+    <input id="f-q" name="q" value="{{ args.get('q', '') }}" maxlength="60" placeholder="{{ t('market.search_hint') }}">
+  </div>
+  {{ select('hudud', t('orders.region'), {}, pairs(regions), args.get('hudud'), empty_label=t('orders.all_regions')) }}
+  <div class="field-row field-row--tight">
+    <div class="field"><label for="f-narx_dan">{{ t('market.price_from') }}</label><input id="f-narx_dan" name="narx_dan" inputmode="numeric" value="{{ args.get('narx_dan', '') }}"></div>
+    <div class="field"><label for="f-narx_gacha">{{ t('market.price_to') }}</label><input id="f-narx_gacha" name="narx_gacha" inputmode="numeric" value="{{ args.get('narx_gacha', '') }}"></div>
+  </div>
+  {% set sort_opts = [] %}
+  {% for s in sorts %}{% set _ = sort_opts.append((s, t('market.sort.' ~ s))) %}{% endfor %}
+  {{ select('tartib', t('market.sort'), {}, sort_opts, sort) }}
+  <button class="btn" type="submit">{{ t('orders.apply_filter') }}</button>
+</form>
+
+<p class="hint" aria-live="polite">{{ t('market.found', n=total) }}</p>
+
+{% if items %}
+  <ul class="product-grid">
+    {% for p in items %}
+      <li>
+        <a class="product-card" href="{{ url_for('market.detail', product_id=p.id) }}">
+          <span class="product-photo">{% if p.photos %}<img src="{{ url_for('market.photo', photo_id=p.photos[0].id) }}" alt="{{ p.title }}" loading="lazy" width="400" height="400">{% endif %}</span>
+          <span class="product-info">
+            <span class="product-price">{{ som(p.price) }}</span>
+            <strong class="product-title">{{ p.title }}</strong>
+            <span class="product-meta">{{ t('market.cat.' ~ p.category) }} · {{ p.region }}</span>
+          </span>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+  {% if pages > 1 %}
+    <nav class="pager" aria-label="{{ t('market.pages') }}">
+      {% set base = args.to_dict() %}
+      {% if page > 1 %}{% set _ = base.update({'sahifa': page - 1}) %}<a class="btn btn--ghost" href="{{ url_for('market.index', **base) }}">← {{ t('market.prev') }}</a>{% endif %}
+      <span>{{ page }} / {{ pages }}</span>
+      {% if page < pages %}{% set _ = base.update({'sahifa': page + 1}) %}<a class="btn btn--ghost" href="{{ url_for('market.index', **base) }}">{{ t('market.next') }} →</a>{% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="empty-state empty-state--inline">
+    <p class="lead">{{ t('market.empty') }}</p>
+    <a class="btn" href="{{ url_for('market.new') }}">{{ t('market.empty_cta') }}</a>
+  </div>
+{% endif %}
+{% endblock %}
