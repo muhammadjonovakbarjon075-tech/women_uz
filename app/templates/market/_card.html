@@ -1,0 +1,10 @@
+{% macro product_card(p) %}
+<a class="product-card" href="{{ url_for('market.detail', product_id=p.id) }}">
+  <span class="product-photo">{% if p.photos %}<img src="{{ url_for('market.photo', photo_id=p.photos[0].id) }}" alt="{{ p.title }}" loading="lazy" width="400" height="400">{% endif %}</span>
+  <span class="product-info">
+    <span class="product-price">{{ som(p.price) }}</span>
+    <strong class="product-title">{{ p.title }}</strong>
+    <span class="product-meta">{{ t('market.cat.' ~ p.category) }} · {{ p.region }}</span>
+  </span>
+</a>
+{% endmacro %}

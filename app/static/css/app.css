@@ -1146,3 +1146,14 @@ hr.stitch {
 .pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 10px 0 24px; }
 .kicker-line { margin: 0 0 2px; font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-text); }
 .section-tabs { margin: 4px 0 16px; }
+.sell-cta { margin-top: 14px; }
+.sell-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 14px 0 18px; padding: 14px 18px; border-radius: var(--radius-lg); background: var(--gold-soft); border: 1px solid var(--zafaron); color: var(--text); text-decoration: none; }
+.sell-banner:hover { color: var(--text); border-color: var(--anor); }
+.sell-banner strong { display: block; font-family: var(--font-head); font-size: 1.08rem; }
+.sell-banner span span { color: var(--muted); font-size: .92rem; }
+.sell-banner-go { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--grad-violet); color: var(--on-anor); font-size: 1.3rem; }
+.product-thumbs--new:empty { display: none; }
+.product-desc { white-space: pre-line; overflow-wrap: anywhere; }
+.share-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 6px 0 12px; }
+.market-related { margin: 26px 0 8px; }
+.market-related h2 { font-size: 1.2rem; }

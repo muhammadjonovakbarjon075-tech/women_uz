@@ -30,7 +30,8 @@ class Config:
     PERMANENT_SESSION_LIFETIME = 60 * 60 * 24 * 14
 
     WTF_CSRF_TIME_LIMIT = None
-    MAX_CONTENT_LENGTH = 8 * 1024 * 1024  # phone photos for craft covers can be 3-6 MB
+    # Phone photos are 3-6 MB each; the market form takes up to 3 (the page shrinks them first when it can).
+    MAX_CONTENT_LENGTH = 25 * 1024 * 1024
 
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True

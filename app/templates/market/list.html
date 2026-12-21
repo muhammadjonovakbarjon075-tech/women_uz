@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/forms.html" import select with context %}
+{% from "market/_card.html" import product_card with context %}
 {% block title %}{{ t('market.title') }}{% endblock %}
 {% block content %}
 <header class="page-head">
@@ -45,14 +46,7 @@
   <ul class="product-grid">
     {% for p in items %}
       <li>
-        <a class="product-card" href="{{ url_for('market.detail', product_id=p.id) }}">
-          <span class="product-photo">{% if p.photos %}<img src="{{ url_for('market.photo', photo_id=p.photos[0].id) }}" alt="{{ p.title }}" loading="lazy" width="400" height="400">{% endif %}</span>
-          <span class="product-info">
-            <span class="product-price">{{ som(p.price) }}</span>
-            <strong class="product-title">{{ p.title }}</strong>
-            <span class="product-meta">{{ t('market.cat.' ~ p.category) }} · {{ p.region }}</span>
-          </span>
-        </a>
+        {{ product_card(p) }}
       </li>
     {% endfor %}
   </ul>
@@ -66,7 +60,12 @@
   {% endif %}
 {% else %}
   <div class="empty-state empty-state--inline">
+    {% if args.get('turi') or args.get('hudud') or args.get('q') or args.get('narx_dan') or args.get('narx_gacha') %}
+    <p class="lead">{{ t('market.empty_filtered') }}</p>
+    <p><a href="{{ url_for('market.index') }}">{{ t('market.clear_filters') }}</a></p>
+    {% else %}
     <p class="lead">{{ t('market.empty') }}</p>
+    {% endif %}
     <a class="btn" href="{{ url_for('market.new') }}">{{ t('market.empty_cta') }}</a>
   </div>
 {% endif %}

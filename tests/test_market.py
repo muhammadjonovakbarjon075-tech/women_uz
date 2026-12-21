@@ -218,3 +218,60 @@ def test_market_in_russian(client, user):
     client.post("/til/ru")
     page = text(client.get("/bozor/"))
     assert "Ярмарка мастериц" in page and "Мыло и цветы" in page
+
+
+def test_blocked_seller_listings_disappear(client, user, admin):
+    login(client)
+    post_product(client)
+    p = db.session.scalars(select(Product)).one()
+    user.is_active_flag = False
+    db.session.commit()
+    client.post("/kirish/chiqish")
+    assert "Sovun lolalardan savat" not in text(client.get("/bozor/"))
+    assert client.get(f"/bozor/{p.id}").status_code == 404
+    assert "Birinchi bo'lib soting" in text(client.get("/"))
+
+
+def test_calculator_and_craft_lead_to_market(client, user):
+    from app.models import Craft
+    page = text(client.post("/kalkulyator/", data={
+        "material_cost": "120000", "hours_per_item": "3", "hourly_rate": "20000",
+        "monthly_overhead": "200000", "items_per_month": "25", "margin_percent": "35"}))
+    assert "/bozor/yangi?narx=254000" in page and "Shu narxda Hunarmand bozoriga qo'yish" in page
+    login(client)
+    form_page = text(client.get("/bozor/yangi?narx=254000&turi=sovun_gul"))
+    assert 'value="254000"' in form_page and '<option value="sovun_gul" selected' in form_page
+    assert 'value="5"' not in text(client.get("/bozor/yangi?narx=5"))
+    db.session.add(Craft(slug="tikuvchilik", name="Tikuvchilik", description="Kurs", position=1))
+    db.session.commit()
+    craft = text(client.get("/akademiya/tikuvchilik"))
+    assert "/bozor/yangi?turi=kiyim" in craft and "Tayyorlaganingizni soting" in craft
+
+
+def test_upload_limit_allows_three_phone_photos(app):
+    assert app.config["MAX_CONTENT_LENGTH"] >= 3 * 8 * 1024 * 1024
+
+
+def test_detail_has_share_preview_and_related(client, user):
+    login(client)
+    post_product(client, title="Sovun lolalar savati")
+    post_product(client, title="Sovun atirgullar", price="120000")
+    post_product(client, title="Atlas ko'ylak", category="kiyim", price="400000")
+    client.post("/kirish/chiqish")
+    make_user(phone="+998935550009", name="Boshqa usta")
+    login(client, phone="935550009")
+    post_product(client, title="Sovun pionlar", price="90000", telegram="@boshqa_usta")
+    client.post("/kirish/chiqish")
+    first = db.session.scalars(select(Product).where(Product.title == "Sovun lolalar savati")).one()
+    page = text(client.get(f"/bozor/{first.id}"))
+    assert 'property="og:image"' in page and "Sovun lolalar savati — 254 000 so'm" in page
+    assert "https://t.me/share/url?url=" in page
+    seller_part = page[page.index("Sotuvchining boshqa mahsulotlari"):]
+    assert "Sovun atirgullar" in seller_part and "Atlas ko'ylak" in seller_part
+    similar_part = page[page.index("O'xshash mahsulotlar"):]
+    assert "Sovun pionlar" in similar_part and "Atlas ko'ylak" not in similar_part
+
+
+def test_empty_filter_offers_reset(client):
+    page = text(client.get("/bozor/?q=yoq-narsa"))
+    assert "Bu filtr bo'yicha mahsulot topilmadi" in page and "Filtrlarni tozalash" in page

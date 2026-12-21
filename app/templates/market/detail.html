@@ -1,6 +1,15 @@
 {% extends "base.html" %}
 {% from "partials/forms.html" import select, csrf with context %}
+{% from "market/_card.html" import product_card with context %}
 {% block title %}{{ product.title }}{% endblock %}
+{% block meta %}{% set share_url = url_for('market.detail', product_id=product.id, _external=True) %}
+<meta name="description" content="{{ som(product.price) }} · {{ product.description|truncate(150) }}">
+<meta property="og:type" content="product">
+<meta property="og:title" content="{{ product.title }} — {{ som(product.price) }}">
+<meta property="og:description" content="{{ product.description|truncate(150) }}">
+<meta property="og:url" content="{{ share_url }}">
+{% if product.photos %}<meta property="og:image" content="{{ url_for('market.photo', photo_id=product.photos[0].id, _external=True) }}">{% endif %}
+{% endblock %}
 {% block content %}
 <p><a href="{{ url_for('market.index') }}">← {{ t('market.back') }}</a></p>
 {% if errors %}<div class="alert alert--error" role="alert">{{ t(errors.values()|first) }}</div>{% endif %}
@@ -22,7 +31,7 @@
       <div><dt>{{ t('market.delivery') }}</dt><dd>{{ t('market.delivery.' ~ product.delivery) }}</dd></div>
       <div><dt>{{ t('market.seller') }}</dt><dd>{{ product.seller.name }}</dd></div>
     </dl>
-    <div class="prose">{{ product.description }}</div>
+    <div class="prose product-desc">{{ product.description }}</div>
 
     {% if product.status == 'active' and not own %}
       <div class="contact-actions">
@@ -30,9 +39,27 @@
         {% if product.show_phone %}<a class="btn btn--large btn--ghost" href="tel:{{ product.seller.phone }}">{{ t('market.call') }} {{ product.seller.phone }}</a>{% endif %}
       </div>
     {% endif %}
+    {% if product.status != 'hidden' %}
+      {% set share_url = url_for('market.detail', product_id=product.id, _external=True) %}
+      <p class="share-row"><a class="btn btn--ghost btn--small" href="https://t.me/share/url?url={{ share_url|urlencode }}&text={{ (product.title ~ ' — ' ~ som(product.price))|urlencode }}" target="_blank" rel="noopener">{{ t('market.share') }}</a>
+      {% if own %}<span class="hint">{{ t('market.share_hint') }}</span>{% endif %}</p>
+    {% endif %}
     <p class="notice">{{ t('market.safety') }}</p>
   </div>
 </article>
+
+{% if same_seller %}
+  <section class="market-related" aria-labelledby="rel-seller">
+    <h2 id="rel-seller">{{ t('market.more_from_seller') }}</h2>
+    <ul class="product-grid">{% for p in same_seller %}<li>{{ product_card(p) }}</li>{% endfor %}</ul>
+  </section>
+{% endif %}
+{% if similar %}
+  <section class="market-related" aria-labelledby="rel-similar">
+    <h2 id="rel-similar">{{ t('market.similar') }}</h2>
+    <ul class="product-grid">{% for p in similar %}<li>{{ product_card(p) }}</li>{% endfor %}</ul>
+  </section>
+{% endif %}
 
 {% if own %}
   <section class="form-card form-card--flat">

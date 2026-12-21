@@ -26,6 +26,13 @@
 </header>
 
 {{ supply_box(craft, supplies) }}
+{% set sell_cat = market_category(craft.slug) %}
+{% if sell_cat %}
+  <a class="sell-banner" href="{{ url_for('market.new', turi=sell_cat) }}">
+    <span><strong>{{ t('academy.sell_title') }}</strong><span>{{ t('academy.sell_text') }}</span></span>
+    <span class="sell-banner-go" aria-hidden="true">→</span>
+  </a>
+{% endif %}
 
 {% if lessons %}
   {% if current_user.is_authenticated %}

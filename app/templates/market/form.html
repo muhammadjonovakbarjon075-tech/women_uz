@@ -16,7 +16,8 @@
       {% if product and product.photos %}
         <ul class="product-thumbs">{% for ph in product.photos %}<li><img src="{{ url_for('market.photo', photo_id=ph.id) }}" alt="" width="72" height="72"></li>{% endfor %}</ul>
       {% endif %}
-      <input id="f-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="h-photos{% if errors.get('photos') %} e-photos{% endif %}" {% if errors.get('photos') %}aria-invalid="true"{% endif %}>
+      <input id="f-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple data-max="{{ max_photos }}" aria-describedby="h-photos{% if errors.get('photos') %} e-photos{% endif %}" {% if errors.get('photos') %}aria-invalid="true"{% endif %}>
+      <p class="error" id="photos-count" hidden>{{ t('err.market_photo_count', n=max_photos) }}</p>
       {% if errors.get('photos') %}<p class="error" id="e-photos">{{ t(errors['photos'], n=max_photos) }}</p>{% endif %}
     </div>
     {{ field('title', t('market.field_title'), errors, form.get('title'), hint=t('market.field_title_hint'), required=True, attrs={'maxlength': '100'}) }}
@@ -45,4 +46,5 @@
     <button class="btn btn--large btn--block" type="submit">{{ t('market.save') if product else t('market.publish') }}</button>
   </form>
 </section>
+<script src="{{ url_for('static', filename='js/market.js') }}" defer></script>
 {% endblock %}

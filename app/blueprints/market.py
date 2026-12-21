@@ -58,7 +58,7 @@ def new():
             return _form_page("market/form.html", form=request.form, errors=exc.errors, status=400)
         flash(t("market.flash_created"), "success")
         return redirect(url_for("market.detail", product_id=product.id))
-    return _form_page("market/form.html")
+    return _form_page("market/form.html", form=svc.prefill(request.args))
 
 
 @bp.get("/<int:product_id>")
@@ -67,9 +67,10 @@ def detail(product_id):
     reported = False
     if current_user.is_authenticated:
         reported = any(r.user_id == current_user.id for r in product.reports)
+    same_seller, similar = svc.related(product) if product.status != "hidden" else ([], [])
     return render_template(
         "market/detail.html", product=product, own=svc.can_manage(product, current_user), reported=reported,
-        reasons=REPORT_REASONS, errors={},
+        reasons=REPORT_REASONS, errors={}, same_seller=same_seller, similar=similar,
     )
 
 
@@ -127,7 +128,7 @@ def report(product_id):
     except ValidationError as exc:
         return render_template(
             "market/detail.html", product=product, own=svc.can_manage(product, current_user), reported=False,
-            reasons=REPORT_REASONS, errors=exc.errors,
+            reasons=REPORT_REASONS, errors=exc.errors, same_seller=[], similar=[],
         ), 400
     flash(t("market.flash_reported"), "success")
     return redirect(url_for("market.detail", product_id=product.id))

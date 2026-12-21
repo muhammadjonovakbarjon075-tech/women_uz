@@ -48,6 +48,7 @@
         <div><dt>{{ t('calc.monthly_revenue') }}</dt><dd>{{ som(result.monthly_revenue) }}</dd></div>
         <div class="result-strong"><dt>{{ t('calc.monthly_profit') }}</dt><dd>{{ som(result.monthly_profit) }}</dd></div>
       </dl>
+      <a class="btn btn--gold btn--block sell-cta" href="{{ url_for('market.new', narx=result.suggested_price|int) }}">{{ t('calc.sell_cta') }}</a>
     {% else %}
       <p class="muted">—</p>
     {% endif %}

@@ -9,7 +9,7 @@ from .extensions import login_manager
 CSP = "; ".join(
     [
         "default-src 'self'",
-        "img-src 'self' data: https://i.ytimg.com",
+        "img-src 'self' data: blob: https://i.ytimg.com",  # blob: = local previews of photos chosen in a form
         "style-src 'self'",
         "script-src 'self'",
         "font-src 'self'",

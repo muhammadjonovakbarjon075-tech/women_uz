@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ t('site.name') }}{% endblock %} · {{ t('site.name') }}</title>
-  <meta name="description" content="{{ t('site.tagline') }}">
+  {% block meta %}<meta name="description" content="{{ t('site.tagline') }}">{% endblock %}
   <meta name="theme-color" content="#6A3DC2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#120D1E" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="{{ url_for('main.manifest') }}">

@@ -141,7 +141,7 @@
   "role.admin": "Admin",
   "privacy.title": "Maxfiylik qoidalari",
   "privacy.body1": "Biz faqat zarur ma'lumotni saqlaymiz: ismingiz, telefon raqamingiz (kirish uchun) va ixtiyoriy viloyatingiz.",
-  "privacy.body2": "Telefon raqamingiz ochiq ko'rsatilmaydi. U faqat siz ariza bergan buyurtma egasiga ko'rinadi.",
+  "privacy.body2": "Telefon raqamingiz ochiq ko'rsatilmaydi. U faqat siz ariza bergan buyurtma egasiga ko'rinadi, yoki Hunarmand bozorida o'zingiz «telefonim ko'rinsin» deb belgilagan mahsulot sahifasida.",
   "privacy.body3": "Parolingiz shifrlangan (xeshlangan) holda saqlanadi — uni hech kim, hatto adminlar ham ko'ra olmaydi.",
   "privacy.body4": "Hisobingizni o'chirishni xohlasangiz, admin bilan bog'laning.",
   "offline.title": "Internet yo'q",
@@ -921,5 +921,16 @@
   "err.market_already_reported": "Siz bu e'longa allaqachon shikoyat qilgansiz.",
   "mfy.tab_mahalla": "Mahallam",
   "mfy.tab_guide": "Huquq va yordam",
-  "mfy.tabs": "Bo'lim qismlari"
+  "mfy.tabs": "Bo'lim qismlari",
+  "calc.sell_cta": "Shu narxda Hunarmand bozoriga qo'yish",
+  "academy.sell_title": "Tayyorlaganingizni soting",
+  "academy.sell_text": "O'rgangan hunaringiz mahsulotini Hunarmand bozoriga bepul joylang.",
+  "home.fact_market_zero": "Birinchi bo'lib soting",
+  "privacy.market": "Hunarmand bozoriga yuklagan rasmlaringiz kichraytirilib, ichidagi joylashuv (GPS) va kamera ma'lumotlari o'chiriladi. Mahsulotni o'chirsangiz, uning rasmlari ham butunlay o'chadi.",
+  "market.share": "Telegram'da ulashish",
+  "market.share_hint": "Havolani kanal va guruhlaringizga yuboring — rasm va narx bilan chiroyli ko'rinadi.",
+  "market.more_from_seller": "Sotuvchining boshqa mahsulotlari",
+  "market.similar": "O'xshash mahsulotlar",
+  "market.empty_filtered": "Bu filtr bo'yicha mahsulot topilmadi.",
+  "market.clear_filters": "Filtrlarni tozalash"
 }

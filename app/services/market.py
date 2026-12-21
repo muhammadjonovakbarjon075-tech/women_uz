@@ -9,6 +9,7 @@ import re
 from io import BytesIO
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
@@ -232,8 +233,13 @@ def reported_products():
 
 # ---------------------------------------------------------------- listing
 
+def _public():
+    """Active listings of sellers who are not blocked."""
+    return select(Product).join(Product.seller).where(Product.status == "active", User.is_active_flag.is_(True))
+
+
 def search(*, category=None, region=None, q=None, price_from=None, price_to=None, sort="yangi", page=1):
-    stmt = select(Product).where(Product.status == "active")
+    stmt = _public()
     if category in PRODUCT_CATEGORIES:
         stmt = stmt.where(Product.category == category)
     if region in REGIONS:
@@ -252,7 +258,7 @@ def search(*, category=None, region=None, q=None, price_from=None, price_to=None
     total = db.session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     order = {"arzon": Product.price.asc(), "qimmat": Product.price.desc()}.get(sort, Product.created_at.desc())
     page = max(1, page)
-    items = db.session.scalars(stmt.order_by(order, Product.id.desc()).offset((page - 1) * PER_PAGE).limit(PER_PAGE)).all()
+    items = db.session.scalars(stmt.options(selectinload(Product.photos)).order_by(order, Product.id.desc()).offset((page - 1) * PER_PAGE).limit(PER_PAGE)).all()
     return items, total
 
 
@@ -261,10 +267,42 @@ def by_seller(user: User):
 
 
 def active_count() -> int:
-    return db.session.scalar(select(func.count(Product.id)).where(Product.status == "active")) or 0
+    return db.session.scalar(select(func.count()).select_from(_public().subquery())) or 0
 
 
 def visible_to(product: Product, user) -> bool:
-    if product.status != "hidden":
+    if product.status != "hidden" and product.seller.is_active_flag:
         return True
     return can_manage(product, user) or bool(user and user.is_authenticated and user.has_role("admin"))
+
+
+# Academy craft -> the market category its graduates usually sell in.
+CRAFT_CATEGORY = {
+    "tikuvchilik": "kiyim", "handmade": "taqinchoq", "pazandalik": "shirinlik", "chocoberry": "shirinlik",
+    "toquvchilik": "toquv", "epoksid-smola": "uy_bezak", "gips": "uy_bezak", "xattotlik": "uy_bezak",
+}
+
+
+def prefill(args) -> dict:
+    """Values carried over from the calculator (?narx=) or a craft page (?turi=)."""
+    out = {}
+    try:
+        price = int(str(args.get("narx", "")).replace(" ", ""))
+        if MIN_PRICE <= price <= MAX_PRICE:
+            out["price"] = str(price)
+    except ValueError:
+        pass
+    if args.get("turi") in PRODUCT_CATEGORIES:
+        out["category"] = args.get("turi")
+    return out
+
+
+def related(product: Product, limit: int = 4):
+    """The seller's other listings and similar ones from other sellers (same category, region first)."""
+    base = _public().options(selectinload(Product.photos)).where(Product.id != product.id)
+    same_seller = db.session.scalars(base.where(Product.seller_id == product.seller_id)
+                                     .order_by(Product.created_at.desc()).limit(limit)).all()
+    similar = db.session.scalars(base.where(Product.seller_id != product.seller_id, Product.category == product.category)
+                                 .order_by((Product.region == product.region).desc(), Product.created_at.desc())
+                                 .limit(limit)).all()
+    return same_seller, similar

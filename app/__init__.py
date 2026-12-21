@@ -86,6 +86,7 @@ def create_app(config_name: str | None = None) -> Flask:
 
     app.add_template_filter(guide_text, "guide_text")
     app.add_template_filter(hotline_text, "hotline_text")
+    from .services.market import CRAFT_CATEGORY
 
     @app.context_processor
     def inject_helpers():
@@ -94,6 +95,7 @@ def create_app(config_name: str | None = None) -> Flask:
             "lang": current_language(),
             "pairs": lambda values: [(v, v) for v in values],
             "craft_photo": craft_photo,
+            "market_category": CRAFT_CATEGORY.get,
             "som": lambda n: f"{int(n):,}".replace(",", " ") + " so'm",
         }
 
