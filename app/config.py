@@ -32,6 +32,9 @@ class Config:
     WTF_CSRF_TIME_LIMIT = None
     # Phone photos are 3-6 MB each; the market form takes up to 3 (the page shrinks them first when it can).
     MAX_CONTENT_LENGTH = 25 * 1024 * 1024
+    # Static files have no content hash in their names, so cache briefly; the service worker
+    # version (static/js/sw.js) refreshes them after a deploy.
+    SEND_FILE_MAX_AGE_DEFAULT = 3600
 
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True

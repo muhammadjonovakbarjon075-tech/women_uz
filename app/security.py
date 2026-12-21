@@ -25,14 +25,14 @@ CSP = "; ".join(
 
 
 PRIVATE_PREFIXES = ("/ai", "/admin", "/kirish", "/mahalla/panel", "/mahalla/admin", "/akademiya/usta",
-                    "/imkoniyatlar/admin", "/studiya/olchamlar")
+                    "/imkoniyatlar/admin", "/studiya/olchamlar", "/bozor/yangi", "/bozor/mening", "/bozor/shikoyatlar")
 
 
 def apply_security_headers(response):
     from flask import request
 
     # Personal pages must never be stored by the browser or the offline service worker.
-    if request.path.startswith(PRIVATE_PREFIXES) or request.method != "GET":
+    if request.path.startswith(PRIVATE_PREFIXES) or request.path.endswith("/tahrir") or request.method != "GET":
         response.headers["Cache-Control"] = "no-store"
     response.headers.setdefault("Content-Security-Policy", CSP)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")

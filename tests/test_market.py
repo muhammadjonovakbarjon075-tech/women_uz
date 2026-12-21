@@ -275,3 +275,13 @@ def test_detail_has_share_preview_and_related(client, user):
 def test_empty_filter_offers_reset(client):
     page = text(client.get("/bozor/?q=yoq-narsa"))
     assert "Bu filtr bo'yicha mahsulot topilmadi" in page and "Filtrlarni tozalash" in page
+
+
+def test_personal_market_pages_are_not_cached(client, user):
+    login(client)
+    for url in ("/bozor/yangi", "/bozor/mening"):
+        assert client.get(url).headers.get("Cache-Control") == "no-store", url
+    post_product(client)
+    p = db.session.scalars(select(Product)).one()
+    assert client.get(f"/bozor/{p.id}/tahrir").headers.get("Cache-Control") == "no-store"
+    assert client.get("/bozor/").headers.get("Cache-Control") != "no-store"
