@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ t('wardrobe.catalog') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('studio.index') }}">← {{ t('module.studio') }}</a></p>
+<header class="page-head">
+  <div>
+    <p class="kicker-line">{{ t('module.studio') }}</p>
+    <h1>{{ t('wardrobe.catalog') }}</h1>
+    <p class="lead">{{ t('wardrobe.catalog_lead') }}</p>
+  </div>
+  {% if current_user.is_authenticated %}<a class="btn btn--ghost" href="{{ url_for('studio.my_garments') }}">{{ t('wardrobe.mine') }}</a>{% endif %}
+</header>
+<nav class="chip-row section-tabs" aria-label="{{ t('wardrobe.filter') }}">
+  <a class="chip-link" href="{{ url_for('studio.catalog') }}" {% if not slug %}aria-current="page"{% endif %}>{{ t('guide.all') }}</a>
+  {% for s, g in garments.items() %}
+    <a class="chip-link" href="{{ url_for('studio.catalog', turi=s) }}" {% if slug == s %}aria-current="page"{% endif %}>{{ g.name|st }}</a>
+  {% endfor %}
+</nav>
+{% if items %}
+  <ul class="product-grid">
+    {% for it in items %}
+      {% set g = garments[it.slug] %}
+      <li class="product-card catalog-card">
+        <span class="product-photo"><img src="{{ url_for('studio.catalog_photo', item_id=it.id) }}" alt="{{ it.title }}" loading="lazy" width="400" height="400"></span>
+        <span class="product-info">
+          <strong class="product-title">{{ it.title }}</strong>
+          <span class="product-meta">{{ g.name|st }}</span>
+          {% if it.fabric_cm %}<span class="product-meta">{{ t('wardrobe.fabric', m='%.2f'|format(it.fabric_cm / 100), w=it.fabric_width) }}</span>{% endif %}
+          {% if it.note %}<span class="catalog-note">{{ it.note }}</span>{% endif %}
+          <a class="catalog-link" href="{{ url_for('studio.garment', slug=it.slug) }}">{{ t('wardrobe.sew_this') }} →</a>
+          {% if sellers.get(it.user_id) %}<a class="catalog-link" href="{{ url_for('market.detail', product_id=sellers[it.user_id]) }}">{{ t('wardrobe.author_market') }} →</a>{% endif %}
+        </span>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state empty-state--inline"><p class="lead">{{ t('wardrobe.catalog_empty') }}</p>
+    <a class="btn" href="{{ url_for('studio.garment', slug='kuylak') }}">{{ t('wardrobe.empty_cta') }}</a></div>
+{% endif %}
+<p class="notice notice--small">{{ t('wardrobe.catalog_note') }}</p>
+{% endblock %}

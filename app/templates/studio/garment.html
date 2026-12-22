@@ -213,6 +213,26 @@
     </div>
   </section>
 
+  <hr class="stitch">
+  <section class="form-card form-card--flat wardrobe-save" id="saqlash">
+    <h2>{{ t('wardrobe.save_title') }}</h2>
+    <p class="hint">{{ t('wardrobe.save_hint') }}</p>
+    {% if saved %}
+      <p class="notice">{{ t('wardrobe.opened_saved', name=saved.title) }} <a href="{{ url_for('studio.my_garments', _anchor='ish-' ~ saved.id) }}">{{ t('wardrobe.mine') }}</a></p>
+    {% elif current_user.is_authenticated %}
+      <form method="post" action="{{ url_for('studio.save_garment', slug=slug) }}" class="btn-row">
+        {{ csrf() }}
+        {% for key, f in fields %}<input type="hidden" name="{{ key }}" value="{{ form.get(key) }}">{% endfor %}
+        {% for k in ['fabric_width', 'fabric_width_custom', 'fold_mode', 'seam', 'hem', 'flare', 'sleeve_style', 'silhouette', 'directional'] %}<input type="hidden" name="{{ k }}" value="{{ form.get(k, '') }}">{% endfor %}
+        <label class="sr-only" for="f-gtitle">{{ t('wardrobe.title_label') }}</label>
+        <input id="f-gtitle" name="title" maxlength="60" placeholder="{{ t('wardrobe.title_placeholder') }}">
+        <button class="btn" type="submit">{{ t('wardrobe.save') }}</button>
+      </form>
+    {% else %}
+      <p><a class="btn btn--ghost" href="{{ url_for('auth.login', next=request.path) }}">{{ t('wardrobe.login_to_save') }}</a></p>
+    {% endif %}
+  </section>
+
   {% if current_user.is_authenticated %}
     <hr class="stitch">
     <section class="form-card form-card--flat">

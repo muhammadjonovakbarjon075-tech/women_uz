@@ -10,6 +10,7 @@ from ..i18n import t
 from ..models import MeasurementProfile
 from ..services import ValidationError
 from ..services import style as style_svc
+from ..services import wardrobe
 from ..studio import garments as G
 from ..studio import guides, render
 from ..studio import simple as S
@@ -29,32 +30,8 @@ def _garment(slug):
     return g
 
 
-def _options(form, garment_key):
-    """Cutting options with safe defaults."""
-    def num(name, default, lo, hi):
-        try:
-            v = float(str(form.get(name, default)).replace(",", "."))
-            return v if lo <= v <= hi else default
-        except ValueError:
-            return default
-    width_raw = form.get("fabric_width", "150")
-    width = num("fabric_width_custom", 150, 60, 320) if width_raw == "custom" else num("fabric_width", 150, 60, 320)
-    return {
-        "fabric_width": width,
-        "fold_mode": form.get("fold_mode") if form.get("fold_mode") in ("auto", "folded", "single") else "auto",
-        "seam": num("seam", 1.0, 0.5, 2.0),
-        "hem": num("hem", 3.0, 1.0, 6.0),
-        "flare": num("flare", 4.0, 0.0, 15.0) if garment_key == "dress" else 0.0,
-        "sleeveless": garment_key == "dress" and form.get("sleeve_style") == "none",
-        "fitted": garment_key == "dress" and form.get("silhouette") == "fitted",
-        "directional": form.get("directional") == "1",
-    }
-
-
-def _build(g, m, opts):
-    if g["key"] == "dress":
-        return g["module"].build(m, flare=opts["flare"], sleeveless=opts["sleeveless"], fitted=opts["fitted"])
-    return g["module"].build(m)
+_options = wardrobe.options
+_build = wardrobe.build
 
 
 def _profiles():
@@ -161,6 +138,10 @@ def _active_style(slug):
 @bp.route("/<slug>", methods=["GET", "POST"])
 @limiter.limit("60 per hour", methods=["POST"])
 def garment(slug):
+    return _garment_page(slug)
+
+
+def _garment_page(slug, saved=None):
     g = _garment(slug)
     fields = M.GARMENT_FIELDS[g["key"]]
     form = dict(M.example(g["key"]))
@@ -175,8 +156,8 @@ def garment(slug):
     if style and request.method == "GET":
         form.update(style_svc.form_values(style))  # the style decides length, sleeves and width
     errors, result = {}, None
-    if request.method == "POST":
-        form = request.form.to_dict()
+    if request.method == "POST" or saved is not None:
+        form = dict(saved.form) if saved is not None else request.form.to_dict()
         try:
             m = M.parse(g["key"], form)
         except M.MeasurementError as exc:
@@ -186,21 +167,7 @@ def garment(slug):
             built = _build(g, m, opts)
             pieces = built["pieces"]
             try:
-                if opts["fold_mode"] == "auto":
-                    candidates = []
-                    for folded in (True, False):
-                        try:
-                            candidates.append(L.layout(pieces, fabric_width=opts["fabric_width"], folded=folded,
-                                                       seam=opts["seam"], hem=opts["hem"],
-                                                       directional=opts["directional"]))
-                        except L.LayoutError:
-                            pass
-                    if not candidates:
-                        raise L.LayoutError("all")
-                    lay = min(candidates, key=lambda r: (r["length_cm"], not r["folded"]))
-                else:
-                    lay = L.layout(pieces, fabric_width=opts["fabric_width"], folded=opts["fold_mode"] == "folded",
-                                   seam=opts["seam"], hem=opts["hem"], directional=opts["directional"])
+                lay = wardrobe.best_layout(pieces, opts)
                 layout_error = None
             except L.LayoutError as exc:
                 lay, layout_error = None, str(exc)
@@ -221,7 +188,7 @@ def garment(slug):
     return render_template(
         "studio/garment.html", g=g, slug=slug, fields=[(k, M.FIELDS[k]) for k in fields], form=form,
         errors=errors, result=result, widths=M.FABRIC_WIDTHS, labels=G.CHECK_LABELS, profiles=_profiles(),
-        steps=steps, tools=tools, style=style,
+        steps=steps, tools=tools, style=style, saved=saved,
     ), (400 if errors else 200)
 
 
@@ -281,3 +248,147 @@ def delete_profile(pid):
     flash(t("flash.deleted"), "success")
     back = request.form.get("back", "")
     return redirect(back if back.startswith("/studiya/") else url_for("studio.index"))
+
+
+# ---------------------------------------------------------------------------
+# Mening kiyimlarim (saved garments) and the public catalog
+# ---------------------------------------------------------------------------
+
+def _mine_or_404(item_id):
+    item = wardrobe.owned(item_id, current_user)
+    if item is None:
+        abort(404)
+    return item
+
+
+@bp.post("/<slug>/saqlash")
+@login_required
+@limiter.limit("30 per hour", key_func=user_or_ip)
+def save_garment(slug):
+    _garment(slug)
+    try:
+        item = wardrobe.save(current_user, slug, request.form, request.form.get("title"))
+    except ValidationError as exc:
+        flash(t(next(iter(exc.errors.values()))), "error")
+        return redirect(url_for("studio.garment", slug=slug))
+    flash(t("wardrobe.saved"), "success")
+    return redirect(url_for("studio.my_garments", _anchor=f"ish-{item.id}"))
+
+
+@bp.get("/mening-kiyimlarim")
+@login_required
+def my_garments():
+    items = wardrobe.mine(current_user)
+    thumbs = {}
+    for it in items:
+        pcs, opts = wardrobe.pieces(it)
+        if pcs:
+            thumbs[it.id] = render.piece_svg(pcs[0], seam=opts["seam"], hem=opts["hem"], color=render.PIECE_COLORS[0])
+    return render_template("studio/mine.html", items=items, thumbs=thumbs, garments=G.GARMENTS,
+                           limit=wardrobe.MAX_PER_USER, errors={})
+
+
+@bp.get("/kiyim/<int:item_id>")
+@login_required
+def open_garment(item_id):
+    item = _mine_or_404(item_id)
+    return _garment_page(item.slug, saved=item)
+
+
+@bp.post("/kiyim/<int:item_id>/nom")
+@login_required
+def rename_garment(item_id):
+    item = _mine_or_404(item_id)
+    try:
+        wardrobe.rename(item, request.form.get("title"))
+        flash(t("wardrobe.renamed"), "success")
+    except ValidationError:
+        flash(t("err.wardrobe_title"), "error")
+    return redirect(url_for("studio.my_garments", _anchor=f"ish-{item.id}"))
+
+
+@bp.post("/kiyim/<int:item_id>/ochirish")
+@login_required
+def delete_garment(item_id):
+    wardrobe.delete(_mine_or_404(item_id))
+    flash(t("flash.deleted"), "success")
+    return redirect(url_for("studio.my_garments"))
+
+
+@bp.post("/kiyim/<int:item_id>/andoza.pdf")
+@login_required
+@limiter.limit("20 per hour", key_func=user_or_ip)
+def garment_pdf(item_id):
+    item = _mine_or_404(item_id)
+    pcs, opts = wardrobe.pieces(item)
+    if not pcs:
+        abort(400)
+    text = {k: t(f"studio.pdf_{k}") for k in render.PDF_TEXT_UZ}
+    pdf = render.pattern_pdf(pcs, seam=opts["seam"], hem=opts["hem"],
+                             title=t("studio.pdf_title", name=st(G.GARMENTS[item.slug]["name"])), fonts_dir=FONTS,
+                             text=text, name=st)
+    return Response(pdf, mimetype="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="women-uz-{item.slug}-{item.id}-andoza.pdf"'})
+
+
+@bp.post("/kiyim/<int:item_id>/katalog")
+@login_required
+@limiter.limit("20 per day", key_func=user_or_ip)
+def publish_garment(item_id):
+    item = _mine_or_404(item_id)
+    try:
+        wardrobe.submit_public(item, request.files.get("photo"), request.form.get("note"), request.form.get("consent"))
+    except ValidationError as exc:
+        for key in exc.errors.values():
+            flash(t(key), "error")
+        return redirect(url_for("studio.my_garments", _anchor=f"ish-{item.id}"))
+    flash(t("wardrobe.sent_review"), "success")
+    return redirect(url_for("studio.my_garments", _anchor=f"ish-{item.id}"))
+
+
+@bp.post("/kiyim/<int:item_id>/katalogdan")
+@login_required
+def withdraw_garment(item_id):
+    wardrobe.withdraw(_mine_or_404(item_id))
+    flash(t("wardrobe.withdrawn"), "success")
+    return redirect(url_for("studio.my_garments"))
+
+
+@bp.get("/katalog")
+def catalog():
+    slug = request.args.get("turi")
+    slug = slug if slug in G.GARMENTS else None
+    items = wardrobe.public_items(slug)
+    return render_template("studio/catalog.html", items=items, garments=G.GARMENTS, slug=slug,
+                           sellers=wardrobe.market_links({it.user_id for it in items}))
+
+
+@bp.get("/katalog/rasm/<int:item_id>.webp")
+def catalog_photo(item_id):
+    from ..models import SavedGarment
+    item = db.session.get(SavedGarment, item_id)
+    if not wardrobe.photo_visible(item, current_user):
+        abort(404)
+    resp = Response(item.photo_webp, mimetype="image/webp")
+    resp.headers["Cache-Control"] = "public, max-age=86400" if item.status == "public" else "no-store"
+    return resp
+
+
+@bp.get("/katalog/tekshiruv")
+@login_required
+def catalog_review():
+    if not current_user.has_role("admin"):
+        abort(403)
+    return render_template("studio/catalog_review.html", items=wardrobe.pending_items(), garments=G.GARMENTS)
+
+
+@bp.post("/katalog/<int:item_id>/qaror")
+@login_required
+def catalog_decide(item_id):
+    if not current_user.has_role("admin"):
+        abort(403)
+    from ..models import SavedGarment
+    item = db.session.get(SavedGarment, item_id) or abort(404)
+    wardrobe.moderate(item, request.form.get("decision") == "approve")
+    flash(t("wardrobe.decided"), "success")
+    return redirect(url_for("studio.catalog_review"))

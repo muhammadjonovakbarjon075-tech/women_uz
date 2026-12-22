@@ -157,3 +157,10 @@ keyinroq Tailwind'ga o'tish mumkin — tokenlar shu yerda tayyor.
 - «Mahalla va imkoniyatlar» — bitta bo'lim, uch yorliq: «Imkoniyatlar» (`/imkoniyatlar/`), «Yo'riqnomalar» (`/mahalla/huquq`,
   faqat tadbirkorlik va bepul ta'lim) va «Mahallam» (`/mahalla/`). Manzillar o'zgarmadi, eski havolalar ishlaydi.
   Faol yorliq `aria-current="page"` bilan binafsha fonda.
+
+## Mening kiyimlarim va kiyimlar katalogi (2026-12-22)
+- Studiyada hisoblangan kiyim «Kiyimni saqlash» bilan `saved_garments` jadvaliga tushadi (ko'pi bilan 50 ta).
+  Kartochka: andozaning birinchi bo'lagi (yoki tasdiqlangan rasm), nom, sana, taxminiy mato; ochish, PDF, nom, o'chirish.
+- Katalog (`/studiya/katalog`) ixtiyoriy: rasm + aniq rozilik → admin tekshiruvi → chiqadi. Rasm WebP ga qayta
+  kodlanadi (EXIF/GPS o'chadi). Katalogda o'lchamlar hech qachon ko'rsatilmaydi. Egasi istalgan vaqtda olib tashlaydi —
+  rasm ham o'chadi. Holat belgilari: «Faqat menga» (kulrang), «Tekshiruvda» (sariq), «Katalogda» (yashil), «Rad etildi» (qizil).

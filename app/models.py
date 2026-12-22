@@ -375,6 +375,33 @@ class MeasurementProfile(db.Model):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+GARMENT_STATUSES = ("private", "pending", "public", "rejected")
+
+
+class SavedGarment(db.Model):
+    """A garment the user calculated in the studio and chose to keep ("Mening kiyimlarim").
+    The form (measurements) is personal and is shown only to the owner. A garment can be offered to the
+    public catalog with a photo of the finished piece; the catalog never shows measurements."""
+
+    __tablename__ = "saved_garments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    slug: Mapped[str] = mapped_column(String(20))
+    title: Mapped[str] = mapped_column(String(60))
+    form: Mapped[dict] = mapped_column(db.JSON)
+    fabric_width: Mapped[int] = mapped_column(default=150)
+    fabric_cm: Mapped[int | None]
+    status: Mapped[str] = mapped_column(String(10), default="private", server_default="private", index=True)
+    note: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    photo_webp: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    published_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
+
+    user: Mapped[User] = relationship()
+
+
 # ---------------------------------------------------------------------------
 # Huquq va yordam (rights & support guide) + supply links
 # ---------------------------------------------------------------------------

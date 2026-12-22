@@ -29,6 +29,7 @@
               <summary>{{ t('nav.more') }}</summary>
               <ul>
                 <li><a href="{{ url_for('market.mine') }}">{{ t('market.mine') }}</a></li>
+                <li><a href="{{ url_for('studio.my_garments') }}">{{ t('wardrobe.mine') }}</a></li>
                 {% if current_user.role == 'usta' or current_user.has_role('admin') %}
                   <li><a href="{{ url_for('academy.master_home') }}">{{ t('nav.master') }}</a></li>
                 {% endif %}
@@ -38,6 +39,7 @@
                 {% if current_user.has_role('admin') %}
                   <li><a href="{{ url_for('admin.dashboard') }}">{{ t('nav.admin') }}</a></li>
                   <li><a href="{{ url_for('market.reports') }}">{{ t('market.reports_title') }}</a></li>
+                  <li><a href="{{ url_for('studio.catalog_review') }}">{{ t('wardrobe.review') }}</a></li>
                 {% endif %}
                 <li><a href="{{ url_for('auth.password') }}">{{ t('auth.password_title') }}</a></li>
                 <li>

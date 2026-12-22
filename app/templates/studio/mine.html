@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import csrf with context %}
+{% block title %}{{ t('wardrobe.mine') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('studio.index') }}">← {{ t('module.studio') }}</a></p>
+<header class="page-head">
+  <div>
+    <p class="kicker-line">{{ t('module.studio') }}</p>
+    <h1>{{ t('wardrobe.mine') }}</h1>
+    <p class="lead">{{ t('wardrobe.mine_lead') }}</p>
+  </div>
+  <a class="btn btn--ghost" href="{{ url_for('studio.catalog') }}">{{ t('wardrobe.catalog') }}</a>
+</header>
+<p class="hint">{{ t('wardrobe.count', n=items|length, k=limit) }}</p>
+
+{% if items %}
+  <ul class="wardrobe-grid">
+    {% for it in items %}
+      {% set g = garments[it.slug] %}
+      <li class="wardrobe-card" id="ish-{{ it.id }}">
+        <a class="wardrobe-thumb" href="{{ url_for('studio.open_garment', item_id=it.id) }}" aria-label="{{ t('wardrobe.open') }}: {{ it.title }}">
+          {% if it.photo_webp is not none and it.status != 'private' %}
+            <img src="{{ url_for('studio.catalog_photo', item_id=it.id) }}" alt="" loading="lazy" width="400" height="400">
+          {% elif thumbs.get(it.id) %}{{ thumbs[it.id]|st_svg|safe }}{% endif %}
+        </a>
+        <div class="wardrobe-info">
+          <span class="wardrobe-status wardrobe-status--{{ it.status }}">{{ t('wardrobe.status.' ~ it.status) }}</span>
+          <h2 class="wardrobe-title">{{ it.title }}</h2>
+          <p class="product-meta">{{ g.name|st }} · {{ it.created_at.strftime('%d.%m.%Y') }}</p>
+          {% if it.fabric_cm %}<p class="wardrobe-fabric">{{ t('wardrobe.fabric', m='%.2f'|format(it.fabric_cm / 100), w=it.fabric_width) }}</p>{% endif %}
+          <div class="btn-row">
+            <a class="btn btn--small" href="{{ url_for('studio.open_garment', item_id=it.id) }}">{{ t('wardrobe.open') }}</a>
+            <form method="post" action="{{ url_for('studio.garment_pdf', item_id=it.id) }}" class="inline-form">{{ csrf() }}
+              <button class="btn btn--small btn--ghost" type="submit">{{ t('wardrobe.pdf') }}</button></form>
+          </div>
+          <details class="wardrobe-more">
+            <summary>{{ t('wardrobe.rename') }}</summary>
+            <form method="post" action="{{ url_for('studio.rename_garment', item_id=it.id) }}" class="btn-row">{{ csrf() }}
+              <label class="sr-only" for="ren-{{ it.id }}">{{ t('wardrobe.title_label') }}</label>
+              <input id="ren-{{ it.id }}" name="title" value="{{ it.title }}" maxlength="60" required minlength="2">
+              <button class="btn btn--small" type="submit">{{ t('studio.save') }}</button>
+            </form>
+          </details>
+          {% if it.status in ('private', 'rejected') %}
+            <details class="wardrobe-more">
+              <summary>{{ t('wardrobe.to_catalog') }}</summary>
+              {% if it.status == 'rejected' %}<p class="hint">{{ t('wardrobe.rejected_hint') }}</p>{% endif %}
+              <form method="post" action="{{ url_for('studio.publish_garment', item_id=it.id) }}" enctype="multipart/form-data" class="stack">{{ csrf() }}
+                <p class="hint">{{ t('wardrobe.catalog_rules') }}</p>
+                <div class="field">
+                  <label for="ph-{{ it.id }}">{{ t('wardrobe.photo') }}</label>
+                  <input id="ph-{{ it.id }}" type="file" name="photo" accept="image/jpeg,image/png,image/webp" required>
+                </div>
+                <div class="field">
+                  <label for="note-{{ it.id }}">{{ t('wardrobe.note') }}</label>
+                  <textarea id="note-{{ it.id }}" name="note" maxlength="200" rows="2" placeholder="{{ t('wardrobe.note_hint') }}">{{ it.note }}</textarea>
+                </div>
+                <label class="check"><input type="checkbox" name="consent" value="yes" required> {{ t('wardrobe.consent') }}</label>
+                <button class="btn btn--small" type="submit">{{ t('wardrobe.send_review') }}</button>
+              </form>
+            </details>
+          {% else %}
+            <form method="post" action="{{ url_for('studio.withdraw_garment', item_id=it.id) }}" class="inline-form">{{ csrf() }}
+              <button class="link-btn link-btn--small" type="submit">{{ t('wardrobe.withdraw') }}</button></form>
+          {% endif %}
+          <details class="wardrobe-more">
+            <summary>{{ t('opp.delete') }}</summary>
+            <form method="post" action="{{ url_for('studio.delete_garment', item_id=it.id) }}" class="btn-row">{{ csrf() }}
+              <span class="hint">{{ t('wardrobe.delete_confirm') }}</span>
+              <button class="btn btn--small btn--danger" type="submit">{{ t('opp.delete') }}</button>
+            </form>
+          </details>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state empty-state--inline">
+    <p class="lead">{{ t('wardrobe.empty') }}</p>
+    <a class="btn" href="{{ url_for('studio.garment', slug='kuylak') }}">{{ t('wardrobe.empty_cta') }}</a>
+  </div>
+{% endif %}
+{% endblock %}

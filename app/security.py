@@ -25,7 +25,8 @@ CSP = "; ".join(
 
 
 PRIVATE_PREFIXES = ("/ai", "/admin", "/kirish", "/mahalla/panel", "/mahalla/admin", "/akademiya/usta",
-                    "/imkoniyatlar/admin", "/studiya/olchamlar", "/bozor/yangi", "/bozor/mening", "/bozor/shikoyatlar")
+                    "/imkoniyatlar/admin", "/studiya/olchamlar", "/bozor/yangi", "/bozor/mening", "/bozor/shikoyatlar",
+                    "/studiya/mening-kiyimlarim", "/studiya/kiyim/", "/studiya/katalog/tekshiruv")
 
 
 def apply_security_headers(response):

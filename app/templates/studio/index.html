@@ -6,6 +6,10 @@
     <h1>{{ t('module.studio') }}</h1>
     <p class="lead">{{ t('studio.lead') }}</p>
   </div>
+  <div class="btn-row">
+    {% if current_user.is_authenticated %}<a class="btn btn--ghost" href="{{ url_for('studio.my_garments') }}">{{ t('wardrobe.mine') }}</a>{% endif %}
+    <a class="btn btn--ghost" href="{{ url_for('studio.catalog') }}">{{ t('wardrobe.catalog') }}</a>
+  </div>
 </header>
 <section class="guide-feature measure-feature" aria-labelledby="measure-feature-title">
   <div class="guide-feature-text">
