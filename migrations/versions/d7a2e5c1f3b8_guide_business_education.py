@@ -45,6 +45,11 @@ def upgrade():
                          source_name=credit["source_name"], source_url=credit["source_url"],
                          extra_sources=credit["extra_sources"], checked_on=credit["checked_on"]))
 
+    # built-in articles follow the content order: business first, then education
+    positioned = sa.table("guide_articles", sa.column("slug", sa.String), sa.column("position", sa.Integer))
+    for pos, a in enumerate(g.ARTICLES):
+        conn.execute(positioned.update().where(positioned.c.slug == a["slug"]).values(position=pos))
+
     # on an empty database seed-content adds the hotlines itself
     if conn.execute(sa.select(sa.func.count()).select_from(hotlines)).scalar():
         conn.execute(hotlines.update().where(hotlines.c.number.in_(RETIRED_HOTLINES)).values(active=False))
