@@ -20,14 +20,14 @@
         <li><a href="{{ url_for('calculator.index') }}" {% if request.blueprint == 'calculator' %}aria-current="page"{% endif %}>{{ t('nav.calculator') }}</a></li>
         <li><a href="{{ url_for('market.index') }}" {% if request.blueprint == 'market' %}aria-current="page"{% endif %}>{{ t('nav.market') }}</a></li>
         <li><a href="{{ url_for('orders.index') }}" {% if request.blueprint == 'orders' %}aria-current="page"{% endif %}>{{ t('nav.orders') }}</a></li>
-        <li class="nav-more">
-          <details>
-            <summary>{{ t('nav.more') }}</summary>
-            <ul>
-              <li><a href="{{ url_for('ai.index') }}" {% if request.blueprint == 'ai' %}aria-current="page"{% endif %}>{{ t('nav.ai') }}</a></li>
-              <li><a href="{{ url_for('opportunities.index') }}" {% if request.blueprint == 'opportunities' %}aria-current="page"{% endif %}>{{ t('nav.opportunities') }}</a></li>
-              <li><a href="{{ url_for('mahalla.index') }}" {% if request.blueprint == 'mahalla' %}aria-current="page"{% endif %}>{{ t('nav.mahalla') }}</a></li>
-              {% if current_user.is_authenticated %}
+        <li><a href="{{ url_for('ai.index') }}" {% if request.blueprint == 'ai' %}aria-current="page"{% endif %}>{{ t('nav.ai') }}</a></li>
+        <li><a href="{{ url_for('opportunities.index') }}" {% if request.blueprint in ('opportunities', 'mahalla') %}aria-current="page"{% endif %}>{{ t('nav.mahalla') }}</a></li>
+        {% if current_user.is_authenticated %}
+          {# the menu keeps only personal pages and settings #}
+          <li class="nav-more">
+            <details>
+              <summary>{{ t('nav.more') }}</summary>
+              <ul>
                 <li><a href="{{ url_for('market.mine') }}">{{ t('market.mine') }}</a></li>
                 {% if current_user.role == 'usta' or current_user.has_role('admin') %}
                   <li><a href="{{ url_for('academy.master_home') }}">{{ t('nav.master') }}</a></li>
@@ -40,16 +40,14 @@
                   <li><a href="{{ url_for('market.reports') }}">{{ t('market.reports_title') }}</a></li>
                 {% endif %}
                 <li><a href="{{ url_for('auth.password') }}">{{ t('auth.password_title') }}</a></li>
-              {% endif %}
-            </ul>
-          </details>
-        </li>
-        {% if current_user.is_authenticated %}
-          <li>
-            <form method="post" action="{{ url_for('auth.logout') }}">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button class="link-btn" type="submit">{{ t('nav.logout') }}</button>
-            </form>
+                <li>
+                  <form method="post" action="{{ url_for('auth.logout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="link-btn" type="submit">{{ t('nav.logout') }}</button>
+                  </form>
+                </li>
+              </ul>
+            </details>
           </li>
         {% else %}
           <li><a href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a></li>

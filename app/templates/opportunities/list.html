@@ -4,6 +4,7 @@
 {% block content %}
 <header class="page-head">
   <div>
+    <p class="kicker-line">{{ t('module.mahalla') }}</p>
     <h1>{{ t('opp.title') }}</h1>
     <p class="lead">{{ t('opp.lead') }}</p>
   </div>
@@ -11,6 +12,7 @@
     <a class="btn btn--ghost" href="{{ url_for('opportunities.admin') }}">{{ t('opp.manage') }}</a>
   {% endif %}
 </header>
+{% with active='opps' %}{% include 'mahalla/_tabs.html' %}{% endwith %}
 
 <nav class="scope-switch" aria-label="{{ t('opp.scope') }}">
   <a href="{{ url_for('opportunities.index', arxiv=1 if archived else None) }}" {% if not scope %}aria-current="page"{% endif %}>

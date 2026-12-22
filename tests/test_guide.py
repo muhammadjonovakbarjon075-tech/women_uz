@@ -33,7 +33,7 @@ def test_guide_pages(client, app):
     assert "<li>" in art  # bullet lines rendered as a list
     assert client.get("/mahalla/huquq/yoq").status_code == 404
     assert client.get("/mahalla/huquq/aliment").status_code == 404
-    assert "Huquq va yordam" in html.unescape(client.get("/mahalla/").get_data(as_text=True))
+    assert "Biznes va ta'lim yo'riqnomalari" in html.unescape(client.get("/mahalla/").get_data(as_text=True))
 
 
 def test_guide_has_only_business_and_education(app):

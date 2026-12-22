@@ -1,5 +1,6 @@
-{# "Mahalla va yordam" is one section with two parts. #}
+{# "Mahalla va imkoniyatlar" is one section with three parts: opportunities, guides, my mahalla. #}
 <nav class="chip-row section-tabs" aria-label="{{ t('mfy.tabs') }}">
-  <a class="chip-link" href="{{ url_for('mahalla.index') }}" {% if active == 'mahalla' %}aria-current="page"{% endif %}>{{ t('mfy.tab_mahalla') }}</a>
+  <a class="chip-link" href="{{ url_for('opportunities.index') }}" {% if active == 'opps' %}aria-current="page"{% endif %}>{{ t('mfy.tab_opps') }}</a>
   <a class="chip-link" href="{{ url_for('mahalla.guide') }}" {% if active == 'guide' %}aria-current="page"{% endif %}>{{ t('mfy.tab_guide') }}</a>
+  <a class="chip-link" href="{{ url_for('mahalla.index') }}" {% if active == 'mahalla' %}aria-current="page"{% endif %}>{{ t('mfy.tab_mahalla') }}</a>
 </nav>

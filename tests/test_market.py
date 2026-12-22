@@ -202,16 +202,27 @@ def test_reports_page_is_admin_only(client, user):
     assert client.get("/bozor/shikoyatlar").status_code == 403
 
 
-def test_home_order_and_merged_mahalla_section(client):
+def test_home_order_and_merged_help_section(client, user):
     page = text(client.get("/"))
-    order = [page.index(f'href="/{p}') for p in ("akademiya/", "studiya/", "kalkulyator/", "bozor/", "buyurtmalar/")]
+    nav = page[page.index('id="site-nav"'):page.index('class="nav-tools"')]
+    order = [nav.index(f'href="/{p}') for p in ("akademiya/", "studiya/", "kalkulyator/", "bozor/", "buyurtmalar/", "ai/", "imkoniyatlar/")]
+    assert order == sorted(order)
+    assert "Kabinetim" not in nav and "/mahalla/" not in nav  # guests: no personal menu, one help entry
     tape = page[page.index('class="tape-track"'):]
-    positions = [tape.index(f'href="/{p}') for p in ("akademiya/", "studiya/", "kalkulyator/", "bozor/", "buyurtmalar/", "ai/", "imkoniyatlar/", "mahalla/")]
-    assert positions == sorted(positions) and order
-    assert "Mahalla va yordam" in page
-    for url in ("/mahalla/", "/mahalla/huquq"):
+    positions = [tape.index(f'href="/{p}') for p in ("akademiya/", "studiya/", "kalkulyator/", "bozor/", "buyurtmalar/", "ai/", "imkoniyatlar/")]
+    assert positions == sorted(positions) and 'href="/mahalla/"' not in tape
+    assert "Mahalla va imkoniyatlar" in page
+    for url in ("/imkoniyatlar/", "/mahalla/", "/mahalla/huquq"):
         p = text(client.get(url))
-        assert "Mahallam" in p and "Huquq va yordam" in p and 'class="chip-row section-tabs"' in p
+        assert "Imkoniyatlar" in p and "Yo'riqnomalar" in p and "Mahallam" in p and 'class="chip-row section-tabs"' in p
+        assert p.count('aria-current="page"') >= 2  # the menu entry and the active tab
+    # signed-in users get a personal menu with settings only
+    login(client)
+    nav = text(client.get("/"))
+    nav = nav[nav.index('id="site-nav"'):nav.index('class="nav-tools"')]
+    more = nav[nav.index("Kabinetim"):]
+    assert "/bozor/mening" in more and "/kirish/parol" in more and "Chiqish" in more
+    assert "/ai/" not in more and "/imkoniyatlar/" not in more
 
 
 def test_market_in_russian(client, user):

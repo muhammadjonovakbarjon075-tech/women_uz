@@ -149,8 +149,11 @@ keyinroq Tailwind'ga o'tish mumkin — tokenlar shu yerda tayyor.
 - Nazorat: 3 ta turli foydalanuvchidan shikoyat kelsa e'lon avtomatik yashiriladi; admin `/bozor/shikoyatlar`da ko'rib qayta ochadi
   yoki yashirin qoldiradi. Admin boshqa e'lonlarga aralashmaydi. Cheklov: kuniga 10 ta e'lon (foydalanuvchi bo'yicha).
 
-## Bo'limlar tartibi (2026-12-20)
-- Menyu va bosh sahifa: Akademiya → Tikuv studiyasi → Kalkulyator → Hunarmand bozori → Buyurtmalar, keyin AI maslahatchi,
-  Imkoniyatlar, «Mahalla va yordam».
-- «Mahalla va yordam» — bitta bo'lim, ikki yorliq: «Mahallam» (`/mahalla/`) va «Huquq va yordam» (`/mahalla/huquq`).
+## Bo'limlar tartibi (2026-12-22)
+- Asosiy menyu va bosh sahifa: Akademiya → Tikuv studiyasi → Kalkulyator → Bozor → Buyurtmalar → AI maslahatchi →
+  «Mahalla va imkoniyatlar». Menyuda boshqa bo'lim yashirilmaydi.
+- «Kabinetim» ochiladigan menyusi faqat kirgan foydalanuvchiga ko'rinadi va faqat shaxsiy narsalarni saqlaydi:
+  mening mahsulotlarim, usta/faol/admin paneli, parol, chiqish.
+- «Mahalla va imkoniyatlar» — bitta bo'lim, uch yorliq: «Imkoniyatlar» (`/imkoniyatlar/`), «Yo'riqnomalar» (`/mahalla/huquq`,
+  faqat tadbirkorlik va bepul ta'lim) va «Mahallam» (`/mahalla/`). Manzillar o'zgarmadi, eski havolalar ishlaydi.
   Faol yorliq `aria-current="page"` bilan binafsha fonda.

@@ -1157,3 +1157,12 @@ hr.stitch {
 .share-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 6px 0 12px; }
 .market-related { margin: 26px 0 8px; }
 .market-related h2 { font-size: 1.2rem; }
+
+/* Seven sections in the top menu: tighten the desktop header on narrower laptops so nothing scrolls sideways */
+@media (min-width: 1240px) and (max-width: 1799px) {
+  .site-nav a, .site-nav .link-btn, .site-nav summary { padding: 0 7px; font-size: .92rem; }
+  .site-nav ul, .site-nav { gap: 2px; }
+}
+@media (min-width: 1240px) and (max-width: 1359px) {
+  .site-nav a, .site-nav .link-btn, .site-nav summary { padding: 0 6px; font-size: .88rem; }
+}
