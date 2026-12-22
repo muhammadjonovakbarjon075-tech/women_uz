@@ -99,9 +99,34 @@ def create_app(config_name: str | None = None) -> Flask:
             "som": lambda n: f"{int(n):,}".replace(",", " ") + " so'm",
         }
 
+    _register_static_versions(app)
     _register_error_handlers(app)
     _register_cli(app)
     return app
+
+
+def _register_static_versions(app: Flask) -> None:
+    """Add a content hash to static URLs (?v=...), so a changed CSS/JS file is fetched again
+    instead of being served from the browser or the offline (service worker) cache."""
+    import hashlib
+    import os
+    from functools import lru_cache
+
+    @lru_cache(maxsize=512)
+    def file_hash(filename: str) -> str | None:
+        path = os.path.join(app.static_folder, filename)
+        try:
+            with open(path, "rb") as fh:
+                return hashlib.md5(fh.read(), usedforsecurity=False).hexdigest()[:10]
+        except OSError:
+            return None
+
+    @app.url_defaults
+    def add_static_version(endpoint, values):
+        if endpoint == "static" and "filename" in values and "v" not in values:
+            v = file_hash(values["filename"])
+            if v:
+                values["v"] = v
 
 
 def _configure_logging(app: Flask) -> None:

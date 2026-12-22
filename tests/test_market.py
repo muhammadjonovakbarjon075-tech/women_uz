@@ -296,3 +296,13 @@ def test_personal_market_pages_are_not_cached(client, user):
     p = db.session.scalars(select(Product)).one()
     assert client.get(f"/bozor/{p.id}/tahrir").headers.get("Cache-Control") == "no-store"
     assert client.get("/bozor/").headers.get("Cache-Control") != "no-store"
+
+
+def test_robots_sitemap_and_versioned_static(client):
+    robots = client.get("/robots.txt")
+    assert robots.status_code == 200 and "Disallow: /admin" in robots.get_data(as_text=True)
+    assert "Sitemap: " in robots.get_data(as_text=True)
+    sm = client.get("/sitemap.xml").get_data(as_text=True)
+    assert sm.startswith("<?xml") and "/mahalla/huquq" in sm and "/bozor/" in sm and "/admin" not in sm
+    page = client.get("/").get_data(as_text=True)
+    assert "/static/css/app.css?v=" in page and "/static/js/app.js?v=" in page

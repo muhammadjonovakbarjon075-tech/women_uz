@@ -101,6 +101,32 @@ def service_worker():
     return resp
 
 
+@bp.get("/robots.txt")
+@limiter.exempt
+def robots():
+    lines = ["User-agent: *", "Disallow: /admin", "Disallow: /kirish", "Disallow: /ai/",
+             "Disallow: /bozor/yangi", "Disallow: /bozor/mening", "Disallow: /mahalla/panel",
+             "Disallow: /mahalla/admin", "Disallow: /akademiya/usta",
+             f"Sitemap: {url_for('main.sitemap', _external=True)}"]
+    return current_app.response_class("\n".join(lines) + "\n", mimetype="text/plain")
+
+
+@bp.get("/sitemap.xml")
+@limiter.exempt
+def sitemap():
+    from ..models import Craft, GuideArticle
+
+    urls = [url_for(e, _external=True) for e in (
+        "main.index", "academy.index", "studio.index", "calculator.index", "market.index", "orders.index",
+        "opportunities.index", "mahalla.guide", "mahalla.index", "main.privacy")]
+    urls += [url_for("academy.craft", slug=s, _external=True) for s in db.session.scalars(select(Craft.slug))]
+    urls += [url_for("mahalla.guide_article", slug=s, _external=True) for s in db.session.scalars(
+        select(GuideArticle.slug).where(GuideArticle.published.is_(True)))]
+    body = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
+    return current_app.response_class(xml, mimetype="application/xml")
+
+
 @bp.get("/manifest.webmanifest")
 def manifest():
     return send_from_directory(

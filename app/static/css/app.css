@@ -1166,3 +1166,7 @@ hr.stitch {
 @media (min-width: 1240px) and (max-width: 1359px) {
   .site-nav a, .site-nav .link-btn, .site-nav summary { padding: 0 6px; font-size: .88rem; }
 }
+
+/* Comfortable tap targets for phone numbers and footer links (at least 44px tall) */
+.hotline-num { display: inline-flex; align-items: center; min-height: 44px; }
+.site-footer a, .section-head a { display: inline-flex; align-items: center; min-height: 44px; }
