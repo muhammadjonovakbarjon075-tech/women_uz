@@ -204,20 +204,21 @@ def test_guide_follows_language_and_admin_edits(client, app):
     assert set(ARTICLES_RU) == {a["slug"] for a in g.ARTICLES}
     assert set(HOTLINES_RU) == {h[0] for h in g.HOTLINES}
     guide_svc.seed_guide()
-    page = html.unescape(client.get("/mahalla/huquq/aliment").get_data(as_text=True))
-    assert "Aliment: bolalar uchun ta'minot" in page and "Алименты" not in page
+    url = "/mahalla/huquq/ayollar-tadbirkorligi-kreditlar"
+    page = html.unescape(client.get(url).get_data(as_text=True))
+    assert "imtiyozli kredit va subsidiya" in page and "Женское предпринимательство" not in page
     client.post("/til/ru")
-    page = html.unescape(client.get("/mahalla/huquq/aliment").get_data(as_text=True))
-    assert "Алименты: содержание детей" in page and "Семейного кодекса" in page and "Aliment: bolalar" not in page
+    page = html.unescape(client.get(url).get_data(as_text=True))
+    assert "Женское предпринимательство: льготные кредиты" in page and "oilakredit.uz" in page
     page = html.unescape(client.get("/mahalla/huquq").get_data(as_text=True))
-    assert "Телефон доверия для женщин" in page and "Защита от насилия: охранный ордер" in page
-    assert "Алименты" in html.unescape(client.get("/mahalla/huquq?q=алимент").get_data(as_text=True))
+    assert "Полезные номера" in page and "Налоговый комитет" in page and "Самозанятость или ИП" in page
+    assert "Самозанятость" in html.unescape(client.get("/mahalla/huquq?q=самозан").get_data(as_text=True))
     # once the admin rewrites the Uzbek text, the outdated translation is no longer shown
-    art = db.session.scalar(select(GuideArticle).where(GuideArticle.slug == "aliment"))
-    art.title = "Aliment: yangilangan tartib"
+    art = db.session.scalar(select(GuideArticle).where(GuideArticle.slug == "ayollar-tadbirkorligi-kreditlar"))
+    art.title = "Kreditlar: yangilangan tartib"
     db.session.commit()
-    page = html.unescape(client.get("/mahalla/huquq/aliment").get_data(as_text=True))
-    assert "Aliment: yangilangan tartib" in page and "Алименты: содержание детей" not in page
+    page = html.unescape(client.get(url).get_data(as_text=True))
+    assert "Kreditlar: yangilangan tartib" in page and "Женское предпринимательство" not in page
 
 
 def test_admin_adds_and_edits_office_contacts(client, admin):
@@ -297,6 +298,6 @@ def test_business_numbers_article(client, app):
     page = html.unescape(client.get("/mahalla/huquq/biznes-boshlash-kerakli-raqamlar").get_data(as_text=True))
     for number in ("1242", "1198", "1100", "(71) 200-00-44", "1106", "(71) 200-06-00"):
         assert number in page, number
-    # the emergency hotlines stay on the guide page
+    # the useful numbers strip is on the guide page
     listing = html.unescape(client.get("/mahalla/huquq").get_data(as_text=True))
-    assert "1146" in listing and "102" in listing
+    assert "1242" in listing and "112" in listing and "1146" not in listing

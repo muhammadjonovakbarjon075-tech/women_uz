@@ -12,7 +12,7 @@ from .conftest import login
 
 def test_seed_guide_idempotent_and_sourced(app):
     created = svc.seed_guide()
-    assert created["articles"] >= 8 and created["hotlines"] == 4
+    assert created["articles"] >= 9 and created["hotlines"] == 5
     assert svc.seed_guide() == {"articles": 0, "hotlines": 0}
     for a in db.session.scalars(select(GuideArticle)):
         assert a.source_url.startswith("https://") and a.checked_on is not None
@@ -21,17 +21,30 @@ def test_seed_guide_idempotent_and_sourced(app):
 def test_guide_pages(client, app):
     svc.seed_guide()
     page = html.unescape(client.get("/mahalla/huquq").get_data(as_text=True))
-    assert "1146" in page
-    assert "Zo'ravonlikdan himoya: himoya orderi" in page
-    page = html.unescape(client.get("/mahalla/huquq?bolim=oila").get_data(as_text=True))
-    assert "Aliment" in page and "himoya orderi" not in page
-    page = html.unescape(client.get("/mahalla/huquq?q=aliment").get_data(as_text=True))
-    assert "Aliment" in page
-    art = html.unescape(client.get("/mahalla/huquq/aliment").get_data(as_text=True))
-    assert "1/4" in art and "lex.uz" in art and "yuridik maslahat emas" in art
+    assert "Foydali raqamlar" in page and "1198" in page and "1146" not in page
+    assert "Zo'ravonlik" not in page and "Aliment" not in page
+    assert "O'zini o'zi band qilish yoki YaTT" in page
+    page = html.unescape(client.get("/mahalla/huquq?bolim=talim").get_data(as_text=True))
+    assert "Bepul IT kurslari" in page and "YaTT" not in page
+    page = html.unescape(client.get("/mahalla/huquq?q=subsidiya").get_data(as_text=True))
+    assert "imtiyozli kredit va subsidiya" in page
+    art = html.unescape(client.get("/mahalla/huquq/ozini-ozi-band-qilish-yoki-yatt").get_data(as_text=True))
+    assert "1 foiz" in art and "gov.uz" in art and "yuridik yoki moliyaviy maslahat emas" in art
     assert "<li>" in art  # bullet lines rendered as a list
     assert client.get("/mahalla/huquq/yoq").status_code == 404
+    assert client.get("/mahalla/huquq/aliment").status_code == 404
     assert "Huquq va yordam" in html.unescape(client.get("/mahalla/").get_data(as_text=True))
+
+
+def test_guide_has_only_business_and_education(app):
+    from app.content import rights_guide as g
+    svc.seed_guide()
+    assert {a.category for a in svc.public_articles()} == {"tadbirkorlik", "talim"}
+    assert not set(g.RETIRED_SLUGS) & {a["slug"] for a in g.ARTICLES}
+    assert not set(g.RETIRED_HOTLINES) & {h[0] for h in g.HOTLINES}
+    for a in g.ARTICLES:
+        text = (a["title"] + a["summary"] + a["body"]).lower()
+        assert "zo'ravon" not in text and "aliment" not in text, a["slug"]
 
 
 def test_render_body_escapes_html():
@@ -45,7 +58,7 @@ def test_admin_manages_articles_and_hotlines(client, admin, user):
     assert client.get("/mahalla/admin/huquq").status_code == 403
     client.post("/kirish/chiqish")
     login(client, phone="909998877")
-    form = {"title": "Meros huquqi", "category": "oila", "summary": "Meros bo'yicha qisqa ma'lumot uchun.",
+    form = {"title": "Meros huquqi", "category": "tadbirkorlik", "summary": "Meros bo'yicha qisqa ma'lumot uchun.",
             "body": "Bu maqola meros masalalari haqida qisqa yo'riqnoma beradi.", "source_name": "Lex.uz",
             "source_url": "https://lex.uz", "checked_on": "2026-11-26", "published": "yes",
             "extra_sources": "Gov.uz | https://gov.uz"}

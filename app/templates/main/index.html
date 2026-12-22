@@ -125,7 +125,7 @@
       <a href="{{ url_for('mahalla.guide') }}">{{ t('home.see_all') }}</a>
     </div>
     {% for h in hotlines %}
-      <p class="help-line"><a class="hotline-num" href="tel:{{ h.number }}">{{ h.number }}</a><span>{{ h.label }}. {{ h.description }}</span></p>
+      <p class="help-line"><a class="hotline-num" href="tel:{{ h.number|replace(' ', '') }}">{{ h.number }}</a><span>{{ h|hotline_text('label') }}. {{ h|hotline_text('description') }}</span></p>
     {% endfor %}
     <ul class="mini-list">
       {% for a in guide_articles %}

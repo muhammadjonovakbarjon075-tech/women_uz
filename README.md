@@ -165,7 +165,7 @@ Eslatma: bepul Render servisi «uxlab» qolsa, botning birinchi javobi bir necha
 
 - **Imkoniyatlar sahifasi** «O'zbekiston» va «Jahon» bo'limlariga ajratilgan. `seed-content` 5 ta imkoniyatni
   **e'lon qilingan** holda qo'shadi (platforma egasi 2026-11-27 da tasdiqlagan). Muddati o'tganlari o'zi arxivga tushadi.
-- **Huquq va yordam** (`/mahalla/huquq`): ishonch telefonlari va 8 ta yo'riqnoma, har birida rasmiy manba va tekshirilgan sana.
+- **Yo'riqnomalar** (`/mahalla/huquq`): foydali raqamlar va tadbirkorlik (kredit, subsidiya, soliq, onlayn sotish) hamda bepul ta'lim bo'yicha 9 ta yo'riqnoma, har birida rasmiy manba va tekshirilgan sana.
   Admin `/mahalla/admin/huquq` da tahrirlaydi. Qonunlar o'zgaradi — maqolalarni vaqti-vaqti bilan rasmiy manbaga solishtiring.
 
 ## Kasb rasmlari

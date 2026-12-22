@@ -379,7 +379,8 @@ class MeasurementProfile(db.Model):
 # Huquq va yordam (rights & support guide) + supply links
 # ---------------------------------------------------------------------------
 
-GUIDE_CATEGORIES = ("himoya", "mehnat", "oila", "ijtimoiy", "talim", "tadbirkorlik", "murojaat")
+# older categories (himoya, mehnat, oila, ijtimoiy, murojaat) were retired on 2026-12-22; their texts stay in translations
+GUIDE_CATEGORIES = ("tadbirkorlik", "talim")
 
 
 class GuideArticle(db.Model):
