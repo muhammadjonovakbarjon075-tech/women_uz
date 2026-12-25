@@ -2,13 +2,15 @@
 
 Mijoz salonga borishdan oldin yangi qiyofasini kamerada jonli ko'radi va yoqqan obrazini bir bosishda ustasiga yuboradi.
 
+> **Arxitektura:** [ARCHITECTURE.md](ARCHITECTURE.md). **Oflayn:** birinchi ochilgandan keyin ko'zgu internetsiz ham ishlaydi.
+
 > **Python versiyasi:** server Python (Flask) da ham bor. Node.js'siz ishga tushirish uchun [TERMINAL.md](TERMINAL.md) (qadamma-qadam) va [PYTHON.md](PYTHON.md) ga qarang: `pip install -r requirements.txt`, keyin `python run.py`.
 
 ## Imkoniyatlar
 
 | Bo'lim | Nima qiladi |
 |---|---|
-| **Ko'zgu** | Real vaqtda soch rangi (to'liq, ombre, balayage), qosh (4 shakl, pudra yoki mikroblading), lab (mat, satin, glyanets), **shellac** (12 rang, 9 dizayn, 5 shakl), **xina** (3 naqsh, 4 rang) |
+| **Ko'zgu** | Real vaqtda soch rangi (67 rang, 5 texnika: to'liq, ombre, balayage, babylights, kontur), qosh (18 rang, 10 shakl, 4 texnika), lab (49 rang, mat, satin, glyanets, hajm), **shellac** (45 rang, 18 dizayn, 5 shakl), **xina** (13 naqsh, 9 rang), 15 tayyor obraz. Ranglar oilalar bo'yicha filtrlanadi |
 | | Teri ohangini aniqlash va mos ranglarni belgilash, «Oldin / keyin» taqqoslash, usta uchun texnik karta |
 | | **Ilhom pipetkasi**: istalgan rasmdan rang olish. **Libosga moslash**: kiyim rangiga qarab tavsiya |
 | | **Qo'lsiz boshqaruv**: qosh ko'tarilsa keyingi rang, og'iz ochilsa oldin/keyin, jilmayilsa surat |
