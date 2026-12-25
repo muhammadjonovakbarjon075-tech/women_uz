@@ -42,6 +42,7 @@ export function initBooking({ toast, showView, styleLabel }) {
       });
     } catch { throw Object.assign(new Error(t('err.offline')), { status: 0 }); }
     const data = await res.json().catch(() => ({}));
+    if (data.error === 'offline') throw Object.assign(new Error(t('err.offline')), { status: 0 });
     if (!res.ok) throw Object.assign(new Error(res.status === 401 ? t('err.session') : res.status >= 500 || !data.error ? t('pf.failed') : data.error), { status: res.status, data });
     return data;
   }
@@ -389,15 +390,22 @@ export function initBooking({ toast, showView, styleLabel }) {
     open,
     renderWorks,
     async onShow() {
+      const note = document.querySelector('#apNotice');
       try {
         if (!S.loaded) await load();
         else { const { me } = auth(); if (me?.role === 'master') S.masterId = me.id; renderSelects(); renderRole(); await Promise.all([loadSlots(), loadTable()]); }
-      } catch (e) { toast(e.message); }
+        if (note) note.hidden = true;
+      } catch (e) {
+        // Internet yo'q: bo'sh ro'yxat o'rniga tushunarli xabar; internet qaytsa o'zi qayta yuklanadi
+        if (note && e.status === 0) { note.hidden = false; note.textContent = t('ap.offline'); }
+        else toast(e.message);
+      }
     },
   };
 }
 
 async function downscale(file, max) {
+  // (portfolio rasmi serverga yuborishdan oldin kichraytiriladi)
   const img = new Image();
   img.src = URL.createObjectURL(file);
   await img.decode();

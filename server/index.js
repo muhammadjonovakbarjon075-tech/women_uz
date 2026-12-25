@@ -44,8 +44,8 @@ if (!process.env.ADMIN_CODE) console.warn('⚠  ADMIN_CODE o\'rnatilmagan — de
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",          // MediaPipe WebAssembly
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data: blob: https://i.ytimg.com",
   "media-src 'self' blob: mediastream:",
   "connect-src 'self'",

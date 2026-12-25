@@ -170,6 +170,32 @@ export const DICT = {
   'look.daily': ['Kundalik', 'На каждый день'],
   'look.bride': ['Kelin', 'Невеста'],
   'look.evening': ['Kechki', 'Вечерний'],
+  'look.office': ['Ofis', 'Офис'],
+  'look.party': ['Bazm', 'Вечеринка'],
+  'look.natural': ['Tabiiy', 'Натуральный'],
+  'look.redCarpet': ['Qizil gilam', 'Красная дорожка'],
+  'look.korean': ['Koreyscha', 'Корейский'],
+  'look.autumn': ['Kuz', 'Осень'],
+  'look.summer': ['Yoz', 'Лето'],
+  'look.berry': ['Rezavor', 'Ягодный'],
+  'look.glam': ['Yumshoq glamur', 'Мягкий гламур'],
+  'look.blondGlow': ['Oltin blond', 'Золотой блонд'],
+  'look.copper': ['Mis malika', 'Медная королева'],
+  'look.nikoh': ['Nikoh oqshomi', 'Свадебный вечер'],
+  'fam.all': ['Hammasi', 'Все'],
+  'fam.brown': ['Qora va jigarrang', 'Тёмные и каштановые'],
+  'fam.blond': ['Blond', 'Блонд'],
+  'fam.red': ['Qizil va mis', 'Красные и медные'],
+  'fam.ash': ['Kul va sovuq', 'Пепельные и холодные'],
+  'fam.fashion': ['Fashion va pastel', 'Фэшн и пастель'],
+  'fam.nude': ['Nude', 'Нюд'],
+  'fam.pink': ['Pushti', 'Розовые'],
+  'fam.berry': ["To'q va rezavor", 'Тёмные и ягодные'],
+  'fam.coral': ['Marjon va apelsin', 'Коралловые и оранжевые'],
+  'fam.pastel': ['Pastel', 'Пастель'],
+  'fam.bright': ['Yorqin', 'Яркие'],
+  'fam.dark': ["To'q", 'Тёмные'],
+  'fam.metal': ['Metall', 'Металлик'],
   'look.applied': ['«{name}» obrazi qo\'llandi', 'Образ «{name}» применён'],
 
   'nails.title': ['Shellac', 'Шеллак'],
@@ -383,6 +409,9 @@ export const DICT = {
   'err.session': ['Sessiya tugadi, qayta kiring', 'Сессия истекла, войдите снова'],
   'pf.failed': ["Xatolik yuz berdi. Qayta urinib ko'ring.", 'Произошла ошибка. Попробуйте ещё раз.'],
   'pf.badPhoto': ["Bu rasmni ochib bo'lmadi. JPG yoki PNG rasm tanlang.", 'Не удалось открыть фото. Выберите JPG или PNG.'],
+  'net.offline': ["Internet yo'q. Ko'zgu va parvarish bo'limi ishlayveradi; yozilish va chat internet qaytganda ishlaydi.", 'Нет интернета. Зеркало и уход работают; запись и чат заработают, когда связь вернётся.'],
+  'ap.offline': ["Yozilish uchun internet kerak. Internet qaytishi bilan bo'sh vaqtlar o'zi yuklanadi.", 'Для записи нужен интернет. Когда связь вернётся, свободное время загрузится само.'],
+  'net.online': ['Internet qaytdi', 'Интернет снова есть'],
   'err.offline': ["Aloqa yo'q. Internetni tekshiring.", 'Нет соединения. Проверьте интернет.'],
 
   // ---------------------------------------------------------------- chat: ilova
@@ -507,9 +536,18 @@ export const NAMES_RU = {
   Pudra: 'Пудровое', Mikroblading: 'Микроблейдинг', Kombinatsiya: 'Комбинированное', Laminatsiya: 'Ламинирование',
   'Maxsus rang': 'Свой цвет', 'Ilhom rangi': 'Цвет вдохновения', 'Libosga mos ton': 'Оттенок под одежду', Aksent: 'Акцент',
   Pastel: 'Пастель', Fashion: 'Фэшн',
+  Aura: 'Аура', 'Marvarid glazur': 'Жемчужная глазурь', 'Mikro-french': 'Микро-френч', 'Toshbaqa kosasi': 'Черепаховый',
+  Nuqtalar: 'Точки', 'Oltin chiziq': 'Золотая линия', Yurakcha: 'Сердечко', Gulcha: 'Цветочек', Yulduzcha: 'Звёздочки',
+  Yumaloq: 'Округлые', 'Baland arka': 'Высокая дуга', Burchakli: 'С изломом', Patsimon: 'Перьевые (мыльные)',
+  Shohona: 'Королевский', Lotus: 'Лотос', "Bodom yo'li": 'Дорожка пейсли', Mandala: 'Мандала', Barglar: 'Листья',
   Mokko: 'Мокко', Karamel: 'Карамель', 'Bej blond': 'Бежевый блонд', 'Shokoladli gilos': 'Шоколадная вишня',
   'Mokko nude': 'Нюд мокко', Pion: 'Пион', Vino: 'Вино', 'Sovuq jigarrang': 'Холодный коричневый', 'Sutli shokolad': 'Молочный шоколад',
 };
+
+/** Ma'lumot fayllaridagi { name, ru } juftlarini ruscha nomlar lug'atiga qo'shadi */
+export function registerNames(list) {
+  for (const it of list) if (it?.ru && !NAMES_RU[it.name]) NAMES_RU[it.name] = it.ru;
+}
 
 let current = detect();
 const listeners = new Set();

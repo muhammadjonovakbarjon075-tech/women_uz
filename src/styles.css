@@ -28,7 +28,8 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { height: 100%; }
+html { height: 100%; }
+body { min-height: 100%; }
 body {
   margin: 0;
   background: var(--bg);
@@ -81,7 +82,7 @@ body::after { width: 45vmax; height: 45vmax; bottom: -18vmax; left: -12vmax; bac
 .layout {
   display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 20px;
   padding: 0 max(20px, env(safe-area-inset-right)) 20px max(20px, env(safe-area-inset-left));
-  height: calc(100% - 64px);
+  height: calc(100vh - 64px); height: calc(100dvh - 64px);
 }
 .layout[hidden], .chat[hidden] { display: none !important; }
 .stage-wrap { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
@@ -183,7 +184,8 @@ body::after { width: 45vmax; height: 45vmax; bottom: -18vmax; left: -12vmax; bac
 .tab { position: relative; }
 .tab[aria-selected="true"] { color: var(--rose-text); border-bottom-color: transparent; }
 .tab[aria-selected="true"]::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--rose-grad); }
-.pane { padding: 18px 20px 6px; display: flex; flex-direction: column; gap: 12px; }
+.pane { padding: 18px 20px 6px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pane > * { min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .stack[hidden] { display: none; }
 .pane h2 { font-family: var(--display); font-weight: 600; font-size: 26px; margin: 0; line-height: 1.1; }
@@ -208,7 +210,17 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 10px 0; width: 100%; 
 }
 .chips button[aria-checked="true"] { background: var(--rose-grad); border-color: transparent; color: #fff; }
 
-.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 12px; max-height: 248px; overflow-y: auto; padding: 8px 8px 10px; scrollbar-width: thin; overscroll-behavior: contain; }
+.sw[hidden] { display: none; }
+.fam-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.fam-chips::-webkit-scrollbar { display: none; }
+.fam-chips button {
+  flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 99px;
+  padding: 5px 11px; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap;
+}
+.fam-chips button small { margin-left: 5px; opacity: .6; font-weight: 700; }
+.fam-chips button[aria-checked="true"] { background: var(--ink, #2b0a1c); color: #fff; border-color: transparent; }
+.sw-name { margin: 2px 0 0; min-height: 1.3em; font-size: 13px; font-weight: 700; color: var(--ink, inherit); }
 .sw {
   position: relative; aspect-ratio: 1; border-radius: 50%; border: 0; cursor: pointer; padding: 0;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.1), inset -4px -6px 10px rgba(0,0,0,.22), inset 4px 5px 8px rgba(255,255,255,.3);
@@ -269,7 +281,7 @@ body:not(.is-live) .toolbar, body:not(.is-live) .hands-hint { display: none !imp
 @media (max-width: 900px) {
   .intro { grid-template-columns: 1fr; }
   .collage { display: none; }
-  .layout { grid-template-columns: 1fr; height: auto; gap: 14px; }
+  .layout { grid-template-columns: minmax(0, 1fr); height: auto; gap: 14px; }
   .stage { height: 62vh; flex: none; }
   .stage:not(.live) { height: auto; }
   .stage:not(.live) .intro { position: relative; inset: auto; padding: 34px 26px; }
@@ -280,6 +292,8 @@ body:not(.is-live) .toolbar, body:not(.is-live) .hands-hint { display: none !imp
   .toolbar .spacer { display: none; }
   #btnShare { grid-column: span 2; }
   .panel { overflow: visible; }
+  /* Bo'lim tablari yuqori menyu ostida qolib ketmasin */
+  .tabs { top: var(--top-h, 0px); border-radius: 30px 30px 0 0; }
   .tag { display: none; }
   .top-right { display: none; }
   .tab { font-size: 13px; }
@@ -530,3 +544,11 @@ main:not([hidden]) { animation: fadeIn .35s ease both; }
   .view-btn { flex: 1; justify-content: center; padding: 8px 6px; }
   .logo { font-size: 24px; }
 }
+.swatches .sw::after { display: none; }
+
+/* Internet yo'qligi haqida yuqori lenta */
+.net-bar {
+  position: sticky; top: 0; z-index: 60; padding: 8px 16px; text-align: center; font-size: 13px; font-weight: 600;
+  background: #3d0b24; color: #ffe7a3; line-height: 1.35;
+}
+.net-bar[hidden] { display: none; }

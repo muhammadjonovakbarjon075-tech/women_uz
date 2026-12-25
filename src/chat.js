@@ -293,7 +293,11 @@ export function initChat({ getLook, toast, showChat }) {
       loadConvs();
       if (S.active) loadMessages(S.active.id, true);
     };
-    ws.onmessage = (e) => handle(JSON.parse(e.data));
+    ws.onmessage = (e) => {
+      let ev;
+      try { ev = JSON.parse(e.data); } catch { return; }
+      handle(ev);
+    };
     ws.onclose = (e) => {
       if (S.ws !== ws) return;
       if (e.code === 4001) return logout();
@@ -302,6 +306,10 @@ export function initChat({ getLook, toast, showChat }) {
       setTimeout(() => S.token && S.ws === ws && connect(), delay);
     };
   }
+  // Internet qaytishi bilan kutmasdan qayta ulanamiz
+  addEventListener('online', () => {
+    if (S.token && (!S.ws || S.ws.readyState > 1)) { S.retry = 0; connect(); }
+  });
   const setConn = (msg) => ($('#connState').textContent = msg);
   const send = (ev) => {
     if (S.ws?.readyState === 1) { S.ws.send(JSON.stringify(ev)); return true; }

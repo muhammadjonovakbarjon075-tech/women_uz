@@ -61,22 +61,56 @@ let photoDirty = false;
 // ------------------------------------------------------------------ UI qurish
 function swatch(container, list, onPick, selectedIndex) {
   container.innerHTML = '';
-  list.forEach((item, i) => {
+  container.previousElementSibling?.classList.contains('fam-chips') && container.previousElementSibling.remove();
+  container.nextElementSibling?.classList.contains('sw-name') && container.nextElementSibling.remove();
+  const nameEl = Object.assign(document.createElement('p'), { className: 'sw-name' });
+  const showName = (item) => {
+    nameEl.dataset.name = item?.name ?? '';
+    nameEl.textContent = item ? tn(item.name) + (item.level && !/^#/.test(item.level) ? ` · ${tn(item.level)}` : '') : '';
+  };
+  const btns = list.map((item, i) => {
     const b = document.createElement('button');
     b.className = 'sw';
     b.style.background = item.hex;
     b.title = item.level ? `${tn(item.name)} · ${tn(item.level)}` : tn(item.name);
     b.setAttribute('aria-label', tn(item.name));
     b.dataset.name = item.name;
+    if (item.fam) b.dataset.fam = item.fam;
     b.setAttribute('aria-pressed', String(i === selectedIndex));
     b.dataset.index = i;
     b.addEventListener('click', () => {
       container.querySelectorAll('.sw').forEach((x) => x.setAttribute('aria-pressed', 'false'));
       b.setAttribute('aria-pressed', 'true');
+      showName(item);
       onPick(item, i);
     });
     container.appendChild(b);
+    return b;
   });
+  showName(list[selectedIndex]);
+  container.after(nameEl);
+  // Rang oilalari bo'yicha filtr: ko'p rang orasidan tez topish uchun
+  const fams = [...new Set(list.map((x) => x.fam).filter(Boolean))];
+  if (fams.length > 1) {
+    const chips = document.createElement('div');
+    chips.className = 'fam-chips';
+    chips.setAttribute('role', 'radiogroup');
+    for (const f of ['all', ...fams]) {
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.dataset.fam = f;
+      c.setAttribute('role', 'radio');
+      c.setAttribute('aria-checked', String(f === 'all'));
+      c.textContent = t(`fam.${f}`);
+      if (f !== 'all') c.append(Object.assign(document.createElement('small'), { textContent: String(list.filter((x) => x.fam === f).length) }));
+      c.addEventListener('click', () => {
+        chips.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === c)));
+        btns.forEach((b) => (b.hidden = f !== 'all' && b.dataset.fam !== f));
+      });
+      chips.appendChild(c);
+    }
+    container.before(chips);
+  }
 }
 
 function seg(el, onPick) {
@@ -168,12 +202,25 @@ $('#hairCustom').addEventListener('input', (e) => {
   updateMaster();
 });
 
-// Tayyor obrazlar
+// Tayyor obrazlar (nom bo'yicha — ro'yxatga yangi rang qo'shilsa ham buzilmaydi)
+const byName = (list, name) => Math.max(0, list.findIndex((x) => x.name === name));
 const LOOKS = [
-  { key: 'look.daily', hair: 2, lip: 0, brow: 2, shape: 'natural', finish: 1 },
-  { key: 'look.bride', hair: 1, lip: 1, brow: 1, shape: 'soft', finish: 2 },
-  { key: 'look.evening', hair: 8, lip: 4, brow: 0, shape: 'arch', finish: 0 },
-];
+  ['look.daily', 'Kashtan', 'Nude', 'Taupe', 'natural', 1],
+  ['look.natural', 'Sutli kofe', 'Pushti nude', 'Kul jigarrang', 'natural', 0],
+  ['look.office', 'Kakao', 'Changli atirgul', 'Qora qahva', 'soft', 1],
+  ['look.bride', 'Achchiq shokolad', 'Choy atirgul', 'Qora qahva', 'soft', 2],
+  ['look.nikoh', 'Ko\'mir qora', 'Rubin', 'Grafit', 'arch', 1],
+  ['look.evening', 'Anor', 'Gilos', 'Grafit', 'arch', 0],
+  ['look.redCarpet', 'Qora-ko\'kish', 'Klassik qizil', 'Qora', 'arch', 0],
+  ['look.party', 'Atirgul pushti', 'Fuksiya', 'Qahva', 'fox', 2],
+  ['look.korean', 'Kul qahva', 'Losos', 'Kulrang qahva', 'straight', 2],
+  ['look.glam', 'Karamel blond', 'Bej nude', 'Asal', 'soft', 2],
+  ['look.blondGlow', 'Oltin blond', 'Shaftoli', 'Asal blond', 'natural', 1],
+  ['look.copper', 'Olovrang', 'Terrakota', 'Mis', 'natural', 0],
+  ['look.autumn', 'Dolchin', 'Marsala', 'Shokolad', 'natural', 0],
+  ['look.summer', 'Bug\'doy', 'Marjon', 'Och taupe', 'soft', 2],
+  ['look.berry', 'Burgundiya', 'Maymunjon', 'Qora qahva', 'bold', 1],
+].map(([key, h, l, b, shape, finish]) => ({ key, hair: byName(HAIR, h), lip: byName(LIPS, l), brow: byName(BROWS, b), shape, finish }));
 LOOKS.forEach((L) => {
   const b = document.createElement('button');
   b.className = 'look';
@@ -194,7 +241,14 @@ LOOKS.forEach((L) => {
   $('#looks').appendChild(b);
 });
 function syncControls(L) {
-  const press = (sel, i) => $(sel).querySelectorAll('.sw').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+  const press = (sel, i) => {
+    const box = $(sel);
+    box.querySelectorAll('.sw').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i)));
+    // filtr tanlangan rangni yashirib qo'ymasin
+    box.previousElementSibling?.querySelector('[data-fam="all"]')?.click();
+    const nm = box.nextElementSibling;
+    if (nm?.classList.contains('sw-name')) { const it = box.querySelectorAll('.sw')[i]; nm.dataset.name = it.dataset.name; nm.textContent = tn(it.dataset.name); }
+  };
   press('#hairA', L.hair); press('#lipColors', L.lip); press('#browColors', L.brow);
   const check = (sel, v) => $(sel).querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.v === String(v))));
   check('#hairMode', 1); check('#lipFinish', L.finish); check('#browShape', L.shape);
@@ -253,11 +307,33 @@ async function startCamera() {
   goLive();
 }
 
-async function loadPhoto(file) {
-  if (!file) return;
-  const img = new Image();
+// Katta suratni (masalan 48 MP) 2048 px gacha kichraytiramiz: tezroq ishlaydi va telefon
+// videokartasining tekstura chegarasidan oshib ketib qora ekran bo'lib qolmaydi.
+const MAX_PHOTO = 2048;
+async function decodePhoto(file) {
+  let img = new Image();
   img.src = URL.createObjectURL(file);
   await img.decode();
+  const k = MAX_PHOTO / Math.max(img.naturalWidth, img.naturalHeight);
+  if (k >= 1) return img;
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * k);
+  c.height = Math.round(img.naturalHeight * k);
+  const cx = c.getContext('2d');
+  cx.imageSmoothingQuality = 'high';
+  cx.drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(img.src);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.94));
+  img = new Image();
+  img.src = URL.createObjectURL(blob);
+  await img.decode();
+  return img;
+}
+
+async function loadPhoto(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { toast(t('photo.fail')); return; }
+  const img = await decodePhoto(file);
   await initVision();
   await vision.setMode('IMAGE');
   if (photo?.src?.startsWith('blob:')) URL.revokeObjectURL(photo.src); // eski surat xotirasini bo'shatamiz
@@ -452,6 +528,7 @@ function showTone(tone) {
 
 // ------------------------------------------------------------------ asosiy sikl
 let frames = 0, fpsT = performance.now();
+let lastAnalyze = 0, aiCost = 16, aiGap = 0;
 const mirrorView = $('#view-mirror');
 function loop(now) {
   requestAnimationFrame(loop);
@@ -464,9 +541,17 @@ function loop(now) {
   let frame = source;
   if (source === video) {
     if (video.readyState < 2 || video.currentTime === lastVideoTime) return;
+    // Kuchsiz telefonda AI har kadrni ulgurmaydi: tahlillar orasida tugmalar va sahifa uchun
+    // vaqt qoldiramiz — ekran "qotib" qolmaydi, effekt esa kadrga aniq yopishib turadi.
+    if (now - lastAnalyze < aiGap) return;
     lastVideoTime = video.currentTime;
     frame = grabFrame();
+    const t0 = performance.now();
     analyzeFrame(now, frame);
+    const cost = performance.now() - t0;
+    aiCost = aiCost * 0.9 + cost * 0.1;
+    aiGap = aiCost > 34 ? Math.min(90, aiCost * 0.7) : 0;
+    lastAnalyze = now;
   } else {
     if (!photoDirty) return;
     // Surat rejimida niqoblarni faqat qosh shakli o'zgarganda qayta chizamiz
@@ -800,17 +885,25 @@ goldDust($('#intro'));
 parallax($('#intro'), [...document.querySelectorAll('.ph')]);
 cursorGlow('.habit, .mask, .video, .kpi, .master-card, .look');
 stickyHeader($('.top'));
+// Mobil: yopishqoq tablar yuqori menyudan pastda tursin
+new ResizeObserver(([e]) => document.documentElement.style.setProperty('--top-h', `${Math.round(e.target.getBoundingClientRect().height)}px`)).observe($('.top'));
 
 // Til almashganda: ma'lumotdan qurilgan elementlarni qayta yozamiz
+const ALL_COLORS = [...HAIR, ...LIPS, ...BROWS, ...SHELLAC, ...HENNA_COLORS];
 onLangChange(() => {
   requestAnimationFrame(updateWorks);
   document.querySelectorAll('.sw[data-name]').forEach((b) => {
     const nm = tn(b.dataset.name);
     b.setAttribute('aria-label', nm);
-    const it = [...HAIR, ...LIPS, ...BROWS, ...SHELLAC, ...HENNA_COLORS].find((x) => x.name === b.dataset.name);
+    const it = ALL_COLORS.find((x) => x.name === b.dataset.name);
     b.title = it?.level ? `${nm} · ${tn(it.level)}` : nm;
   });
   document.querySelectorAll('.seg button[data-name], .chips button[data-name]').forEach((b) => (b.textContent = tn(b.dataset.name)));
+  document.querySelectorAll('.fam-chips button').forEach((b) => (b.firstChild.textContent = t(`fam.${b.dataset.fam}`)));
+  document.querySelectorAll('.sw-name').forEach((p) => {
+    const it = ALL_COLORS.find((x) => x.name === p.dataset.name);
+    p.textContent = it ? tn(it.name) + (it.level && !/^#/.test(it.level) ? ` · ${tn(it.level)}` : '') : '';
+  });
   updateMaster();
   if (lastPalette) renderMusePalette(lastPalette);
   renderOutfit();
@@ -818,7 +911,31 @@ onLangChange(() => {
   placeKnob();
 });
 
-// PWA: service worker (push bildirishnomalar va AI modellarni keshlash)
+// Internet holati: yo'q bo'lsa — yuqorida tushunarli ogohlantirish (ko'zgu oflayn ham ishlaydi)
+const netBar = Object.assign(document.createElement('div'), { className: 'net-bar', hidden: true });
+netBar.setAttribute('role', 'status');
+netBar.dataset.i18n = 'net.offline';
+netBar.textContent = t('net.offline');
+document.body.prepend(netBar);
+const syncNet = (announce) => {
+  netBar.hidden = navigator.onLine;
+  document.body.classList.toggle('is-offline', !navigator.onLine);
+  if (announce && navigator.onLine) toast(t('net.online'));
+};
+addEventListener('online', () => {
+  syncNet(true);
+  if (!$('#view-booking').hidden) booking.onShow();
+});
+addEventListener('offline', () => syncNet(false));
+syncNet(false);
+
+// PWA: service worker — oflayn rejim, push bildirishnomalar va AI modellarni keshlash
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('SW:', e)));
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').then(async () => {
+      const reg = await navigator.serviceWorker.ready;
+      // Trafikni tejash rejimida AI modellarni (~30 MB) oldindan yuklamaymiz — kamera yoqilganda yuklanadi
+      if (!navigator.connection?.saveData) setTimeout(() => reg.active?.postMessage('warm-models'), 8000);
+    }).catch((e) => console.warn('SW:', e));
+  });
 }
