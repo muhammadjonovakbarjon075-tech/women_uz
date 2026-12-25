@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ t('orders.matching_title') }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('orders.index') }}">← {{ t('orders.back') }}</a></p>
+<header class="page-head">
+  <div><h1>{{ t('orders.matching_title') }}</h1><p class="lead">{{ t('orders.matching_page_lead') }}</p></div>
+</header>
+{% if not has_crafts %}
+  <div class="empty-state empty-state--inline"><p class="lead">{{ t('orders.matching_no_crafts') }}</p>
+    <a class="btn" href="{{ url_for('academy.index') }}">{{ t('nav.academy') }}</a></div>
+{% elif orders %}
+  <ul class="order-list">
+    {% for order in orders %}
+      <li><a class="order-card" href="{{ url_for('orders.detail', order_id=order.id) }}">
+        <span class="badge">{{ t('category.' ~ order.category) }}</span>{% if order.id in new_ids %} <span class="badge badge--new">{{ t('orders.new_badge') }}</span>{% endif %}
+        <h2 class="order-title">{{ order.title }}</h2>
+        <dl class="order-meta">
+          <div><dt>{{ t('orders.region') }}</dt><dd>{{ order.region }}</dd></div>
+          <div><dt>{{ t('orders.budget') }}</dt><dd>{{ som(order.budget) if order.budget else t('orders.budget_none') }}</dd></div>
+        </dl>
+      </a></li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="empty-state empty-state--inline"><p class="lead">{{ t('orders.matching_empty') }}</p></div>
+{% endif %}
+{% endblock %}

@@ -169,3 +169,9 @@ keyinroq Tailwind'ga o'tish mumkin — tokenlar shu yerda tayyor.
 - Sarlavhada mikrofon tugmasi (menyu tugmasi yonida, telefonda ham ko'rinadi). Bosilganda to'q binafsha, puls bilan.
 - Holat pastda yumaloq "pill" ichida (`aria-live`). Rozilik, "Siz ... ni nazarda tutdingizmi?" va "Nima deyish mumkin?" —
   `<dialog>` oynalari. Kalkulyatorda ovoz bilan to'ldirilgan maydon tilla halqa bilan belgilanadi.
+
+## Buyurtmalar doskasi (2026-12-25)
+- Holatlar: ochiq → kelishildi (ijrochi tanlandi) → bajarildi; "yopildi" — muallif yoki admin yopgan. Tarix faqat muallif va
+  tanlangan ijrochiga ko'rinadi; muallif telefoni faqat tanlangan ijrochiga chiqadi.
+- 3 tagacha namuna rasm (WebP, EXIF o'chiriladi, bazada). Sariq "Xavfsiz kelishish uchun" bloki yangi va buyurtma sahifasida.
+- "Sizga mos buyurtmalar": Akademiyada dars o'tgan kasb + profil hududi; Kabinetim menyusida yangi buyurtmalar soni.

@@ -1,0 +1,6 @@
+<aside class="safety-box" aria-labelledby="safety-h">
+  <h2 id="safety-h">{{ t('orders.safety_title') }}</h2>
+  <ul>
+    {% for k in ['prepay', 'written', 'photos', 'meet'] %}<li>{{ t('orders.safety_' ~ k) }}</li>{% endfor %}
+  </ul>
+</aside>

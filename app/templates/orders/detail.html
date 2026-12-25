@@ -6,7 +6,7 @@
 
 <article class="order-detail">
   <span class="badge">{{ t('category.' ~ order.category) }}</span>
-  {% if order.status == 'closed' %}<span class="badge badge--muted">{{ t('orders.closed') }}</span>{% endif %}
+  {% if order.status != 'open' %}<span class="badge badge--muted order-status--{{ order.status }}">{{ t('orders.status.' ~ order.status) }}</span>{% endif %}
   <h1>{{ order.title }}</h1>
   <dl class="order-meta">
     <div><dt>{{ t('orders.region') }}</dt><dd>{{ order.region }}</dd></div>
@@ -15,9 +15,30 @@
     <div><dt>{{ t('orders.author') }}</dt><dd>{{ order.author.name }}</dd></div>
   </dl>
   <div class="prose order-body">{{ order.description }}</div>
+  {% if order.photos %}
+    <ul class="order-photos">
+      {% for ph in order.photos %}<li><a href="{{ url_for('orders.photo', photo_id=ph.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('orders.photo', photo_id=ph.id) }}" alt="{{ t('orders.photo_alt', n=loop.index) }}" loading="lazy" width="300" height="300"></a></li>{% endfor %}
+    </ul>
+  {% endif %}
 </article>
 
 <p class="notice">{{ t('orders.disclaimer') }}</p>
+{% include 'orders/_safety.html' %}
+
+{% if history %}
+  <section class="order-history" aria-labelledby="hist-h">
+    <h2 id="hist-h">{{ t('orders.history') }}</h2>
+    {% if order.chosen %}
+      <p class="order-contact">
+        {% if current_user.id == order.author_id %}{{ t('orders.performer') }}: <strong>{{ order.chosen.name }}</strong> · <a href="tel:{{ order.chosen.phone }}">{{ order.chosen.phone }}</a>
+        {% else %}{{ t('orders.customer') }}: <strong>{{ order.author.name }}</strong> · <a href="tel:{{ order.author.phone }}">{{ order.author.phone }}</a>{% endif %}
+      </p>
+    {% endif %}
+    <ol class="history-list">
+      {% for e in order.events %}<li><span>{{ e.created_at.strftime('%d.%m.%Y %H:%M') }}</span> {{ t('orders.event.' ~ e.kind) }}</li>{% endfor %}
+    </ol>
+  </section>
+{% endif %}
 
 <hr class="stitch">
 
@@ -28,20 +49,30 @@
       <ul class="application-list">
         {% for a in applications %}
           <li class="application">
-            <p class="application-who"><strong>{{ a.user.name }}</strong> · <a href="tel:{{ a.user.phone }}">{{ a.user.phone }}</a></p>
+            <p class="application-who"><strong>{{ a.user.name }}</strong> · <a href="tel:{{ a.user.phone }}">{{ a.user.phone }}</a>
+              {% if order.chosen_id == a.user_id %}<span class="badge">{{ t('orders.chosen_badge') }}</span>{% endif %}</p>
             <p class="prose">{{ a.message }}</p>
+            {% if order.status == 'open' %}
+              <form method="post" action="{{ url_for('orders.choose', order_id=order.id) }}" class="inline-form">
+                {{ csrf() }}<input type="hidden" name="application" value="{{ a.id }}">
+                <button class="btn btn--small" type="submit">{{ t('orders.choose') }}</button>
+              </form>
+            {% endif %}
           </li>
         {% endfor %}
       </ul>
     {% else %}
       <p>{{ t('orders.no_applications') }}</p>
     {% endif %}
-    {% if order.status == 'open' %}
-      <form method="post" action="{{ url_for('orders.close', order_id=order.id) }}">
-        {{ csrf() }}
-        <button class="btn btn--ghost" type="submit">{{ t('orders.close') }}</button>
-      </form>
-    {% endif %}
+    <div class="btn-row">
+      {% if order.status == 'agreed' %}
+        <form method="post" action="{{ url_for('orders.done', order_id=order.id) }}">{{ csrf() }}<button class="btn" type="submit">{{ t('orders.mark_done') }}</button></form>
+        <form method="post" action="{{ url_for('orders.unchoose', order_id=order.id) }}">{{ csrf() }}<button class="btn btn--ghost" type="submit">{{ t('orders.unchoose') }}</button></form>
+      {% endif %}
+      {% if order.status in ('open', 'agreed') %}
+        <form method="post" action="{{ url_for('orders.close', order_id=order.id) }}">{{ csrf() }}<button class="btn btn--ghost" type="submit">{{ t('orders.close') }}</button></form>
+      {% endif %}
+    </div>
   </section>
 {% elif current_user.is_authenticated and current_user.has_role('admin') %}
   <section>

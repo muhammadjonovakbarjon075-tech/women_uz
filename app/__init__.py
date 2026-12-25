@@ -93,6 +93,8 @@ def create_app(config_name: str | None = None) -> Flask:
     app.add_template_filter(render_body, "guide_body")
     from .services.market import CRAFT_CATEGORY
     from .services import voice as _voice
+    from .services import orders as _orders
+    from flask_login import current_user
 
     @app.context_processor
     def inject_helpers():
@@ -103,6 +105,7 @@ def create_app(config_name: str | None = None) -> Flask:
             "craft_photo": craft_photo,
             "market_category": CRAFT_CATEGORY.get,
             "voice_stt": _voice.stt_available(),
+            "order_matches": lambda: _orders.new_matching_count(current_user),
             "voice_tts": _voice.tts_provider(),
             "som": lambda n: f"{int(n):,}".replace(",", " ") + " so'm",
         }

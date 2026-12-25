@@ -42,10 +42,11 @@ class User(UserMixin, db.Model):
     must_change_password: Mapped[bool] = mapped_column(default=False, server_default=sa_false())
     # Bumped on every password change/reset: old "remember me" cookies and sessions stop working.
     session_version: Mapped[int] = mapped_column(default=1, server_default="1")
+    orders_seen_at: Mapped[datetime | None]   # last visit of "Sizga mos buyurtmalar" (for the "new" count)
     consent_at: Mapped[datetime] = mapped_column(default=utcnow)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
-    orders: Mapped[list[Order]] = relationship(back_populates="author")
+    orders: Mapped[list[Order]] = relationship(back_populates="author", foreign_keys="Order.author_id")
     mahalla: Mapped[Mahalla | None] = relationship(foreign_keys=[mahalla_id])
 
     def set_password(self, raw: str) -> None:
@@ -66,7 +67,9 @@ class User(UserMixin, db.Model):
 
 
 ORDER_CATEGORIES = ("tikuvchilik", "handmade", "pazandalik", "smm", "boshqa")
-ORDER_STATUSES = ("open", "closed")
+# open -> agreed (author chose a performer) -> done; "closed" = cancelled/closed by the author or an admin
+ORDER_STATUSES = ("open", "agreed", "done", "closed")
+ORDER_EVENTS = ("created", "chosen", "unchosen", "done", "closed")
 
 
 class Order(db.Model):
@@ -83,12 +86,46 @@ class Order(db.Model):
     deadline: Mapped[date | None]
     status: Mapped[str] = mapped_column(String(10), default="open", index=True)
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    chosen_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))   # the performer the author agreed with
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
-    author: Mapped[User] = relationship(back_populates="orders")
+    author: Mapped[User] = relationship(back_populates="orders", foreign_keys=[author_id])
+    chosen: Mapped[User | None] = relationship(foreign_keys=[chosen_id])
     applications: Mapped[list[Application]] = relationship(
         back_populates="order", cascade="all, delete-orphan"
     )
+    photos: Mapped[list[OrderPhoto]] = relationship(back_populates="order", cascade="all, delete-orphan",
+                                                    order_by="OrderPhoto.position")
+    events: Mapped[list[OrderEvent]] = relationship(back_populates="order", cascade="all, delete-orphan",
+                                                    order_by="OrderEvent.id")
+
+
+class OrderPhoto(db.Model):
+    """Sample photo of what is wanted: re-encoded WebP, EXIF dropped, kept in the database."""
+
+    __tablename__ = "order_photos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True)
+    position: Mapped[int] = mapped_column(default=0)
+    webp: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+
+    order: Mapped[Order] = relationship(back_populates="photos")
+
+
+class OrderEvent(db.Model):
+    """Simple history the author and the chosen performer see."""
+
+    __tablename__ = "order_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(12))
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    order: Mapped[Order] = relationship(back_populates="events")
+    actor: Mapped[User | None] = relationship()
 
 
 class Application(db.Model):

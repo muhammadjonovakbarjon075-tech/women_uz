@@ -12,11 +12,21 @@
 
 <p class="notice">{{ t('orders.disclaimer') }}</p>
 
-<form class="filters" method="get" aria-label="{{ t('orders.filter') }}">
+{% if current_user.is_authenticated %}
+  <a class="match-banner" href="{{ url_for('orders.matching') }}">
+    <span><strong>{{ t('orders.matching_title') }}</strong><span>{{ t('orders.matching_lead') }}</span></span>
+    {% if new_count %}<span class="match-count">{{ t('orders.new_count', n=new_count) }}</span>{% endif %}
+  </a>
+{% endif %}
+
+<form class="filters filters--orders" method="get" aria-label="{{ t('orders.filter') }}">
   {% set cat_opts = [] %}
   {% for c in categories %}{% set _ = cat_opts.append((c, t('category.' ~ c))) %}{% endfor %}
   {{ select('turi', t('orders.category'), {}, cat_opts, selected_category, empty_label=t('orders.all_categories')) }}
   {{ select('hudud', t('orders.region'), {}, pairs(regions), selected_region, empty_label=t('orders.all_regions')) }}
+  <div class="field"><label for="f-dan">{{ t('orders.budget_from') }}</label><input id="f-dan" name="dan" inputmode="numeric" value="{{ args.get('dan', '') }}"></div>
+  <div class="field"><label for="f-gacha">{{ t('orders.budget_to') }}</label><input id="f-gacha" name="gacha" inputmode="numeric" value="{{ args.get('gacha', '') }}"></div>
+  <div class="field"><label for="f-muddat">{{ t('orders.until') }}</label><input id="f-muddat" name="muddat" type="date" value="{{ args.get('muddat', '') }}"></div>
   <button class="btn btn--ghost" type="submit">{{ t('orders.apply_filter') }}</button>
 </form>
 
@@ -25,7 +35,7 @@
     {% for order in orders %}
       <li>
         <a class="order-card" href="{{ url_for('orders.detail', order_id=order.id) }}">
-          <span class="badge">{{ t('category.' ~ order.category) }}</span>
+          <span class="badge">{{ t('category.' ~ order.category) }}</span>{% if order.photos %} <span class="badge badge--muted">{{ t('orders.photos_count', n=order.photos|length) }}</span>{% endif %}
           <h2 class="order-title">{{ order.title }}</h2>
           <dl class="order-meta">
             <div><dt>{{ t('orders.region') }}</dt><dd>{{ order.region }}</dd></div>

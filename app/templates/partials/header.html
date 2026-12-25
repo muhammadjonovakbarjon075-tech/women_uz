@@ -35,6 +35,8 @@
               <ul>
                 <li><a href="{{ url_for('market.mine') }}">{{ t('market.mine') }}</a></li>
                 <li><a href="{{ url_for('studio.my_garments') }}">{{ t('wardrobe.mine') }}</a></li>
+                {% set nm = order_matches() %}
+                <li><a href="{{ url_for('orders.matching') }}">{{ t('orders.matching_title') }}{% if nm %} <span class="menu-count">{{ nm }}</span>{% endif %}</a></li>
                 {% if current_user.role == 'usta' or current_user.has_role('admin') %}
                   <li><a href="{{ url_for('academy.master_home') }}">{{ t('nav.master') }}</a></li>
                 {% endif %}
