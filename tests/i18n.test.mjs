@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DICT, NAMES_RU, setLang, t, getLang } from '../src/i18n.js';
 import { HAIR, LIPS, BROWS } from '../src/palette.js';
 import { SHELLAC, NAIL_DESIGNS, NAIL_SHAPES, HENNA_STYLES, HENNA_COLORS } from '../src/handart.js';
+import { BROW_SHAPES, BROW_TECHS } from '../src/masks.js';
 import { fmtDate, fmtSum, compact, fmtDayLabel } from '../src/format.js';
 import { tr, RU_KEYS } from '../server/i18n.js';
 
@@ -44,7 +45,8 @@ test('JS: barcha t(\'...\') chaqiruvlaridagi kalitlar lug\'atda bor', () => {
 test('rang va dizayn nomlarining hammasi ruschaga tarjima qilingan', () => {
   const names = [...HAIR, ...LIPS, ...BROWS, ...SHELLAC, ...HENNA_COLORS].flatMap((x) => [x.name, x.level].filter(Boolean))
     .filter((n) => !/^[\d.]+$/.test(n))
-    .concat(Object.values(NAIL_DESIGNS), Object.values(NAIL_SHAPES).map((s) => s.label), Object.values(HENNA_STYLES));
+    .concat(Object.values(NAIL_DESIGNS), Object.values(NAIL_SHAPES).map((s) => s.label), Object.values(HENNA_STYLES),
+      Object.values(BROW_SHAPES), Object.values(BROW_TECHS));
   const missing = names.filter((n) => !NAMES_RU[n]);
   assert.deepEqual(missing, []);
 });
@@ -76,4 +78,14 @@ test('server: barcha xato matnlari tarjima qilinadi, dinamik matnlar ham', () =>
     .filter((e) => /\s/.test(e) && !/^[a-z_]+$/.test(e));
   const untranslated = errs.filter((e) => !CYR.test(tr(e, 'ru')));
   assert.deepEqual(untranslated, []);
+});
+
+test('rang kutubxonasi katta va takrorlanmaydi', () => {
+  assert.ok(HAIR.length >= 60 && LIPS.length >= 45 && SHELLAC.length >= 40 && BROWS.length >= 15);
+  for (const list of [HAIR, LIPS, BROWS, SHELLAC, HENNA_COLORS]) {
+    const names = list.map((x) => x.name);
+    assert.equal(new Set(names).size, names.length, 'takror nom');
+    for (const x of list) assert.match(x.hex, /^#[0-9a-f]{6}$/i, x.name);
+  }
+  for (const k of [...new Set([...HAIR, ...LIPS, ...SHELLAC].map((x) => x.fam))]) assert.ok(DICT[`fam.${k}`], k);
 });

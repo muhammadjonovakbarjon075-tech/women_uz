@@ -1,4 +1,5 @@
 // Rang kutubxonasi + rang tahlili (k-means, teri ohangi, libosga mos garmoniya).
+import { registerNames } from './i18n.js';
 
 export const hex2rgb = (h) => {
   const n = parseInt(h.replace('#', ''), 16);
@@ -10,49 +11,163 @@ export const rgb2hex = ([r, g, b]) =>
 // level = sanoatdagi xalqaro daraja/ton belgisi (taxminiy, usta uchun yo'naltiruvchi)
 // tone: 'warm' | 'cool' | 'neutral' — teri ohangi tavsiyasi uchun
 // Hex — rangning suratdagi o'rtacha ko'rinishi (namuna tutami emas): render shu yorug'likka moslanadi.
+// fam — oila (filtr uchun), ru — ruscha nom (i18n.registerNames orqali qo'shiladi).
+const H = (name, ru, hex, level, tone, fam) => ({ name, ru, hex, level, tone, fam });
+export const HAIR_FAMS = ['brown', 'blond', 'red', 'ash', 'fashion'];
 export const HAIR = [
-  { name: 'Ko\'mir qora', hex: '#1b1714', level: '1.0', tone: 'neutral' },
-  { name: 'Achchiq shokolad', hex: '#3a241b', level: '4.0', tone: 'neutral' },
-  { name: 'Kashtan', hex: '#5a3322', level: '5.4', tone: 'warm' },
-  { name: 'Mis', hex: '#9a4a26', level: '7.44', tone: 'warm' },
-  { name: 'Asal blond', hex: '#a87a4c', level: '8.3', tone: 'warm' },
-  { name: 'Shampan', hex: '#cdb894', level: '9.31', tone: 'warm' },
-  { name: 'Platina', hex: '#ddd7cb', level: '10.1', tone: 'cool' },
-  { name: 'Kul blond', hex: '#a39a8c', level: '8.1', tone: 'cool' },
-  { name: 'Anor', hex: '#5e1a26', level: '5.62', tone: 'cool' },
-  { name: 'Atirgul oltin', hex: '#c4928a', level: '9.26', tone: 'warm' },
-  { name: 'Lavanda', hex: '#9a88c0', level: 'Pastel', tone: 'cool' },
-  { name: 'Tungi moviy', hex: '#253a66', level: 'Fashion', tone: 'cool' },
-  { name: 'Mokko', hex: '#5b4033', level: '5.75', tone: 'neutral' },
-  { name: 'Karamel', hex: '#94623a', level: '7.3', tone: 'warm' },
-  { name: 'Kul jigarrang', hex: '#6b5b50', level: '6.1', tone: 'cool' },
-  { name: 'Bej blond', hex: '#b9a07e', level: '9.13', tone: 'neutral' },
-  { name: 'Shokoladli gilos', hex: '#4a1f1e', level: '4.65', tone: 'cool' },
+  H('Ko\'mir qora', null, '#1b1714', '1.0', 'neutral', 'brown'),
+  H('Achchiq shokolad', null, '#3a241b', '4.0', 'neutral', 'brown'),
+  H('Kashtan', null, '#5a3322', '5.4', 'warm', 'brown'),
+  H('Mis', null, '#9a4a26', '7.44', 'warm', 'red'),
+  H('Asal blond', null, '#a87a4c', '8.3', 'warm', 'blond'),
+  H('Shampan', null, '#cdb894', '9.31', 'warm', 'blond'),
+  H('Platina', null, '#ddd7cb', '10.1', 'cool', 'blond'),
+  H('Kul blond', null, '#a39a8c', '8.1', 'cool', 'ash'),
+  H('Anor', null, '#5e1a26', '5.62', 'cool', 'red'),
+  H('Atirgul oltin', null, '#c4928a', '9.26', 'warm', 'blond'),
+  H('Lavanda', null, '#9a88c0', 'Pastel', 'cool', 'fashion'),
+  H('Tungi moviy', null, '#253a66', 'Fashion', 'cool', 'fashion'),
+  H('Mokko', null, '#5b4033', '5.75', 'neutral', 'brown'),
+  H('Karamel', null, '#94623a', '7.3', 'warm', 'brown'),
+  H('Kul jigarrang', null, '#6b5b50', '6.1', 'cool', 'ash'),
+  H('Bej blond', null, '#b9a07e', '9.13', 'neutral', 'blond'),
+  H('Shokoladli gilos', null, '#4a1f1e', '4.65', 'cool', 'red'),
+  // --- qora va jigarrang
+  H('Qora-ko\'kish', 'Иссиня-чёрный', '#141822', '1.1', 'cool', 'brown'),
+  H('Qora-jigarrang', 'Чёрно-коричневый', '#2a1c16', '2.0', 'neutral', 'brown'),
+  H('To\'q kashtan', 'Тёмный каштан', '#3e2618', '3.0', 'warm', 'brown'),
+  H('Kakao', 'Какао', '#4b3022', '4.3', 'warm', 'brown'),
+  H('Sovuq shokolad', 'Холодный шоколад', '#4a3830', '4.81', 'cool', 'brown'),
+  H('Yong\'oq', 'Орех', '#5e3f2a', '5.3', 'warm', 'brown'),
+  H('Fundiq', 'Лесной орех', '#6e4a30', '6.3', 'warm', 'brown'),
+  H('Kapuchino', 'Капучино', '#6a4c3c', '6.7', 'neutral', 'brown'),
+  H('Sutli kofe', 'Кофе с молоком', '#7a5a42', '6.73', 'neutral', 'brown'),
+  H('Dolchin', 'Корица', '#7c4528', '6.34', 'warm', 'brown'),
+  H('Toffi', 'Тоффи', '#8a5a36', '7.73', 'warm', 'brown'),
+  // --- blond
+  H('Karamel blond', 'Карамельный блонд', '#a8743e', '8.34', 'warm', 'blond'),
+  H('Bug\'doy', 'Пшеничный', '#b89058', '8.03', 'warm', 'blond'),
+  H('Oltin blond', 'Золотистый блонд', '#b98a4a', '8.33', 'warm', 'blond'),
+  H('Qum blond', 'Песочный блонд', '#b59e7a', '8.13', 'neutral', 'blond'),
+  H('Quyoshli blond', 'Солнечный блонд', '#c8a66e', '9.3', 'warm', 'blond'),
+  H('Sutli blond', 'Молочный блонд', '#d2c2a6', '10.32', 'neutral', 'blond'),
+  H('Vanil', 'Ваниль', '#d6c4a0', '10.03', 'warm', 'blond'),
+  H('Marvarid blond', 'Жемчужный блонд', '#cfc3b0', '10.21', 'cool', 'blond'),
+  H('Skandinav blond', 'Скандинавский блонд', '#e2dccf', '11.0', 'cool', 'blond'),
+  H('Muzli blond', 'Ледяной блонд', '#dcd8d0', '12.1', 'cool', 'blond'),
+  // --- qizil va mis
+  H('Zanjabil', 'Имбирный', '#b5582c', '8.44', 'warm', 'red'),
+  H('Olovrang', 'Огненно-медный', '#a63c1e', '7.46', 'warm', 'red'),
+  H('Qizil mis', 'Красная медь', '#8a2f1c', '6.46', 'warm', 'red'),
+  H('Kashtan-mis', 'Медный каштан', '#6e3220', '6.4', 'warm', 'red'),
+  H('Olovli qizil', 'Огненно-красный', '#9e1a1a', '7.66', 'warm', 'red'),
+  H('Gilos qizil', 'Вишнёво-красный', '#6a1622', '5.66', 'cool', 'red'),
+  H('Mahagoni', 'Махагон', '#5a2420', '5.5', 'cool', 'red'),
+  H('Burgundiya', 'Бургунди', '#4e1424', '4.65', 'cool', 'red'),
+  H('Pushti jigarrang', 'Розово-коричневый', '#7a5050', '6.52', 'cool', 'red'),
+  // --- kul va sovuq
+  H('Grafit kul', 'Графитовый', '#4a4642', '5.1', 'cool', 'ash'),
+  H('Kul qahva', 'Пепельный кофе', '#5e5248', '6.1', 'cool', 'ash'),
+  H('Kul taupe', 'Пепельный тауп', '#7a6c60', '7.12', 'cool', 'ash'),
+  H('Tutun', 'Дымчатый', '#7e7870', '7.1', 'cool', 'ash'),
+  H('Marvarid kul', 'Жемчужно-пепельный', '#9c968e', '8.11', 'cool', 'ash'),
+  H('Sovuq bej', 'Холодный беж', '#a89a88', '8.21', 'cool', 'ash'),
+  H('Kumush', 'Серебро', '#b8b8b6', 'Pastel', 'cool', 'ash'),
+  H('Kulrang', 'Серый', '#8a8a8c', 'Fashion', 'cool', 'ash'),
+  // --- fashion va pastel
+  H('Pushti pastel', 'Розовая пастель', '#d8a0b0', 'Pastel', 'cool', 'fashion'),
+  H('Shaftoli', 'Персик', '#e0a080', 'Pastel', 'warm', 'fashion'),
+  H('Kumush lavanda', 'Серебристая лаванда', '#b8b0c8', 'Pastel', 'cool', 'fashion'),
+  H('Ko\'k pastel', 'Голубая пастель', '#9ab4d0', 'Pastel', 'cool', 'fashion'),
+  H('Yalpiz', 'Мятный', '#8ab8a8', 'Pastel', 'cool', 'fashion'),
+  H('Atirgul pushti', 'Ярко-розовый', '#c06080', 'Fashion', 'cool', 'fashion'),
+  H('Qizil-pushti', 'Маджента', '#a02a6a', 'Fashion', 'cool', 'fashion'),
+  H('Binafsha', 'Фиолетовый', '#6a3a8a', 'Fashion', 'cool', 'fashion'),
+  H('Siyohrang', 'Чернильный', '#4a2a6a', 'Fashion', 'cool', 'fashion'),
+  H('Firuza', 'Бирюза', '#2f8a8a', 'Fashion', 'cool', 'fashion'),
+  H('Zumrad', 'Изумруд', '#1f5a46', 'Fashion', 'cool', 'fashion'),
+  H('Olov apelsin', 'Огненный оранжевый', '#c85a20', 'Fashion', 'warm', 'fashion'),
 ];
 
+const L = (name, ru, hex, tone, fam) => ({ name, ru, hex, tone, fam });
+export const LIP_FAMS = ['nude', 'pink', 'red', 'berry', 'coral'];
 export const LIPS = [
-  { name: 'Nude', hex: '#b9796a', tone: 'warm' },
-  { name: 'Choy atirgul', hex: '#c0646f', tone: 'cool' },
-  { name: 'Klassik qizil', hex: '#b3121f', tone: 'cool' },
-  { name: 'Marjon', hex: '#e0533f', tone: 'warm' },
-  { name: 'Gilos', hex: '#7e0f2b', tone: 'cool' },
-  { name: 'O\'rik', hex: '#d9825b', tone: 'warm' },
-  { name: 'Olxo\'ri', hex: '#5b1d3a', tone: 'cool' },
-  { name: 'Terrakota', hex: '#9a4130', tone: 'warm' },
-  { name: 'Changli atirgul', hex: '#b06a72', tone: 'cool' },
-  { name: 'Mokko nude', hex: '#8e5a4c', tone: 'warm' },
-  { name: 'Pion', hex: '#c8457a', tone: 'cool' },
-  { name: 'Vino', hex: '#5e1424', tone: 'cool' },
+  L('Nude', null, '#b9796a', 'warm', 'nude'),
+  L('Choy atirgul', null, '#c0646f', 'cool', 'pink'),
+  L('Klassik qizil', null, '#b3121f', 'cool', 'red'),
+  L('Marjon', null, '#e0533f', 'warm', 'coral'),
+  L('Gilos', null, '#7e0f2b', 'cool', 'berry'),
+  L('O\'rik', null, '#d9825b', 'warm', 'coral'),
+  L('Olxo\'ri', null, '#5b1d3a', 'cool', 'berry'),
+  L('Terrakota', null, '#9a4130', 'warm', 'coral'),
+  L('Changli atirgul', null, '#b06a72', 'cool', 'pink'),
+  L('Mokko nude', null, '#8e5a4c', 'warm', 'nude'),
+  L('Pion', null, '#c8457a', 'cool', 'pink'),
+  L('Vino', null, '#5e1424', 'cool', 'berry'),
+  // --- nude
+  L('Bej nude', 'Бежевый нюд', '#c08a78', 'warm', 'nude'),
+  L('Qumli', 'Песочный', '#b8806c', 'warm', 'nude'),
+  L('Karamel nude', 'Карамельный нюд', '#a86a52', 'warm', 'nude'),
+  L('Toffi', null, '#a0624a', 'warm', 'nude'),
+  L('Pushti nude', 'Розовый нюд', '#c48480', 'cool', 'nude'),
+  L('Sovuq nude', 'Холодный нюд', '#b07a7a', 'cool', 'nude'),
+  L('Dolchin', null, '#9a5a48', 'warm', 'nude'),
+  L('Kofe', 'Кофе', '#7a4a3e', 'warm', 'nude'),
+  L('Shokolad', 'Шоколад', '#6e3a30', 'warm', 'nude'),
+  // --- pushti
+  L('Pastel pushti', 'Пастельно-розовый', '#e0a0a8', 'cool', 'pink'),
+  L('Saqich pushti', 'Бабл-гам', '#e27a9a', 'cool', 'pink'),
+  L('Flamingo', 'Фламинго', '#e8687a', 'warm', 'pink'),
+  L('Losos', 'Лососевый', '#e07a6e', 'warm', 'pink'),
+  L('Barbi', 'Барби', '#d8527e', 'cool', 'pink'),
+  L('Fuksiya', 'Фуксия', '#c0246a', 'cool', 'pink'),
+  L('Malina', 'Малина', '#b02050', 'cool', 'pink'),
+  L('Atirgul yog\'och', 'Розовое дерево', '#9a5a5e', 'cool', 'pink'),
+  L('Binafsharang pushti', 'Лилово-розовый', '#a06478', 'cool', 'pink'),
+  // --- qizil
+  L('Mak', 'Маковый', '#e03030', 'warm', 'red'),
+  L('Olov qizil', 'Огненно-красный', '#d0201e', 'warm', 'red'),
+  L('Pomidor', 'Томатный', '#d23a28', 'warm', 'red'),
+  L('G\'isht', 'Кирпичный', '#8a3226', 'warm', 'red'),
+  L('Qirmizi', 'Малиново-красный', '#a00c24', 'cool', 'red'),
+  L('Rubin', 'Рубин', '#9a0a2e', 'cool', 'red'),
+  L('Kardinal', 'Кардинал', '#8a1020', 'cool', 'red'),
+  // --- to'q (berry)
+  L('Marsala', 'Марсала', '#7a2e36', 'warm', 'berry'),
+  L('Bordo', null, '#6a1426', 'cool', 'berry'),
+  L('Uzum', 'Виноград', '#5a2048', 'cool', 'berry'),
+  L('Qora gilos', 'Чёрная вишня', '#4a0e1a', 'cool', 'berry'),
+  L('Maymunjon', 'Ежевика', '#4a1430', 'cool', 'berry'),
+  L('Baqlajon', 'Баклажан', '#3e1a2e', 'cool', 'berry'),
+  // --- marjon va apelsin
+  L('Shaftoli', null, '#e8906e', 'warm', 'coral'),
+  L('Papaya', 'Папайя', '#e8805a', 'warm', 'coral'),
+  L('Tarvuz', 'Арбуз', '#e8505e', 'warm', 'coral'),
+  L('Mandarin', 'Мандарин', '#e86a3a', 'warm', 'coral'),
+  L('Apelsin', 'Апельсин', '#e4572e', 'warm', 'coral'),
+  L('Mis lab', 'Медный', '#b05a3a', 'warm', 'coral'),
 ];
 
+const B = (name, ru, hex) => ({ name, ru, hex });
 export const BROWS = [
-  { name: 'Grafit', hex: '#2a2422' },
-  { name: 'Qora qahva', hex: '#3b2a22' },
-  { name: 'Taupe', hex: '#6b5a4e' },
-  { name: 'Kul jigarrang', hex: '#5a4a40' },
-  { name: 'Asal', hex: '#8a6646' },
-  { name: 'Sovuq jigarrang', hex: '#4a3a33' },
-  { name: 'Sutli shokolad', hex: '#6e4b36' },
+  B('Grafit', null, '#2a2422'),
+  B('Qora qahva', null, '#3b2a22'),
+  B('Taupe', null, '#6b5a4e'),
+  B('Kul jigarrang', null, '#5a4a40'),
+  B('Asal', null, '#8a6646'),
+  B('Sovuq jigarrang', null, '#4a3a33'),
+  B('Sutli shokolad', null, '#6e4b36'),
+  B('Qora', 'Чёрный', '#1c1817'),
+  B('Qahva', 'Кофейный', '#4a3226'),
+  B('Shokolad', null, '#4e3428'),
+  B('Kashtan', null, '#5a3a28'),
+  B('Mis', null, '#6e3e26'),
+  B('Karamel', null, '#7e5a3c'),
+  B('Kulrang qahva', 'Серо-кофейный', '#5e5650'),
+  B('Sovuq taupe', 'Холодный тауп', '#74685e'),
+  B('Och taupe', 'Светлый тауп', '#8e7c6c'),
+  B('Kul blond', null, '#8a7e70'),
+  B('Asal blond', null, '#9a7a56'),
 ];
 
 /** RGB massividan k ta asosiy rang (k-means++). pixels: [[r,g,b],...] 0..1 */
@@ -155,3 +270,5 @@ export function outfitHarmony(outfitRgb) {
   const accent = hsl2rgb([(h + 0.5) % 1, Math.min(0.6, s), 0.55]); // komplementar — ombre uchiga
   return { lip, hair, accent, neutral };
 }
+
+registerNames([...HAIR, ...LIPS, ...BROWS]);

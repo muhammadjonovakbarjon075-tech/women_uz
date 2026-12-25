@@ -2,6 +2,7 @@
 // Qo'lning 21 nuqtasidan har bir tirnoqning joyi, yo'nalishi va o'lchami hisoblanadi.
 // Tirnoqlar alohida RGBA qatlamga, xina esa yuz niqobi kanvasining B kanaliga chiziladi
 // (shaderda "multiply" bilan teriga singadi — xuddi haqiqiy xina kabi).
+import { registerNames } from './i18n.js';
 
 // [uch, distal bo'g'im, proksimal bo'g'im, asos] — bosh barmoq, ko'rsatkich, o'rta, nomsiz, jimjiloq
 const FINGERS = [
@@ -30,22 +31,66 @@ export const NAIL_DESIGNS = {
   marble: 'Marmar',
   moon: 'Oy-lunula',
   foil: 'Tilla varaq',
+  aura: 'Aura',
+  glazed: 'Marvarid glazur',
+  microfrench: 'Mikro-french',
+  tortoise: 'Toshbaqa kosasi',
+  dots: 'Nuqtalar',
+  lines: 'Oltin chiziq',
+  heart: 'Yurakcha',
+  flower: 'Gulcha',
+  stars: 'Yulduzcha',
 };
 
-// Shellac kolleksiyasi
+// Shellac kolleksiyasi. fam — filtr oilasi, ru — ruscha nom.
+const N = (name, ru, hex, fam) => ({ name, ru, hex, fam });
+export const NAIL_FAMS = ['nude', 'red', 'pastel', 'bright', 'dark', 'metal'];
 export const SHELLAC = [
-  { name: 'Sut-pushti', hex: '#f3c9cf' },
-  { name: 'Baleriná', hex: '#eab4bd' },
-  { name: 'Changli atirgul', hex: '#c98a90' },
-  { name: 'Klassik qizil', hex: '#b0101c' },
-  { name: 'Bordo', hex: '#5a0f1e' },
-  { name: 'Marjon', hex: '#ef6b57' },
-  { name: 'Lilak', hex: '#c4a6dc' },
-  { name: 'Shalfey', hex: '#a9b79b' },
-  { name: 'Moviy tun', hex: '#1d2a52' },
-  { name: 'Qora lak', hex: '#141114' },
-  { name: 'Sut oq', hex: '#f7f3ee' },
-  { name: 'Tilla', hex: '#c9a14e' },
+  N('Sut-pushti', null, '#f3c9cf', 'nude'),
+  N('Baleriná', null, '#eab4bd', 'nude'),
+  N('Changli atirgul', null, '#c98a90', 'nude'),
+  N('Klassik qizil', null, '#b0101c', 'red'),
+  N('Bordo', null, '#5a0f1e', 'dark'),
+  N('Marjon', null, '#ef6b57', 'bright'),
+  N('Lilak', null, '#c4a6dc', 'pastel'),
+  N('Shalfey', null, '#a9b79b', 'pastel'),
+  N('Moviy tun', null, '#1d2a52', 'dark'),
+  N('Qora lak', null, '#141114', 'dark'),
+  N('Sut oq', null, '#f7f3ee', 'nude'),
+  N('Tilla', null, '#c9a14e', 'metal'),
+  N('Bej', 'Бежевый', '#e2c2aa', 'nude'),
+  N('Qumli', null, '#d8b4a0', 'nude'),
+  N('Sutli kofe', null, '#c4a08a', 'nude'),
+  N('Kapuchino', null, '#b8927c', 'nude'),
+  N('Taupe', null, '#9a8478', 'nude'),
+  N('Barbi', null, '#ec5c94', 'red'),
+  N('Fuksiya', null, '#d0267a', 'red'),
+  N('Malina', null, '#b8204e', 'red'),
+  N('Olov', 'Огонь', '#e02a1e', 'red'),
+  N('Rubin', null, '#8e0a24', 'red'),
+  N('Marsala', null, '#7a2e36', 'red'),
+  N('Yalpiz', null, '#b8e0cc', 'pastel'),
+  N('Osmon ko\'k', 'Небесно-голубой', '#b8d4ec', 'pastel'),
+  N('Vanil', null, '#f4e4b8', 'pastel'),
+  N('Shaftoli', null, '#f7c2a6', 'pastel'),
+  N('Lavanda', null, '#cdb8e4', 'pastel'),
+  N('Pista', 'Фисташка', '#c8dca0', 'pastel'),
+  N('Limon', 'Лимон', '#f2dc4a', 'bright'),
+  N('Apelsin', null, '#f07028', 'bright'),
+  N('Neon pushti', 'Неоново-розовый', '#ff4f9a', 'bright'),
+  N('Firuza', null, '#1aa0a0', 'bright'),
+  N('Elektrik ko\'k', 'Электрик', '#1e4ed8', 'bright'),
+  N('Zumrad', null, '#0e6a50', 'bright'),
+  N('Binafsha', null, '#6a2a9a', 'bright'),
+  N('Shokolad', null, '#4a2a22', 'dark'),
+  N('Baqlajon', null, '#3a1a30', 'dark'),
+  N('Qora gilos', null, '#3e0c1a', 'dark'),
+  N('Archa yashil', 'Хвойный', '#1e3a2a', 'dark'),
+  N('Grafit', null, '#3a3a3e', 'dark'),
+  N('Kumush', null, '#c8ccd2', 'metal'),
+  N('Atirgul oltin', null, '#d8a090', 'metal'),
+  N('Bronza', 'Бронза', '#a06a3a', 'metal'),
+  N('Shampan', null, '#e8d8b8', 'metal'),
 ];
 
 export const HENNA_STYLES = {
@@ -57,12 +102,22 @@ export const HENNA_STYLES = {
   geo: 'Geometrik',
   minimal: 'Minimal',
   vine: 'Gulpech',
+  royal: 'Shohona',
+  lotus: 'Lotus',
+  paisley: 'Bodom yo\'li',
+  mandala: 'Mandala',
+  leafy: 'Barglar',
 };
 export const HENNA_COLORS = [
   { name: 'Yangi xina', hex: '#b5541f', mode: 0 },
   { name: 'Yetilgan xina', hex: '#6b2412', mode: 0 },
   { name: 'Qora xina', hex: '#2a1610', mode: 0 },
   { name: 'Oq xina', hex: '#ffffff', mode: 1 },
+  { name: 'Apelsin xina', ru: 'Оранжевая хна', hex: '#c8641e', mode: 0 },
+  { name: 'Qizil xina', ru: 'Красная хна', hex: '#9a2a14', mode: 0 },
+  { name: 'Olcha xina', ru: 'Вишнёвая хна', hex: '#7a1e18', mode: 0 },
+  { name: 'Shokolad xina', ru: 'Шоколадная хна', hex: '#4a2016', mode: 0 },
+  { name: 'Jagua', ru: 'Джагуа (сине-чёрная)', hex: '#1e2228', mode: 0 },
 ];
 
 function rng(seed) {
@@ -77,6 +132,11 @@ const shade = (hex, k) => {
   const n = parseInt(hex.slice(1), 16);
   const f = (v) => Math.round(Math.min(255, Math.max(0, k >= 0 ? v + (255 - v) * k : v * (1 + k))));
   return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
+};
+
+const luma = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
 };
 
 export class HandArt {
@@ -305,6 +365,101 @@ export class HandArt {
           ctx.fill();
         }
         break;
+      case 'aura': {
+        // aura: markazdan yoyilgan yumshoq nur, chetlari sutli
+        full(lin([0, -hw], [0, hw], [[0, '#efd9d6'], [0.5, '#f8ebe8'], [1, '#e6cdca']]));
+        const cx = (x0 + xt) / 2, g = ctx.createRadialGradient(cx, 0, 0, cx, 0, (xt - x0) * 0.62);
+        g.addColorStop(0, c); g.addColorStop(0.45, shade(c, 0.15)); g.addColorStop(1, 'rgba(255,255,255,0)');
+        full(g);
+        break;
+      }
+      case 'glazed': {
+        // "glazed donut": sutli asos + marvarid tovlanishi
+        full(lin([0, -hw], [0, hw], [[0, shade(c, 0.35)], [0.5, shade(c, 0.6)], [1, shade(c, 0.25)]]));
+        ctx.globalCompositeOperation = 'screen';
+        full(lin([x0, -hw], [xt, hw], [[0, 'rgba(255,255,255,0)'], [0.35, 'rgba(255,235,245,.55)'], [0.5, 'rgba(225,240,255,.6)'], [0.65, 'rgba(255,250,230,.5)'], [1, 'rgba(255,255,255,0)']]));
+        ctx.globalCompositeOperation = 'source-over';
+        break;
+      }
+      case 'microfrench': {
+        full(lin([0, -hw], [0, hw], [[0, '#ecc4c2'], [0.5, '#f7dcda'], [1, '#e4b6b4']]));
+        ctx.strokeStyle = c;
+        ctx.lineWidth = Math.max(1, hw * 0.16);
+        ctx.beginPath();
+        ctx.moveTo(xt - L * 0.1, -hw * 1.2);
+        ctx.quadraticCurveTo(xt - L * 0.02 - hw * 0.25, 0, xt - L * 0.1, hw * 1.2);
+        ctx.stroke();
+        break;
+      }
+      case 'tortoise': {
+        // toshbaqa kosasi: asal-amber asos ustida to'q, xira dog'lar
+        full(lin([0, -hw], [0, hw], [[0, '#7a4416'], [0.5, '#b8742a'], [1, '#6e3a12']]));
+        ctx.filter = `blur(${Math.max(0.6, hw * 0.14)}px)`;
+        for (let i = 0; i < 9; i++) {
+          ctx.fillStyle = r() > 0.4 ? 'rgba(40,16,6,.75)' : 'rgba(90,40,10,.6)';
+          ctx.beginPath();
+          ctx.ellipse(x0 + r() * (xt - x0), (r() - 0.5) * hw * 2, hw * (0.15 + r() * 0.3), hw * (0.1 + r() * 0.22), r() * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.filter = 'none';
+        break;
+      }
+      case 'dots':
+        full(body);
+        ctx.fillStyle = luma(c) > 0.6 ? '#2a1a1e' : '#fff7f2';
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.arc(x0 + (xt - x0) * (0.3 + i * 0.2), (i % 2 ? 0.3 : -0.3) * hw, hw * 0.13, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      case 'lines':
+        full(body);
+        ctx.strokeStyle = lin([x0, 0], [xt, 0], [[0, '#a57d35'], [0.5, '#f6dc95'], [1, '#b08840']]);
+        ctx.lineWidth = Math.max(0.8, hw * 0.1);
+        ctx.beginPath(); ctx.moveTo(x0 + L * 0.15, -hw * 1.5); ctx.lineTo(xt, hw * 0.6); ctx.stroke();
+        ctx.lineWidth = Math.max(0.6, hw * 0.05);
+        ctx.beginPath(); ctx.moveTo(x0 + L * 0.35, -hw * 1.5); ctx.lineTo(xt + L * 0.1, hw * 0.2); ctx.stroke();
+        break;
+      case 'heart': {
+        full(lin([0, -hw], [0, hw], [[0, '#efd6d4'], [0.5, '#fbeeec'], [1, '#e8cac7']]));
+        // yurakcha uchi tirnoq uchiga qaragan
+        const hx = (x0 + xt) / 2 + L * 0.05, s2 = hw * 0.55;
+        ctx.save(); ctx.translate(hx, 0); ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.moveTo(0, s2 * 0.35);
+        ctx.bezierCurveTo(-s2 * 1.1, -s2 * 0.4, -s2 * 0.4, -s2 * 1.05, 0, -s2 * 0.45);
+        ctx.bezierCurveTo(s2 * 0.4, -s2 * 1.05, s2 * 1.1, -s2 * 0.4, 0, s2 * 0.35);
+        ctx.fill();
+        ctx.restore();
+        break;
+      }
+      case 'flower': {
+        full(body);
+        const fx = x0 + (xt - x0) * 0.62, fy = (r() - 0.5) * hw * 0.5, pr = hw * 0.32;
+        ctx.fillStyle = luma(c) > 0.6 ? '#c8457a' : '#fffaf6';
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2;
+          ctx.beginPath(); ctx.arc(fx + Math.cos(a) * pr * 0.55, fy + Math.sin(a) * pr * 0.55, pr * 0.42, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#e8b84a';
+        ctx.beginPath(); ctx.arc(fx, fy, pr * 0.3, 0, Math.PI * 2); ctx.fill();
+        break;
+      }
+      case 'stars':
+        full(body);
+        for (let i = 0; i < 4; i++) {
+          const sx = x0 + (0.2 + r() * 0.7) * (xt - x0), sy = (r() - 0.5) * hw * 1.3, sr = hw * (0.08 + r() * 0.12);
+          ctx.fillStyle = r() > 0.5 ? '#fff4d6' : '#e9c46a';
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const a = (k / 8) * Math.PI * 2, rr = k % 2 ? sr * 0.35 : sr;
+            ctx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr);
+          }
+          ctx.closePath(); ctx.fill();
+        }
+        break;
       default:
         full(body);
     }
@@ -377,6 +532,38 @@ export class HandArt {
           this.#sun(ctx, c.x, c.y, R * 0.45, lw);
           [[8, 5], [12, 9]].forEach(([tip, mcp]) => this.#dotLine(ctx, P(mcp), P(tip), lw));
           this.#dotLine(ctx, P(0), c, lw);
+          break;
+        case 'royal':
+          this.#bridal(ctx, ctx2);
+          this.#flower(ctx, (P(5).x + P(17).x) / 2, (P(5).y + P(17).y) / 2, ctx2.handLen * 0.09, ang, ctx2.lw, 8);
+          [2, 5].forEach((a) => this.#paisley(ctx, P(a).x, P(a).y, ctx2.handLen * 0.08, ang - 0.5, ctx2.lw));
+          break;
+        case 'lotus':
+          this.#flower(ctx, c.x, c.y, R * 1.05, ang, ctx2.lw, 8);
+          this.#flower(ctx, c.x, c.y, R * 0.55, ang + 0.2, ctx2.lw, 8);
+          FINGERS.forEach(([tip, dip, , mcp]) => { this.#dotLine(ctx, this.#lerp(c, P(mcp), 0.62), P(mcp), ctx2.lw * 0.8); this.#tipCap(ctx, P(tip), P(dip)); });
+          break;
+        case 'paisley': {
+          // bilakdan ko'rsatkich barmoqqa diagonal: kattadan kichikka bodomlar, oralarida nuqtali yo'l
+          const from = this.#lerp(ctx2.wrist, P(17), 0.15), to = P(5);
+          this.#dotLine(ctx, from, to, ctx2.lw * 0.8);
+          const an = Math.atan2(to.y - from.y, to.x - from.x);
+          for (let k = 0; k < 3; k++) {
+            const q = this.#lerp(from, to, 0.18 + k * 0.3);
+            this.#paisley(ctx, q.x, q.y, ctx2.handLen * (0.36 - k * 0.07), an + (k % 2 ? 0.9 : -0.9), ctx2.lw);
+          }
+          this.#vine(ctx, [P(5), P(6), P(7)], ctx2.lw, ctx2.handLen * 0.7);
+          this.#tipCap(ctx, P(8), P(7));
+          this.#tipCap(ctx, P(12), P(11));
+          break;
+        }
+        case 'mandala':
+          this.#mandala(ctx, c.x, c.y, R * 1.2, ang, ctx2.lw);
+          FINGERS.forEach(([tip, dip]) => this.#tipCap(ctx, P(tip), P(dip)));
+          break;
+        case 'leafy':
+          [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16]].forEach(([m, p, d, tp]) => this.#vine(ctx, [P(m), P(p), P(d), P(tp)], ctx2.lw, ctx2.handLen * 0.6));
+          this.#vine(ctx, [ctx2.wrist, c, P(9)], ctx2.lw, ctx2.handLen);
           break;
         default: {
           const pts = [P(0), c, P(5), P(6), P(7)];
@@ -757,3 +944,5 @@ export class HandArt {
     }
   }
 }
+
+registerNames([...SHELLAC, ...HENNA_COLORS]);

@@ -25,6 +25,10 @@ export const BROW_SHAPES = {
   fox: 'Lisa',
   bold: 'Qalin',
   soft: 'Nozik',
+  round: 'Yumaloq',
+  high: 'Baland arka',
+  angled: 'Burchakli',
+  feather: 'Patsimon',
 };
 export const BROW_TECHS = {
   powder: 'Pudra',
@@ -43,6 +47,10 @@ const SHAPES = {
   fox: { k: 0.86, tail: 0.24, lift: (s) => smooth(0.3, 1, s) * 0.95 },
   bold: { k: 1.32, tail: 0.5, lift: (s) => (s < 0.62 ? s * 0.25 : 0.155 - (s - 0.62) * 0.3) },
   soft: { k: 0.82, tail: 0.32, lift: () => 0 },
+  round: { k: 1.0, tail: 0.36, lift: (s) => Math.sin(s * Math.PI) * 0.42 - s * 0.08 },
+  high: { k: 0.92, tail: 0.28, lift: (s) => (s < 0.6 ? Math.sin((s / 0.6) * Math.PI / 2) * 0.78 : 0.78 - ((s - 0.6) / 0.4) * 0.95) },
+  angled: { k: 1.04, tail: 0.3, lift: (s) => (s < 0.66 ? (s / 0.66) * 0.62 : 0.62 - ((s - 0.66) / 0.34) * 0.9) },
+  feather: { k: 1.14, tail: 0.46, lift: (s) => s * 0.12 },
 };
 
 function rng(seed) {
