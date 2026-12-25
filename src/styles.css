@@ -548,7 +548,7 @@ main:not([hidden]) { animation: fadeIn .35s ease both; }
 
 /* Internet yo'qligi haqida yuqori lenta */
 .net-bar {
-  position: sticky; top: 0; z-index: 60; padding: 8px 16px; text-align: center; font-size: 13px; font-weight: 600;
+  position: sticky; top: 0; z-index: 60; padding: max(8px, env(safe-area-inset-top)) 16px 8px; text-align: center; font-size: 13px; font-weight: 600;
   background: #3d0b24; color: #ffe7a3; line-height: 1.35;
 }
 .net-bar[hidden] { display: none; }
