@@ -306,3 +306,19 @@ def related(product: Product, limit: int = 4):
                                  .order_by((Product.region == product.region).desc(), Product.created_at.desc())
                                  .limit(limit)).all()
     return same_seller, similar
+
+
+MIN_FOR_RANGE = 3
+
+
+def price_range(category):
+    """Price range of active listings of one kind, shown next to a calculated price.
+    Returns None unless there are enough listings to say anything honest."""
+    if category not in PRODUCT_CATEGORIES:
+        return None
+    prices = sorted(db.session.scalars(_public().with_only_columns(Product.price)
+                                       .where(Product.category == category, Product.status == "active")).all())
+    if len(prices) < MIN_FOR_RANGE:
+        return None
+    mid = prices[len(prices) // 2] if len(prices) % 2 else (prices[len(prices) // 2 - 1] + prices[len(prices) // 2]) // 2
+    return {"min": prices[0], "median": mid, "max": prices[-1], "n": len(prices)}

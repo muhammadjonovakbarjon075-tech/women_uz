@@ -9,12 +9,48 @@
   </div>
 </header>
 
+{% if ai_available %}
+  <form class="form-card form-card--flat calc-ai" method="post" action="{{ url_for('calculator.ai_draft') }}">
+    {{ csrf() }}
+    <label for="f-idea"><strong>{{ t('calc.ai_title') }}</strong></label>
+    <p class="hint">{{ t('calc.ai_hint') }}</p>
+    <div class="search-row">
+      <input id="f-idea" name="idea" maxlength="300" value="{{ form.get('idea', '') }}" placeholder="{{ t('calc.ai_placeholder') }}">
+      <button class="btn" type="submit">{{ t('calc.ai_button') }}</button>
+    </div>
+    {% if errors.get('idea') %}<p class="field-error">{{ t(errors.idea) }}</p>{% endif %}
+  </form>
+{% endif %}
+
 <div class="calc-layout">
-  <form class="form-card form-card--flat" method="post" novalidate>
+  <form class="form-card form-card--flat" method="post" action="{{ url_for('calculator.index') }}" novalidate>
     {{ csrf() }}
     {{ error_summary(errors) }}
     {% set num = {'inputmode': 'decimal'} %}
-    {{ field('material_cost', t('calc.material_cost'), errors, form.get('material_cost'), attrs=num) }}
+    {% if ai_draft %}<p class="notice">{{ t('calc.ai_draft_note', product=ai_draft.product) }}</p>{% endif %}
+    {% if from_studio %}<p class="notice">{{ t('calc.from_studio') }}</p>{% endif %}
+    <details class="calc-materials" {% if rows %}open{% endif %}>
+      <summary>{{ t('calc.materials_title') }}</summary>
+      <p class="hint">{{ t('calc.materials_hint') }}</p>
+      <div class="table-wrap">
+        <table class="table calc-rows">
+          <thead><tr><th>{{ t('calc.m_name') }}</th><th>{{ t('calc.m_qty') }}</th><th>{{ t('calc.m_price') }}</th></tr></thead>
+          <tbody>
+            {% set n = [rows|length + 2, 4]|max %}
+            {% for i in range([n, max_rows]|min) %}
+              {% set r = rows[i] if i < rows|length else {} %}
+              <tr{% if errors.get('m_row_' ~ i) %} class="row-error"{% endif %}>
+                <td><label class="sr-only" for="mn{{ i }}">{{ t('calc.m_name') }} {{ i + 1 }}</label><input id="mn{{ i }}" name="m_name_{{ i }}" maxlength="60" value="{{ r.get('name', '') }}"></td>
+                <td><label class="sr-only" for="mq{{ i }}">{{ t('calc.m_qty') }} {{ i + 1 }}</label><input id="mq{{ i }}" name="m_qty_{{ i }}" inputmode="decimal" value="{{ r.get('qty', '') }}"></td>
+                <td><label class="sr-only" for="mp{{ i }}">{{ t('calc.m_price') }} {{ i + 1 }}</label><input id="mp{{ i }}" name="m_price_{{ i }}" inputmode="decimal" value="{{ r.get('price', '') }}"></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if row_error %}<p class="field-error">{{ t('err.calc_row') }}</p>{% endif %}
+    </details>
+    {{ field('material_cost', t('calc.material_cost'), errors, form.get('material_cost'), hint=t('calc.material_cost_hint'), attrs=num) }}
     <div class="field-row">
       {{ field('hours_per_item', t('calc.hours_per_item'), errors, form.get('hours_per_item'), attrs=num) }}
       {{ field('hourly_rate', t('calc.hourly_rate'), errors, form.get('hourly_rate'), attrs=num) }}
@@ -23,6 +59,16 @@
     <div class="field-row">
       {{ field('items_per_month', t('calc.items_per_month'), errors, form.get('items_per_month'), attrs={'inputmode': 'numeric'}) }}
       {{ field('margin_percent', t('calc.margin_percent'), errors, form.get('margin_percent'), attrs=num) }}
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="f-turi">{{ t('calc.kind') }}</label>
+        <select id="f-turi" name="turi">
+          <option value="">—</option>
+          {% for c in categories %}<option value="{{ c }}" {% if form.get('turi') == c %}selected{% endif %}>{{ t('market.cat.' ~ c) }}</option>{% endfor %}
+        </select>
+      </div>
+      {{ field('goal_profit', t('calc.goal'), errors, form.get('goal_profit', ''), hint=t('calc.goal_hint'), attrs=num) }}
     </div>
     {% if current_user.is_authenticated %}
       {{ field('label', t('calc.label'), {}, form.get('label'), attrs={'maxlength': '80'}) }}
@@ -48,6 +94,17 @@
         <div><dt>{{ t('calc.monthly_revenue') }}</dt><dd>{{ som(result.monthly_revenue) }}</dd></div>
         <div class="result-strong"><dt>{{ t('calc.monthly_profit') }}</dt><dd>{{ som(result.monthly_profit) }}</dd></div>
       </dl>
+      {% if material_rows %}
+        <details class="how-calc"><summary>{{ t('calc.materials_used', n=material_rows|length) }}</summary>
+          <ul class="calc-mlist">{% for r in material_rows %}<li>{{ r.name }}: {{ '%g'|format(r.qty) }} × {{ som(r.price) }} = <strong>{{ som(r.sum) }}</strong></li>{% endfor %}</ul>
+        </details>
+      {% endif %}
+      {% if goal %}
+        <p class="calc-goal">{% if goal_items %}{{ t('calc.goal_result', goal=som(goal), n=goal_items) }}{% else %}{{ t('calc.goal_no_profit') }}{% endif %}</p>
+      {% endif %}
+      {% if market %}
+        <p class="calc-market">{{ t('calc.market_range', n=market.n, lo=som(market.min), mid=som(market.median), hi=som(market.max)) }}</p>
+      {% endif %}
       <a class="btn btn--gold btn--block sell-cta" href="{{ url_for('market.new', narx=result.suggested_price|int) }}">{{ t('calc.sell_cta') }}</a>
     {% else %}
       <p class="muted">—</p>

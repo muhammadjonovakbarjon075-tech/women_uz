@@ -1202,3 +1202,13 @@ hr.stitch {
 .vtext-body { font-size: 1.12rem; line-height: 1.65; }
 .vtext-body ul { padding-left: 1.2em; }
 .vtext-body li { margin: 4px 0; }
+
+/* Aqlli kalkulyator: AI draft, materials list, goal and market range */
+.calc-ai { margin-bottom: 16px; }
+.calc-materials { margin-bottom: 14px; }
+.calc-materials > summary { cursor: pointer; font-weight: 700; color: var(--anor); min-height: 44px; display: flex; align-items: center; }
+.calc-rows input { width: 100%; min-width: 0; }
+.calc-rows td:first-child { width: 48%; }
+.calc-rows tr.row-error input { border-color: var(--error); }
+.calc-goal, .calc-market { margin: 10px 0; padding: 10px 12px; border-radius: var(--radius); background: var(--surface-2); font-weight: 600; }
+.calc-mlist { padding-left: 1.2em; margin: 6px 0; }

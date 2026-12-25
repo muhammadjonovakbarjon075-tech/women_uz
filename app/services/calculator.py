@@ -26,6 +26,10 @@ LIMITS = {
     "margin_percent": (Decimal("0"), Decimal("500")),
 }
 ROUND_TO = Decimal("500")
+MAX_ROWS = 12
+ROW_QTY = (Decimal("0"), Decimal("100000"))
+ROW_PRICE = (Decimal("0"), Decimal("100000000"))
+GOAL_MAX = Decimal("10000000000")
 
 
 @dataclass(frozen=True)
@@ -36,6 +40,53 @@ class CalcInput:
     monthly_overhead: Decimal
     items_per_month: int
     margin_percent: Decimal
+
+
+def _dec(raw) -> Decimal:
+    value = Decimal(str(raw or "").replace(" ", "").replace(",", "."))
+    if not value.is_finite():
+        raise InvalidOperation
+    return value
+
+
+def parse_materials(form) -> tuple[list[dict], dict[str, str]]:
+    """Optional list of materials (name, quantity, price per unit). Empty rows are skipped."""
+    rows, errors = [], {}
+    for i in range(MAX_ROWS):
+        name = clean_text(form.get(f"m_name_{i}"), max_len=60)
+        qty_raw, price_raw = str(form.get(f"m_qty_{i}", "")).strip(), str(form.get(f"m_price_{i}", "")).strip()
+        if not (name or qty_raw or price_raw):
+            continue
+        try:
+            qty = _dec(qty_raw or "1")
+            price = _dec(price_raw)
+            if not (ROW_QTY[0] <= qty <= ROW_QTY[1] and ROW_PRICE[0] <= price <= ROW_PRICE[1]):
+                raise InvalidOperation
+        except (InvalidOperation, ValueError):
+            errors[f"m_row_{i}"] = "err.calc_row"
+            continue
+        rows.append({"name": name or "—", "qty": qty, "price": price, "sum": _money(qty * price)})
+    return rows, errors
+
+
+def items_for_goal(goal: Decimal, profit_unit: Decimal) -> int | None:
+    """How many items to sell in a month to reach the wanted profit (None if each item makes no profit)."""
+    if profit_unit <= 0:
+        return None
+    return int((goal / profit_unit).to_integral_value(rounding=ROUND_CEILING))
+
+
+def parse_goal(form) -> Decimal | None:
+    raw = str(form.get("goal_profit", "")).strip()
+    if not raw:
+        return None
+    try:
+        value = _dec(raw)
+        if not (0 < value <= GOAL_MAX):
+            raise InvalidOperation
+    except (InvalidOperation, ValueError):
+        raise ValidationError({"goal_profit": "err.number_range"}) from None
+    return value
 
 
 @dataclass(frozen=True)
@@ -59,6 +110,11 @@ def _money(value: Decimal) -> Decimal:
 def parse_input(form) -> CalcInput:
     errors: dict[str, str] = {}
     values: dict = {}
+    rows, row_errors = parse_materials(form)
+    errors.update(row_errors)
+    if rows:  # the list of materials replaces the single "material cost" number
+        form = dict(form.items()) if hasattr(form, "items") else dict(form)
+        form["material_cost"] = str(sum((r["sum"] for r in rows), Decimal("0")))
     for field, (lo, hi) in LIMITS.items():
         raw = str(form.get(field, "")).replace(" ", "").replace(",", ".")
         try:

@@ -121,6 +121,7 @@
           <strong>{{ '%.2f'|format(result.layout.length_m) }} m</strong>
           <span>{{ t('studio.waste', p=result.layout.waste_pct) }} · {{ t('studio.folded') if result.layout.folded else t('studio.single') }}</span>
         </div>
+        <p><a class="btn btn--ghost btn--small" href="{{ url_for('calculator.index', mato='%.2f'|format(result.layout.length_m), nom=(saved.title if saved else g.name|st)) }}">{{ t('studio.to_calc') }} →</a></p>
       {% else %}
         <p class="alert alert--error">{{ t('studio.too_narrow', piece=result.layout_error) }}</p>
       {% endif %}
