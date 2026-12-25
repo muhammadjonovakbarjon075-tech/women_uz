@@ -227,3 +227,17 @@ migrations/          Alembic
 tests/               pytest
 docs/design.md       dizayn tizimi
 ```
+
+## Ovozli boshqaruv va "Videoni o'qing" (ixtiyoriy kalitlar)
+
+- **Ovozni tanish** (mikrofon tugmasi) va **"Videoni o'qing"** matnlari mavjud `GEMINI_API_KEY` bilan ishlaydi.
+  Kalit bo'lmasa: mikrofon faqat brauzerning o'z ovoz xizmati bor joyda (asosan Chrome/Android) ko'rinadi,
+  darslarda esa "subtitrni yoqing" eslatmasi chiqadi.
+- Mavjud darslar uchun matnlarni sekin navbat bilan yozish: `flask --app app video-texts --limit 20 --pause 6`
+  (Render → Shell; bepul limitga moslab bir necha marta ishga tushiring).
+- **Ovoz chiqarib o'qish (o'zbekcha neyron ovoz)** — Microsoft Azure Speech, ixtiyoriy:
+  1. https://portal.azure.com → "Create a resource" → "Speech" (Azure AI Speech) yarating; bepul F0 tarifini tanlash mumkin.
+  2. Resurs ichida "Keys and Endpoint" bo'limidan **KEY 1** va **Location/Region** (masalan `westeurope`) ni oling.
+  3. Render → women-uz → Environment: `AZURE_SPEECH_KEY` va `AZURE_SPEECH_REGION` qo'shing (ixtiyoriy:
+     `AZURE_SPEECH_VOICE_UZ`, standart `uz-UZ-MadinaNeural`).
+  Kalit bo'lmasa telefonning o'z ovozi ishlatiladi; telefonda o'zbekcha ovoz bo'lmasa, "o'qib berish" bo'lmasligi aytiladi.

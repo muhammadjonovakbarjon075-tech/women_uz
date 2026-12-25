@@ -107,9 +107,9 @@
 </div>
 
 <nav class="lesson-nav" aria-label="lessons">
-  {% if prev_l %}<a class="btn btn--ghost" href="{{ url_for('academy.lesson', slug=craft.slug, lesson_id=prev_l.id) }}">← {{ t('academy.prev') }}</a>{% else %}<span></span>{% endif %}
+  {% if prev_l %}<a class="btn btn--ghost" data-voice-prev href="{{ url_for('academy.lesson', slug=craft.slug, lesson_id=prev_l.id) }}">← {{ t('academy.prev') }}</a>{% else %}<span></span>{% endif %}
   {% if next_l %}
-    <a class="btn" href="{{ url_for('academy.lesson', slug=craft.slug, lesson_id=next_l.id) }}">{{ t('academy.next') }} →</a>
+    <a class="btn" data-voice-next href="{{ url_for('academy.lesson', slug=craft.slug, lesson_id=next_l.id) }}">{{ t('academy.next') }} →</a>
   {% elif all_done %}
     <a class="btn" href="{{ url_for('academy.craft', slug=craft.slug) }}">{{ t('academy.cert_get') }} →</a>
   {% else %}

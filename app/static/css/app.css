@@ -1212,3 +1212,16 @@ hr.stitch {
 .calc-rows tr.row-error input { border-color: var(--error); }
 .calc-goal, .calc-market { margin: 10px 0; padding: 10px 12px; border-radius: var(--radius); background: var(--surface-2); font-weight: 600; }
 .calc-mlist { padding-left: 1.2em; margin: 6px 0; }
+
+/* Ovozli boshqaruv */
+.voice-btn.is-on { background: var(--anor); color: #fff; box-shadow: 0 0 0 4px rgb(109 61 194 / .25); }
+@media (prefers-reduced-motion: no-preference) { .voice-btn.is-on { animation: pulse 1.2s ease-in-out infinite; } }
+.voice-status { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 50;
+  max-width: min(92vw, 520px); padding: 12px 18px; border-radius: 999px; background: var(--indigo); color: #fff; font-weight: 600; box-shadow: var(--shadow); text-align: center; }
+.voice-dialog { max-width: min(92vw, 460px); border: 0; border-radius: var(--radius-lg); padding: 20px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.voice-dialog::backdrop { background: rgb(20 10 40 / .55); }
+.voice-dialog h2 { margin-top: 0; font-size: 1.25rem; }
+.voice-help-list { padding-left: 1.2em; display: grid; gap: 6px; }
+.voice-filled { box-shadow: 0 0 0 3px var(--zafaron); }
+.voice-btn { margin-left: auto; }
+.voice-btn + .menu-toggle { margin-left: 0; }

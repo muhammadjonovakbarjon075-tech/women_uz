@@ -12,8 +12,10 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
   <link rel="preload" href="{{ url_for('static', filename='fonts/noto-sans-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <script src="{{ url_for('static', filename='js/theme-init.js') }}"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/voice.js') }}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">{{ t('nav.skip') }}</a>
@@ -42,5 +44,38 @@
       </nav>
     </div>
   </footer>
+
+  {# Ovozli boshqaruv: status line, consent, "did you mean", help. Hidden until the mic button is used. #}
+  <div class="voice-status" data-voice-status role="status" aria-live="polite" hidden></div>
+  <dialog class="voice-dialog" data-voice-consent aria-labelledby="vc-title">
+    <h2 id="vc-title">{{ t('voice.consent_title') }}</h2>
+    <p>{{ t('voice.consent_body') }}</p>
+    <p class="hint"><a href="{{ url_for('main.privacy') }}#ovoz">{{ t('footer.privacy') }}</a></p>
+    <div class="btn-row"><button class="btn" type="button" data-voice-ok>{{ t('voice.consent_ok') }}</button>
+      <button class="btn btn--ghost" type="button" data-voice-close>{{ t('voice.cancel') }}</button></div>
+  </dialog>
+  <dialog class="voice-dialog" data-voice-confirm aria-labelledby="vq-title">
+    <h2 id="vq-title" data-voice-question></h2>
+    <div class="btn-row"><button class="btn" type="button" data-voice-yes>{{ t('voice.yes') }}</button>
+      <button class="btn btn--ghost" type="button" data-voice-close>{{ t('voice.no') }}</button></div>
+  </dialog>
+  <dialog class="voice-dialog" data-voice-help aria-labelledby="vh-title">
+    <h2 id="vh-title">{{ t('voice.help_title') }}</h2>
+    <ul class="voice-help-list">
+      {% for k in ['go', 'lesson', 'next', 'calc', 'calc_fill', 'search', 'read'] %}<li>{{ t('voice.help_' ~ k) }}</li>{% endfor %}
+    </ul>
+    <p class="hint">{{ t('voice.help_note') }}</p>
+    <button class="btn" type="button" data-voice-close>{{ t('voice.close') }}</button>
+  </dialog>
+  <template data-voice-msgs>{{ {
+    'listening': t('voice.listening'), 'thinking': t('voice.thinking'), 'not_understood': t('voice.not_understood'),
+    'mic_denied': t('voice.mic_denied'), 'error': t('voice.err_unavailable'), 'did_you_mean': t('voice.did_you_mean'),
+    'filled': t('voice.filled'), 'no_tts': t('voice.no_tts'), 'heard': t('voice.heard'),
+    'names': {'home': t('nav.home'), 'academy': t('nav.academy'), 'studio': t('nav.studio'), 'dress': t('voice.cmd_dress'),
+              'skirt': t('voice.cmd_skirt'), 'pants': t('voice.cmd_pants'), 'my_garments': t('wardrobe.mine'),
+              'catalog': t('wardrobe.catalog'), 'calculator': t('nav.calculator'), 'market': t('nav.market'),
+              'sell': t('market.new'), 'orders': t('nav.orders'), 'ai': t('nav.ai'), 'opportunities': t('mfy.tab_opps'),
+              'guide': t('mfy.tab_guide'), 'mahalla': t('mfy.tab_mahalla'), 'craft': t('nav.academy')}
+  }|tojson }}</template>
 </body>
 </html>

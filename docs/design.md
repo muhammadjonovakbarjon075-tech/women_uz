@@ -164,3 +164,8 @@ keyinroq Tailwind'ga o'tish mumkin — tokenlar shu yerda tayyor.
 - Katalog (`/studiya/katalog`) ixtiyoriy: rasm + aniq rozilik → admin tekshiruvi → chiqadi. Rasm WebP ga qayta
   kodlanadi (EXIF/GPS o'chadi). Katalogda o'lchamlar hech qachon ko'rsatilmaydi. Egasi istalgan vaqtda olib tashlaydi —
   rasm ham o'chadi. Holat belgilari: «Faqat menga» (kulrang), «Tekshiruvda» (sariq), «Katalogda» (yashil), «Rad etildi» (qizil).
+
+## Ovozli boshqaruv (2026-12-25)
+- Sarlavhada mikrofon tugmasi (menyu tugmasi yonida, telefonda ham ko'rinadi). Bosilganda to'q binafsha, puls bilan.
+- Holat pastda yumaloq "pill" ichida (`aria-live`). Rozilik, "Siz ... ni nazarda tutdingizmi?" va "Nima deyish mumkin?" —
+  `<dialog>` oynalari. Kalkulyatorda ovoz bilan to'ldirilgan maydon tilla halqa bilan belgilanadi.

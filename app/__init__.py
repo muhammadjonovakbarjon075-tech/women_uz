@@ -74,6 +74,8 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(mahalla_bp, url_prefix="/mahalla")
     app.register_blueprint(studio_bp, url_prefix="/studiya")
     app.register_blueprint(telegram_bp, url_prefix="/telegram")
+    from .blueprints.voice import bp as voice_bp
+    app.register_blueprint(voice_bp, url_prefix="/ovoz")
 
     app.after_request(apply_security_headers)
 
@@ -90,6 +92,7 @@ def create_app(config_name: str | None = None) -> Flask:
 
     app.add_template_filter(render_body, "guide_body")
     from .services.market import CRAFT_CATEGORY
+    from .services import voice as _voice
 
     @app.context_processor
     def inject_helpers():
@@ -99,6 +102,8 @@ def create_app(config_name: str | None = None) -> Flask:
             "pairs": lambda values: [(v, v) for v in values],
             "craft_photo": craft_photo,
             "market_category": CRAFT_CATEGORY.get,
+            "voice_stt": _voice.stt_available(),
+            "voice_tts": _voice.tts_provider(),
             "som": lambda n: f"{int(n):,}".replace(",", " ") + " so'm",
         }
 

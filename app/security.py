@@ -16,6 +16,7 @@ CSP = "; ".join(
         # YouTube iframes are needed from stage 2 (Akademiya).
         "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
         "connect-src 'self'",
+        "media-src 'self' blob:",  # spoken answers (read-aloud audio)
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
