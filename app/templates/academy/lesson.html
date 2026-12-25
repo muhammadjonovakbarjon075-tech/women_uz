@@ -40,6 +40,22 @@
         {% if lesson.video_minutes %} · {{ lesson.video_minutes }} daq.{% endif %}
       </p>
       <p class="hint">{{ t('academy.video_note') }}</p>
+      {% set vt_ok = lesson.video_text and lesson.video_text_status in ('ai', 'approved') and lesson.video_text_video == lesson.youtube_id %}
+      <details class="video-text" id="video-text" {% if vt_ok %}open{% endif %}>
+        <summary>{{ t('vtext.title') }}</summary>
+        {% if vt_ok %}
+          {% if lesson.video_text_status == 'ai' %}<p class="vtext-badge">{{ t('vtext.ai_note') }}</p>{% endif %}
+          <div class="vtext-body">{{ lesson.video_text|guide_body }}</div>
+          {% if lesson.video_text_status == 'ai' %}
+            <form method="post" action="{{ url_for('academy.video_text_report', slug=craft.slug, lesson_id=lesson.id) }}" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="link-btn link-btn--small" type="submit">{{ t('vtext.report') }}</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <p>{{ t('vtext.none') }}</p>
+        {% endif %}
+      </details>
     </section>
   {% endif %}
 

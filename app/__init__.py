@@ -86,6 +86,9 @@ def create_app(config_name: str | None = None) -> Flask:
 
     app.add_template_filter(guide_text, "guide_text")
     app.add_template_filter(hotline_text, "hotline_text")
+    from .services.guide import render_body
+
+    app.add_template_filter(render_body, "guide_body")
     from .services.market import CRAFT_CATEGORY
 
     @app.context_processor
@@ -205,6 +208,19 @@ def _register_cli(app: Flask) -> None:
             click.echo(f"ensure-admin: {norm} admin qilindi")
         else:
             click.echo("ensure-admin: admin allaqachon bor")
+
+    @app.cli.command("video-texts")
+    @click.option("--limit", default=20, show_default=True, help="Bir ishga tushirishda nechta dars")
+    @click.option("--pause", default=6.0, show_default=True, help="Darslar orasida kutish (soniya), bepul limit uchun")
+    def video_texts(limit, pause):
+        """"Videoni o'qing": matni yo'q tasdiqlangan darslar uchun AI matn yozadi (GEMINI_API_KEY kerak)."""
+        from .services import video_text
+        if not video_text.available():
+            click.echo("GEMINI_API_KEY yo'q — matn yaratilmaydi.")
+            return
+        r = video_text.backfill(limit=limit, pause=pause)
+        click.echo(f"Tayyor: {r['done']}, bo'lmadi: {r['failed']}, qoldi: {r['left']}")
+        click.echo(f"Holat: {video_text.stats()}")
 
     @app.cli.command("seed-content")
     def seed_content():

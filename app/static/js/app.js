@@ -83,7 +83,9 @@
       var id = box.getAttribute("data-video");
       if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
       var iframe = document.createElement("iframe");
-      iframe.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0";
+      // captions on by default (shown when the video has them), in the page language
+      var lang = document.documentElement.lang === "ru" ? "ru" : "uz";
+      iframe.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&cc_load_policy=1&cc_lang_pref=" + lang + "&hl=" + lang;
       iframe.title = box.getAttribute("data-title") || "YouTube";
       iframe.allow = "accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen";
       iframe.allowFullscreen = true;

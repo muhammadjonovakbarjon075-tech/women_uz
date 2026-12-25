@@ -94,6 +94,22 @@
               <button class="btn btn--small" type="submit">{{ t('review.replace_btn') }}</button>
             </form>
           </details>
+          {% if lesson.youtube_id %}
+          <details class="replace">
+            <summary>{{ t('vtext.title') }} — {{ t('vtext.status.' ~ (lesson.video_text_status if lesson.video_text_video == lesson.youtube_id else 'none')) }}{% if lesson.video_text_reports %} · {{ t('vtext.reports', n=lesson.video_text_reports) }}{% endif %}</summary>
+            <form method="post" action="{{ url_for('admin.content_video_text', lesson_id=lesson.id) }}" class="stack">
+              {{ csrf() }}
+              <input type="hidden" name="back" value="{{ status or 'all' }}">
+              <label class="sr-only" for="vt-{{ lesson.id }}">{{ t('vtext.title') }}</label>
+              <textarea id="vt-{{ lesson.id }}" name="video_text" rows="8" maxlength="6000">{{ lesson.video_text or '' }}</textarea>
+              <div class="btn-row">
+                <button class="btn btn--small" name="action" value="approve" type="submit">{{ t('vtext.approve') }}</button>
+                <button class="btn btn--small btn--ghost" name="action" value="save" type="submit">{{ t('vtext.save') }}</button>
+                <button class="btn btn--small btn--ghost" name="action" value="regenerate" type="submit">{{ t('vtext.regenerate') }}</button>
+              </div>
+            </form>
+          </details>
+          {% endif %}
         </div>
       </li>
     {% endfor %}

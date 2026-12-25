@@ -65,6 +65,7 @@ class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
+    VIDEO_TEXT_AUTO = False   # no background Gemini calls in tests
 
 
 CONFIGS = {

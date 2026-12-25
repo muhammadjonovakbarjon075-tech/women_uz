@@ -100,6 +100,10 @@ def content_review_action(lesson_id):
         flash(f"#{lesson.id}: " + "; ".join(t(v) for v in exc.errors.values()), "error")
     else:
         flash(f"#{lesson.id}: {t('flash.review_saved')}", "success")
+        from flask import current_app
+        from ..services import video_text
+        if lesson.status == "approved":
+            video_text.generate_later(current_app._get_current_object(), lesson.id)
     return redirect(url_for("admin.content_review", holat=request.form.get("back", "unchecked"))
                     + f"#lesson-{lesson.id}")
 
@@ -174,3 +178,25 @@ def craft_supplies(slug):
     return render_template("admin/craft_supplies.html", craft=craft, links=academy_svc.supply_links(craft),
                            regions=REGIONS, districts=list(districts_of(form.get("region"))),
                            all_districts=DISTRICTS, errors=errors, form=form), (400 if errors else 200)
+
+
+@bp.post("/kontent/<int:lesson_id>/matn")
+@role_required("admin")
+def content_video_text(lesson_id):
+    """Optional: an admin edits the AI text, or asks for a new draft."""
+    from ..services import video_text
+    lesson = db.session.get(Lesson, lesson_id) or abort(404)
+    if request.form.get("action") == "regenerate":
+        if not video_text.available():
+            flash(t("vtext.no_key"), "error")
+        elif video_text.generate(lesson):
+            flash(f"#{lesson.id}: {t('vtext.regenerated')}", "success")
+        else:
+            flash(f"#{lesson.id}: {t('vtext.failed')}", "error")
+    else:
+        try:
+            video_text.save_by_admin(lesson, request.form.get("video_text", ""), request.form.get("action") == "approve")
+            flash(f"#{lesson.id}: {t('flash.review_saved')}", "success")
+        except ValidationError as exc:
+            flash("; ".join(t(v) for v in exc.errors.values()), "error")
+    return redirect(url_for("admin.content_review", holat=request.form.get("back", "approved")) + f"#lesson-{lesson.id}")

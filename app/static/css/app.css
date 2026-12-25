@@ -1194,3 +1194,11 @@ hr.stitch {
 .catalog-link { font-weight: 700; min-height: 40px; display: inline-flex; align-items: center; }
 .review-row { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; align-items: start; }
 .review-row img { width: 160px; height: 160px; object-fit: cover; border-radius: var(--radius); }
+
+/* Videoni o'qing */
+.video-text { margin-top: 12px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); padding: 4px 16px 12px; }
+.video-text > summary { cursor: pointer; font-weight: 700; font-size: 1.1rem; min-height: 48px; display: flex; align-items: center; color: var(--indigo); }
+.vtext-badge { background: #FFF1C4; color: #5A4410; border-radius: var(--radius); padding: 6px 10px; font-size: .95rem; }
+.vtext-body { font-size: 1.12rem; line-height: 1.65; }
+.vtext-body ul { padding-left: 1.2em; }
+.vtext-body li { margin: 4px 0; }

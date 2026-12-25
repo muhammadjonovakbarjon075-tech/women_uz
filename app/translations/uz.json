@@ -987,5 +987,22 @@
   "err.wardrobe_form": "O'lchamlarda xato bor. Avval hisoblab, keyin saqlang.",
   "err.wardrobe_title": "Nom kamida 2 ta harfdan iborat bo'lsin.",
   "err.wardrobe_consent": "Katalogga qo'yish uchun rozilik belgisini qo'ying.",
-  "err.wardrobe_photo": "Tikilgan kiyim rasmini tanlang."
+  "err.wardrobe_photo": "Tikilgan kiyim rasmini tanlang.",
+  "vtext.title": "Videoni o'qing",
+  "vtext.ai_note": "Bu matnni sun'iy intellekt videoga qarab yozgan — taxminiy, xato bo'lishi mumkin.",
+  "vtext.report": "Xato topdingizmi? Xabar bering",
+  "vtext.reported": "Rahmat! Xabaringiz adminga yetkazildi.",
+  "vtext.none": "Bu video uchun matn hali tayyor emas. Ovozsiz ko'rsangiz: pleyerda subtitrni (CC) yoqing va yuqoridagi nazariya hamda pastdagi topshiriqni o'qing.",
+  "vtext.status.none": "matn yo'q",
+  "vtext.status.ai": "AI yozgan",
+  "vtext.status.approved": "tekshirilgan",
+  "vtext.status.failed": "yaratilmadi",
+  "vtext.reports": "{n} ta xato haqida xabar",
+  "vtext.approve": "Saqlash va tekshirildi deb belgilash",
+  "vtext.save": "Saqlash (AI belgisi qoladi)",
+  "vtext.regenerate": "AI bilan qayta yozish",
+  "vtext.regenerated": "AI matnni qayta yozdi.",
+  "vtext.failed": "AI matn yoza olmadi, keyinroq urinib ko'ring.",
+  "vtext.no_key": "GEMINI_API_KEY sozlanmagan — AI matn yozolmaydi.",
+  "err.video_text_short": "Matn juda qisqa."
 }

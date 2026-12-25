@@ -4,7 +4,7 @@ from flask import (
 from flask_login import current_user, login_required
 from sqlalchemy import select
 
-from ..extensions import db, limiter
+from ..extensions import db, limiter, user_or_ip
 from ..i18n import t
 from ..models import LESSON_LEVELS, VIDEO_LANGS, Craft, Lesson
 from ..security import role_required
@@ -97,6 +97,16 @@ def lesson(slug, lesson_id):
         prev_l=prev_l, next_l=next_l, quiz_result=quiz_result, all_done=all_done,
         position=(idx + 1) if idx is not None else None,
     )
+
+
+@bp.post("/<slug>/dars/<int:lesson_id>/matn-xato")
+@limiter.limit("10 per hour", key_func=user_or_ip)
+def video_text_report(slug, lesson_id):
+    from ..services import video_text
+    lesson = _lesson_or_404(slug, lesson_id)
+    video_text.report(lesson)
+    flash(t("vtext.reported"), "success")
+    return redirect(url_for("academy.lesson", slug=slug, lesson_id=lesson.id) + "#video-text")
 
 
 @bp.post("/<slug>/sertifikat")

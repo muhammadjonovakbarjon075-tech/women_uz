@@ -176,6 +176,12 @@ class Lesson(db.Model):
     review_note: Mapped[str | None] = mapped_column(Text)
     reviewed_at: Mapped[datetime | None]
     author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))  # None = platform lesson
+    # "Videoni o'qing": step-by-step text of the video for viewers who cannot hear it.
+    # none -> ai (draft written by AI, shown with a note) -> approved (checked by an admin); failed = try again
+    video_text: Mapped[str | None] = mapped_column(Text)
+    video_text_status: Mapped[str] = mapped_column(String(10), default="none", server_default="none")
+    video_text_video: Mapped[str | None] = mapped_column(String(11))   # the youtube_id the text was made for
+    video_text_reports: Mapped[int] = mapped_column(default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 
